@@ -104,6 +104,82 @@
   }
   .chart-anim-left { animation: chartSlideLeft 0.34s ease-in-out; }
   .chart-anim-right { animation: chartSlideRight 0.34s ease-in-out; }
+/* Mobile-First Responsive Polish */
+@media (max-width: 768px) {
+  body {
+    padding-bottom: 84px !important;
+    overflow-x: hidden;
+  }
+  .wrap, .container {
+    padding: 10px 12px !important;
+  }
+  .card {
+    padding: 14px !important;
+    border-radius: 14px !important;
+  }
+  input, select, textarea {
+    font-size: 16px !important;
+    min-height: 44px;
+  }
+  .btn, .sm-btn, .tab, .del {
+    min-height: 42px;
+    padding: 9px 12px !important;
+  }
+  .row {
+    flex-wrap: wrap !important;
+    gap: 8px !important;
+  }
+  .row > .col {
+    flex: 1 1 100% !important;
+    min-width: 100% !important;
+  }
+  /* Fixed Thumb-Friendly Bottom Nav Bar */
+  .nav {
+    position: fixed !important;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    z-index: 999;
+    background: rgba(15, 23, 42, 0.96) !important;
+    backdrop-filter: blur(12px);
+    border-top: 1px solid var(--border);
+    padding: 8px 10px calc(8px + env(safe-area-inset-bottom)) !important;
+    display: flex !important;
+    justify-content: space-around !important;
+    gap: 6px !important;
+    margin: 0 !important;
+  }
+  .nav button {
+    flex: 1;
+    font-size: 12px !important;
+    padding: 8px 4px !important;
+    text-align: center;
+    white-space: nowrap;
+  }
+  /* 2-Column KPI Grid on Mobile */
+  .stats, .kpi-grid {
+    display: grid !important;
+    grid-template-columns: repeat(2, 1fr) !important;
+    gap: 8px !important;
+  }
+  /* Keep AI Coach Floating Bubble Above Bottom Nav */
+  #aiCoachFab {
+    bottom: 82px !important;
+    right: 14px !important;
+  }
+  #aiCoachPanel {
+    bottom: 140px !important;
+    right: 12px !important;
+    left: 12px !important;
+    width: auto !important;
+  }
+  /* Scrollable Report Table on Narrow Screens */
+  table {
+    display: block;
+    overflow-x: auto;
+    white-space: nowrap;
+  }
+}
 </style>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#06b6d4">
