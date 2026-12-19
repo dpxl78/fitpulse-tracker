@@ -944,9 +944,43 @@ function closeBuilderModal() {
   const modal = document.getElementById('builderModalBackdrop');
   if (modal) {
     modal.classList.remove('open');
+    modal.style.paddingBottom = '';
     document.body.style.overflow = '';
   }
 }
+
+(function initModalKeyboardLift() {
+  const modal = document.getElementById('builderModalBackdrop');
+  const sheet = document.getElementById('builderModalSheet');
+  if (!modal || !sheet) return;
+
+  const adjustForKeyboard = () => {
+    if (!modal.classList.contains('open')) return;
+    if (window.visualViewport) {
+      const kbHeight = Math.max(0, window.innerHeight - window.visualViewport.height - window.visualViewport.offsetTop);
+      modal.style.paddingBottom = kbHeight > 40 ? (kbHeight + 10) + 'px' : '';
+      sheet.style.maxHeight = kbHeight > 40 ? Math.max(240, window.visualViewport.height - 24) + 'px' : '';
+    }
+  };
+
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener('resize', adjustForKeyboard);
+    window.visualViewport.addEventListener('scroll', adjustForKeyboard);
+  }
+
+  sheet.addEventListener('focusin', (e) => {
+    if (e.target && ['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName)) {
+      setTimeout(() => {
+        adjustForKeyboard();
+        e.target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }, 120);
+    }
+  });
+
+  sheet.addEventListener('focusout', () => {
+    setTimeout(adjustForKeyboard, 120);
+  });
+})();
 
 function syncStickyDashVisibility() {
   const vDash = document.getElementById('vDash');
