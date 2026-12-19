@@ -338,21 +338,24 @@
   .card { padding: 11px 12px !important; margin-bottom: 10px !important; }
   #vDash canvas { max-height: 155px !important; }
 }
-/* 100% Fixed Immovable Top Chrome (Zero Movement on Scroll) */
+/* Eliminate White Overscroll Flash + Add Top Margin & Lower Chart Start */
+html, body {
+  background-color: #090d16 !important;
+}
 .topbar {
   position: fixed !important;
-  top: 0 !important;
+  top: calc(26px + env(safe-area-inset-top, 0px)) !important;
   left: 50% !important;
   transform: translateX(-50%) !important;
   width: 100% !important;
   max-width: 980px !important;
-  padding: 10px 14px 6px !important;
+  padding: 6px 14px 6px !important;
   z-index: 950;
   background: transparent !important;
 }
 #stickyDashControls {
   position: fixed !important;
-  top: 56px !important;
+  top: calc(84px + env(safe-area-inset-top, 0px)) !important;
   left: 50% !important;
   transform: translateX(-50%) !important;
   width: calc(100% - 24px) !important;
@@ -362,10 +365,10 @@
   background: transparent !important;
 }
 #vDash {
-  padding-top: 192px !important;
+  padding-top: calc(238px + env(safe-area-inset-top, 0px)) !important;
 }
 #vRep, #vSet, #vInfo {
-  padding-top: 64px !important;
+  padding-top: calc(96px + env(safe-area-inset-top, 0px)) !important;
 }
 #stickyDashControls {
   backdrop-filter: none !important;
@@ -483,64 +486,64 @@ svg, #vDash svg, #pieView, #lineView, #barView, #lipidView, .chart-box, #vDash .
   </div>
 
 
-  <div id="vDash">
+    <div id="stickyDashControls">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;">
+      <h3 style="margin:0;white-space:nowrap;">Live Activity</h3>
+      <span style="font-size:13px;font-weight:800;color:var(--emerald);white-space:nowrap;" id="todayNetBadge">Net Today: 0 kcal</span>
+    </div>
+    <div style="display:flex;align-items:center;gap:8px;">
+      <div id="liveDateSwipeBar" style="flex:1;display:flex;align-items:center;justify-content:space-between;background:var(--panel2);border:1px solid var(--border);border-radius:10px;padding:4px 8px;touch-action:pan-y;user-select:none;">
+        <button type="button" class="sm-btn" onclick="shiftDashDate(-1)" style="padding:4px 10px;font-size:14px;">◀</button>
+        <div id="dateLabelWrap" onclick="openDashCalendar(event)" style="text-align:center;flex:1;overflow:hidden;cursor:pointer;padding:2px 4px;">
+          <span id="todayDateLbl" style="display:inline-block;color:var(--cyan);font-weight:800;font-size:14px;letter-spacing:0.3px;"></span>
+          <div style="font-size:10px;color:var(--muted);line-height:1.1;">Tap calendar • Swipe or arrows</div>
+        </div>
+        <button type="button" id="btnNextChartDate" class="sm-btn" onclick="shiftDashDate(1)" style="padding:4px 10px;font-size:14px;">▶</button>
+      </div>
+      <button type="button" id="todayDrawerBtn" class="sm-btn" onclick="toggleTodayDrawer(event)" title="Show Today's Meals & Burn" style="padding:8px 11px;min-height:42px;flex-shrink:0;">
+        <span id="todayDrawerArrow">▾</span>
+      </button>
+    </div>
+    <div id="todayActivityDrawer">
+      <div class="today-grid">
+      <div class="today-box">
+        <div style="font-size:12px;font-weight:800;color:var(--cyan);margin-bottom:6px;text-transform:uppercase;">◈ Today's Meals (By Category)</div>
+        <div id="dashTodayMeals"></div>
+      </div>
+      <div class="today-box">
+        <div style="font-size:12px;font-weight:800;color:var(--emerald);margin-bottom:6px;text-transform:uppercase;">⚡︎ Today's Energy Burn</div>
+        <div class="today-row">
+          <span>⚙️ Daily Automatic Operation (BMR @ <span id="bmrWtLbl">270</span> lbs)</span>
+          <b style="color:var(--emerald);" id="dashBmrVal">2,675 kcal</b>
+        </div>
+        <div id="dashTodayWorkouts"></div>
+      </div>
+    </div>
+    </div>
+
+    <div style="border-top:1px solid var(--border);margin:10px 0 8px;"></div>
+    <div style="margin-bottom:8px;">
+      <input type="date" id="chartDate" class="hidden" onchange="setP('daily')">
+      <div class="tabs seg-tabs">
+        <button class="tab active" onclick="setP('daily')">Today</button>
+        <button class="tab" onclick="setP('weekly')">Weekly</button>
+        <button class="tab" onclick="setP('monthly')">Monthly</button>
+        <button class="tab" onclick="setP('quarterly')">Quarterly</button>
+        <button class="tab" onclick="setP('annually')">Annually</button>
+      </div>
+    </div>
+
+    <!-- CHART TYPE SWITCHER MENU -->
+    <div class="chart-mode-bar" style="display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin-bottom:6px;padding-bottom:8px;border-bottom:1px solid var(--border);">
+      <button type="button" id="cBtnPie" class="sm-btn is-selected" style="background:var(--cyan);color:#fff;border-color:var(--cyan);" onclick="setChartView('pie')">◔ Pies</button>
+      <button type="button" id="cBtnLine" class="sm-btn" onclick="setChartView('line')">↗ Protein</button>
+      <button type="button" id="cBtnBar" class="sm-btn" onclick="setChartView('bar')">▥ Burn</button>
+      <button type="button" id="cBtnLipid" class="sm-btn" onclick="setChartView('lipid')">◫ Lipids</button>
+    </div>
+  </div>
+
+<div id="vDash">
     <div class="card">
-      <div id="stickyDashControls">
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;">
-        <h3 style="margin:0;white-space:nowrap;">Live Activity</h3>
-        <span style="font-size:13px;font-weight:800;color:var(--emerald);white-space:nowrap;" id="todayNetBadge">Net Today: 0 kcal</span>
-      </div>
-      <div style="display:flex;align-items:center;gap:8px;">
-        <div id="liveDateSwipeBar" style="flex:1;display:flex;align-items:center;justify-content:space-between;background:var(--panel2);border:1px solid var(--border);border-radius:10px;padding:4px 8px;touch-action:pan-y;user-select:none;">
-          <button type="button" class="sm-btn" onclick="shiftDashDate(-1)" style="padding:4px 10px;font-size:14px;">◀</button>
-          <div id="dateLabelWrap" onclick="openDashCalendar(event)" style="text-align:center;flex:1;overflow:hidden;cursor:pointer;padding:2px 4px;">
-            <span id="todayDateLbl" style="display:inline-block;color:var(--cyan);font-weight:800;font-size:14px;letter-spacing:0.3px;"></span>
-            <div style="font-size:10px;color:var(--muted);line-height:1.1;">Tap calendar • Swipe or arrows</div>
-          </div>
-          <button type="button" id="btnNextChartDate" class="sm-btn" onclick="shiftDashDate(1)" style="padding:4px 10px;font-size:14px;">▶</button>
-        </div>
-        <button type="button" id="todayDrawerBtn" class="sm-btn" onclick="toggleTodayDrawer(event)" title="Show Today's Meals & Burn" style="padding:8px 11px;min-height:42px;flex-shrink:0;">
-          <span id="todayDrawerArrow">▾</span>
-        </button>
-      </div>
-      <div id="todayActivityDrawer">
-        <div class="today-grid">
-        <div class="today-box">
-          <div style="font-size:12px;font-weight:800;color:var(--cyan);margin-bottom:6px;text-transform:uppercase;">◈ Today's Meals (By Category)</div>
-          <div id="dashTodayMeals"></div>
-        </div>
-        <div class="today-box">
-          <div style="font-size:12px;font-weight:800;color:var(--emerald);margin-bottom:6px;text-transform:uppercase;">⚡︎ Today's Energy Burn</div>
-          <div class="today-row">
-            <span>⚙️ Daily Automatic Operation (BMR @ <span id="bmrWtLbl">270</span> lbs)</span>
-            <b style="color:var(--emerald);" id="dashBmrVal">2,675 kcal</b>
-          </div>
-          <div id="dashTodayWorkouts"></div>
-        </div>
-      </div>
-      </div>
-
-      <div style="border-top:1px solid var(--border);margin:10px 0 8px;"></div>
-      <div style="margin-bottom:8px;">
-        <input type="date" id="chartDate" class="hidden" onchange="setP('daily')">
-        <div class="tabs seg-tabs">
-          <button class="tab active" onclick="setP('daily')">Today</button>
-          <button class="tab" onclick="setP('weekly')">Weekly</button>
-          <button class="tab" onclick="setP('monthly')">Monthly</button>
-          <button class="tab" onclick="setP('quarterly')">Quarterly</button>
-          <button class="tab" onclick="setP('annually')">Annually</button>
-        </div>
-      </div>
-
-      <!-- CHART TYPE SWITCHER MENU -->
-      <div class="chart-mode-bar" style="display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin-bottom:10px;padding-bottom:8px;border-bottom:1px solid var(--border);">
-        <button type="button" id="cBtnPie" class="sm-btn is-selected" style="background:var(--cyan);color:#fff;border-color:var(--cyan);" onclick="setChartView('pie')">◔ Pies</button>
-        <button type="button" id="cBtnLine" class="sm-btn" onclick="setChartView('line')">↗ Protein</button>
-        <button type="button" id="cBtnBar" class="sm-btn" onclick="setChartView('bar')">▥ Burn</button>
-        <button type="button" id="cBtnLipid" class="sm-btn" onclick="setChartView('lipid')">◫ Lipids</button>
-      </div>
-      </div>
-
       <div id="viewPieCharts" class="chart-grid">
         <div class="chart-box">
           <div class="donut" id="pieEnergy"><div class="donut-hole"><span id="pieEnergyPct">0%</span><small style="color:var(--muted);font-size:10px;">Of Burn</small></div></div>
@@ -945,6 +948,14 @@ function closeBuilderModal() {
   }
 }
 
+function syncStickyDashVisibility() {
+  const vDash = document.getElementById('vDash');
+  const stickyCtrl = document.getElementById('stickyDashControls');
+  if (vDash && stickyCtrl) {
+    stickyCtrl.classList.toggle('hidden', vDash.classList.contains('hidden'));
+  }
+}
+
 function go(screen) {
   if (screen === 'add') {
     openBuilderModal();
@@ -959,7 +970,15 @@ function go(screen) {
     if (vEl) vEl.className = (s.toLowerCase()===screen) ? '' : 'hidden';
     if (bEl) bEl.className = (s.toLowerCase()===screen) ? 'active' : '';
   });
+  syncStickyDashVisibility();
 }
+
+(function watchDashTabVisibility() {
+  const vDash = document.getElementById('vDash');
+  if (!vDash) return;
+  syncStickyDashVisibility();
+  new MutationObserver(syncStickyDashVisibility).observe(vDash, { attributes: true, attributeFilter: ['class'] });
+})();
 
 function positionAIPanel() {
   const wrap = document.getElementById('aiFloatWrap');
@@ -2940,12 +2959,22 @@ document.querySelectorAll('#navDropdown button, .seg-tabs .tab, .chart-mode-bar 
 });
 setInterval(bindInteractiveSvgCharts, 500);
 (function initBoundaryDissolve() {
+  function syncDashOffset() {
+    const ctrl = document.getElementById('stickyDashControls');
+    const vDash = document.getElementById('vDash');
+    if (!ctrl || !vDash || vDash.classList.contains('hidden')) return;
+    const bottomEdge = ctrl.getBoundingClientRect().bottom;
+    if (bottomEdge > 0) {
+      vDash.style.setProperty('padding-top', Math.ceil(bottomEdge + 10) + 'px', 'important');
+    }
+  }
+
   function applyScrollMask() {
     const ctrl = document.getElementById('stickyDashControls');
     const vDash = document.getElementById('vDash');
     if (!ctrl || !vDash || vDash.classList.contains('hidden')) return;
 
-    const targets = document.querySelectorAll('#stickyDashControls ~ *, #vDash > .card:not(:first-child)');
+    const targets = document.querySelectorAll('#vDash > .card');
 
     const bar = document.querySelector('.chart-mode-bar') || ctrl;
     const cutY = bar.getBoundingClientRect().bottom;
@@ -3019,11 +3048,21 @@ setInterval(bindInteractiveSvgCharts, 500);
   if (modalSheet) {
     modalSheet.addEventListener('scroll', () => requestAnimationFrame(applyModalScrollMask), { passive: true });
   }
+  const stickyEl = document.getElementById('stickyDashControls');
+  if (stickyEl && typeof ResizeObserver !== 'undefined') {
+    new ResizeObserver(() => {
+      syncDashOffset();
+      requestAnimationFrame(applyScrollMask);
+    }).observe(stickyEl);
+  }
+
   window.addEventListener('scroll', () => requestAnimationFrame(applyScrollMask), { passive: true });
   window.addEventListener('resize', () => {
+    syncDashOffset();
     requestAnimationFrame(applyScrollMask);
     requestAnimationFrame(applyModalScrollMask);
   }, { passive: true });
+  syncDashOffset();
   applyScrollMask();
 })();
 document.querySelectorAll('.seg-tabs .tab').forEach(btn => {
@@ -3107,6 +3146,74 @@ function openBuilderCalendar(e) {
   }
   updateBuilderDateDisplay(0);
   setTimeout(() => updateBuilderDateDisplay(0), 150);
+})();
+(function initPullDownStretch() {
+  const targets = () => [
+    document.querySelector('.topbar'),
+    document.getElementById('stickyDashControls'),
+    document.getElementById('vDash'),
+    document.getElementById('vRep'),
+    document.getElementById('vSet'),
+    document.getElementById('vInfo')
+  ].filter(Boolean);
+
+  let startY = 0;
+  let pulling = false;
+  let pullDist = 0;
+  let rafId = null;
+
+  const applyPull = (dy, animate) => {
+    const ease = animate ? 'transform 0.34s cubic-bezier(0.22, 1.32, 0.36, 1)' : 'none';
+    targets().forEach(el => {
+      const isCenteredFixed = el.classList.contains('topbar') || el.id === 'stickyDashControls';
+      el.style.transition = ease;
+      el.style.willChange = dy > 0 ? 'transform' : 'auto';
+      if (isCenteredFixed) {
+        el.style.transform = dy > 0 ? `translate3d(-50%, ${dy.toFixed(1)}px, 0)` : 'translate3d(-50%, 0, 0)';
+      } else {
+        el.style.transform = dy > 0 ? `translate3d(0, ${dy.toFixed(1)}px, 0)` : '';
+      }
+    });
+  };
+
+  window.addEventListener('touchstart', (e) => {
+    if (window.scrollY <= 0 && e.touches && e.touches.length === 1) {
+      const modal = document.getElementById('builderModalBackdrop');
+      if (modal && modal.classList.contains('open')) return;
+      startY = e.touches[0].clientY;
+      pulling = true;
+      pullDist = 0;
+    }
+  }, { passive: true });
+
+  window.addEventListener('touchmove', (e) => {
+    if (!pulling || !e.touches || e.touches.length !== 1) return;
+    if (window.scrollY > 0) { pulling = false; return; }
+    const rawDy = e.touches[0].clientY - startY;
+    if (rawDy > 6) {
+      if (e.cancelable) e.preventDefault();
+      pullDist = Math.min(88, rawDy * 0.42);
+      if (!rafId) {
+        rafId = requestAnimationFrame(() => {
+          applyPull(pullDist, false);
+          rafId = null;
+        });
+      }
+    }
+  }, { passive: false });
+
+  window.addEventListener('touchend', () => {
+    if (!pulling) return;
+    pulling = false;
+    if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
+    if (pullDist > 0) {
+      applyPull(0, true);
+      if (pullDist >= 52 && typeof handleTopSync === 'function') {
+        handleTopSync();
+      }
+      pullDist = 0;
+    }
+  }, { passive: true });
 })();
 </script>
 </body>
