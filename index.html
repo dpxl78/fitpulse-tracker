@@ -105,6 +105,8 @@
   .chart-anim-left { animation: chartSlideLeft 0.34s ease-in-out; }
   .chart-anim-right { animation: chartSlideRight 0.34s ease-in-out; }
 </style>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#06b6d4">
 </head>
 <body>
 <div class="wrap">
@@ -2177,6 +2179,7 @@ if (savedTab && (Date.now() - savedTabTime) < 300000) {
 
 renderTray(); draw();
 if (googleAccessToken || localStorage.getItem('sheetUrl')) sync();
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
 </script>
 </body>
 </html>
