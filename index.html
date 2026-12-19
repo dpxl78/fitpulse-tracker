@@ -180,48 +180,322 @@
     white-space: nowrap;
   }
 }
+/* Compact Top-Right Dropdown Menu with Spring Bounce */
+#navDropdown {
+  position: absolute !important;
+  top: 48px !important;
+  right: 0 !important;
+  left: auto !important;
+  width: 205px !important;
+  max-width: 205px !important;
+  bottom: auto !important;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 6px;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.55);
+  z-index: 1000;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  transform-origin: top right;
+  opacity: 0;
+  transform: scale(0.92) translateY(-4px);
+  pointer-events: none;
+  transition: transform 0.18s cubic-bezier(0.25, 1.35, 0.5, 1), opacity 0.12s ease;
+}
+#navDropdown.open {
+  opacity: 1;
+  transform: scale(1) translateY(0);
+  pointer-events: auto;
+}
+#navDropdown button {
+  width: 100%;
+  text-align: left;
+  padding: 8px 10px !important;
+  font-size: 13px !important;
+  border-radius: 8px;
+  min-height: 36px !important;
+  line-height: 1.2;
+}
+/* Uniform Monochrome Symbol Alignment */
+.sym {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.3em;
+  height: 1em;
+  line-height: 1;
+  vertical-align: -0.1em;
+  font-style: normal;
+  font-weight: 600;
+  flex-shrink: 0;
+}
+#navDropdown button, .topbar button, .sm-btn, .btn, h3 {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+#navDropdown button {
+  display: flex;
+  justify-content: flex-start;
+}
+/* Date Slide Animation & Collapsible Today Drawer */
+@keyframes dateSlideLeft {
+  0% { opacity: 0.25; transform: translateX(22px); }
+  100% { opacity: 1; transform: translateX(0); }
+}
+@keyframes dateSlideRight {
+  0% { opacity: 0.25; transform: translateX(-22px); }
+  100% { opacity: 1; transform: translateX(0); }
+}
+.slide-left { animation: dateSlideLeft 0.22s cubic-bezier(0.22, 1, 0.36, 1); }
+.slide-right { animation: dateSlideRight 0.22s cubic-bezier(0.22, 1, 0.36, 1); }
+
+#todayActivityDrawer {
+  max-height: 0;
+  overflow: hidden;
+  opacity: 0;
+  transition: max-height 0.28s cubic-bezier(0.25, 1, 0.5, 1), opacity 0.2s ease, margin-top 0.25s ease;
+  margin-top: 0;
+}
+#todayActivityDrawer.open {
+  max-height: 600px;
+  opacity: 1;
+  margin-top: 10px;
+}
+#todayDrawerArrow {
+  display: inline-block;
+  transition: transform 0.22s ease;
+}
+#todayDrawerArrow.rotated {
+  transform: rotate(180deg);
+}
+/* Sleek Segmented Period Bar & Above-the-Fold Mobile Layout */
+.seg-tabs {
+  display: grid !important;
+  grid-template-columns: repeat(5, 1fr);
+  width: 100%;
+  background: var(--panel2);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 3px;
+  gap: 2px;
+}
+.seg-tabs .tab {
+  width: 100%;
+  padding: 6px 2px !important;
+  font-size: 11.5px !important;
+  font-weight: 700;
+  border-radius: 7px !important;
+  border: none !important;
+  min-height: 30px !important;
+  text-align: center;
+  justify-content: center;
+  white-space: nowrap;
+}
+.chart-mode-bar {
+  display: flex !important;
+  justify-content: center !important;
+  align-items: center !important;
+  gap: 6px !important;
+  flex-wrap: nowrap !important;
+}
+.chart-mode-bar button {
+  flex: 0 0 auto !important;
+  flex-direction: row !important;
+  padding: 2px 7px !important;
+  font-size: 9.5px !important;
+  font-weight: 300 !important;
+  letter-spacing: 0.2px;
+  min-height: 19px !important;
+  height: 19px !important;
+  line-height: 1 !important;
+  gap: 3px !important;
+  border-radius: 6px !important;
+  box-shadow: none !important;
+  -webkit-tap-highlight-color: transparent !important;
+  outline: none !important;
+  justify-content: center;
+  align-items: center;
+  white-space: nowrap;
+  opacity: 0.7;
+  transition: all 0.13s ease-in-out !important;
+}
+.chart-mode-bar button.is-selected {
+  padding: 3px 11px !important;
+  font-size: 11px !important;
+  font-weight: 500 !important;
+  min-height: 24px !important;
+  height: 24px !important;
+  border-radius: 6px !important;
+  box-shadow: none !important;
+  opacity: 1;
+  transition: all 0.13s ease-in-out !important;
+}
+@media (max-width: 768px) {
+  .topbar { padding: 6px 0 !important; margin-bottom: 6px !important; }
+  .card { padding: 11px 12px !important; margin-bottom: 10px !important; }
+  #vDash canvas { max-height: 155px !important; }
+}
+/* Transparent Sticky Top Chrome + Exact Boundary Dissolve Mask */
+.topbar {
+  position: sticky !important;
+  top: 0;
+  z-index: 950;
+  background: transparent !important;
+}
+#stickyDashControls {
+  position: sticky;
+  top: 50px;
+  z-index: 900;
+  background: transparent !important;
+  padding-bottom: 6px;
+}
+#stickyDashControls {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+#stickyDashControls ~ * {
+  position: relative;
+  z-index: 1;
+}
+
+/* Compact Pie Chart Height & Typography (5% Smaller) */
+#pieView {
+  zoom: 0.95;
+}
+#pieView svg, #pieView canvas {
+  max-height: 138px !important;
+  transform: scale(0.95);
+  transform-origin: center;
+}
+#pieView p, #pieView div, #pieView span, #pieView b {
+  font-size: 95% !important;
+}
+
+/* Block OS Long-Press Selection & Whole-Page Pinch Zoom on SVG Charts */
+svg, #vDash svg, #pieView, #lineView, #barView, #lipidView, .chart-box, #vDash .card {
+  user-select: none !important;
+  -webkit-user-select: none !important;
+  -moz-user-select: none !important;
+  -webkit-touch-callout: none !important;
+  -webkit-tap-highlight-color: transparent !important;
+}
+#vDash svg {
+  touch-action: none !important;
+}
+@keyframes spinSync360 {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+#topSyncBtn .sync-svg {
+  transform-origin: center center;
+  transform-box: fill-box;
+}
+#topSyncBtn.is-spinning .sync-svg {
+  animation: spinSync360 1.2s linear infinite;
+  color: var(--cyan);
+}
+/* Compact Lower Slide-Up Meal & Workout Builder Modal */
+#builderModalBackdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1500;
+  background: rgba(5, 9, 17, 0.65);
+  backdrop-filter: blur(14px) saturate(130%);
+  -webkit-backdrop-filter: blur(14px) saturate(130%);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 10px 10px calc(12px + env(safe-area-inset-bottom));
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.22s ease;
+}
+#builderModalBackdrop.open {
+  opacity: 1;
+  pointer-events: auto;
+}
+#builderModalSheet {
+  width: 100%;
+  max-width: 560px;
+  max-height: 68vh;
+  overflow-y: auto;
+  background: var(--panel);
+  border: 1px solid var(--cyan);
+  border-radius: 18px;
+  padding: 12px 12px 18px;
+  box-shadow: 0 16px 42px rgba(0, 0, 0, 0.8);
+  transform: translateY(105%);
+  transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+}
+#builderModalBackdrop.open #builderModalSheet {
+  transform: translateY(0);
+}
+@media (min-width: 769px) {
+  #builderModalBackdrop { align-items: center; padding: 20px; }
+  #builderModalSheet { border: 1px solid var(--border); border-radius: 16px; max-height: 85vh; }
+}
 </style>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#06b6d4">
 </head>
 <body>
 <div class="wrap">
-  <div class="topbar">
-    <div class="brand">⚡︎ FitPulse Tracker</div>
-    <div class="nav">
-      <button id="bDash" class="active" onclick="go('dash')">Dashboard</button>
-      <button id="bAdd" onclick="go('add')">+ Meal &amp; Workout Builder</button>
-      <button id="bRep" onclick="go('rep')">Full Report (<span id="cnt">0</span>)</button>
-      <button id="bSet" onclick="go('set')">Sheet Setup &amp; Sync</button>
-      <button onclick="sync()" title="Refresh data without leaving page">🔄</button>
+  <div class="topbar" style="position:relative;display:flex;justify-content:space-between;align-items:center;flex-wrap:nowrap;gap:6px;">
+    <div class="brand" style="display:flex;flex-direction:column;line-height:1.15;min-width:0;flex:1;">
+      <span style="font-size:19px;font-weight:800;white-space:nowrap;letter-spacing:-0.2px;">⚡︎ FitPulse Tracker</span>
+      <span style="font-size:12px;color:var(--cyan);font-weight:600;letter-spacing:0.3px;">Stay healthy</span>
+    </div>
+    <div style="display:flex;gap:5px;align-items:center;flex-shrink:0;">
+      <button type="button" id="topAddBtn" class="sm-btn" onclick="openBuilderModal()" title="Log Meal or Workout" style="width:38px;height:38px;min-height:38px;padding:0;display:inline-flex;align-items:center;justify-content:center;background:var(--cyan);color:#090d16;border-color:var(--cyan);">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" style="display:block;"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+      </button>
+      <button type="button" id="topSyncBtn" class="sm-btn" onclick="handleTopSync()" title="Refresh data without leaving page" style="width:38px;height:38px;min-height:38px;padding:0;display:inline-flex;align-items:center;justify-content:center;">
+        <svg class="sync-svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" style="display:block;"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg>
+      </button>
+      <button type="button" id="menuToggleBtn" class="sm-btn" onclick="toggleNavMenu(event)" aria-label="Menu" style="width:38px;height:38px;min-height:38px;padding:0;display:inline-flex;align-items:center;justify-content:center;font-size:18px;line-height:1;">☰</button>
+    </div>
+
+    <div id="navDropdown" class="nav">
+      <button type="button" id="bDash" class="active" onclick="selectMenuTab('dash')">◈ Dashboard</button>
+      <button type="button" id="bAdd" onclick="selectMenuTab('add')">＋ Meal &amp; Workout Builder</button>
+      <button type="button" id="bRep" onclick="selectMenuTab('rep')">▤ Full Report (<span id="cnt">0</span>)</button>
+      <button type="button" id="bSet" onclick="selectMenuTab('set')">⚙ Sync</button>
+      <button type="button" id="bInfo" onclick="selectMenuTab('info')">ℹ︎ About &amp; Privacy</button>
     </div>
   </div>
 
 
   <div id="vDash">
-   <div class="card" style="border-left:4px solid var(--cyan);margin-bottom:14px;">
-    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
-      <div>
-        <strong style="font-size:15px;">⚡︎ FitPulse Tracker — Personal Calorie, Macro &amp; Workout Log</strong>
-        <p style="margin:4px 0 0;font-size:13px;color:var(--muted);line-height:1.45;">
-          Track daily calories, protein targets, saturated/trans fats, cholesterol, body weight, and workouts. Sign in with Google to automatically sync your logs with a private spreadsheet in your own Google Drive.
-        </p>
-      </div>
-      <a href="privacy.html" style="font-size:12px;color:var(--cyan);font-weight:700;text-decoration:none;">Privacy Policy →</a>
-    </div>
-  </div>
     <div class="card">
-      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
-        <h3 style="margin:0;">Live Activity &amp; Consumption | <span id="todayDateLbl" style="color:var(--cyan);"></span></h3>
-        <span style="font-size:13px;font-weight:800;color:var(--emerald);" id="todayNetBadge">Net Today: 0 kcal</span>
+      <div id="stickyDashControls">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;">
+        <h3 style="margin:0;white-space:nowrap;">Live Activity</h3>
+        <span style="font-size:13px;font-weight:800;color:var(--emerald);white-space:nowrap;" id="todayNetBadge">Net Today: 0 kcal</span>
       </div>
-      <div class="today-grid">
+      <div style="display:flex;align-items:center;gap:8px;">
+        <div id="liveDateSwipeBar" style="flex:1;display:flex;align-items:center;justify-content:space-between;background:var(--panel2);border:1px solid var(--border);border-radius:10px;padding:4px 8px;touch-action:pan-y;user-select:none;">
+          <button type="button" class="sm-btn" onclick="shiftDashDate(-1)" style="padding:4px 10px;font-size:14px;">◀</button>
+          <div id="dateLabelWrap" onclick="openDashCalendar(event)" style="text-align:center;flex:1;overflow:hidden;cursor:pointer;padding:2px 4px;">
+            <span id="todayDateLbl" style="display:inline-block;color:var(--cyan);font-weight:800;font-size:14px;letter-spacing:0.3px;"></span>
+            <div style="font-size:10px;color:var(--muted);line-height:1.1;">Tap calendar • Swipe or arrows</div>
+          </div>
+          <button type="button" id="btnNextChartDate" class="sm-btn" onclick="shiftDashDate(1)" style="padding:4px 10px;font-size:14px;">▶</button>
+        </div>
+        <button type="button" id="todayDrawerBtn" class="sm-btn" onclick="toggleTodayDrawer(event)" title="Show Today's Meals & Burn" style="padding:8px 11px;min-height:42px;flex-shrink:0;">
+          <span id="todayDrawerArrow">▾</span>
+        </button>
+      </div>
+      <div id="todayActivityDrawer">
+        <div class="today-grid">
         <div class="today-box">
-          <div style="font-size:12px;font-weight:800;color:var(--cyan);margin-bottom:6px;text-transform:uppercase;">🍽️ Today's Meals (By Category)</div>
+          <div style="font-size:12px;font-weight:800;color:var(--cyan);margin-bottom:6px;text-transform:uppercase;">◈ Today's Meals (By Category)</div>
           <div id="dashTodayMeals"></div>
         </div>
         <div class="today-box">
-          <div style="font-size:12px;font-weight:800;color:var(--emerald);margin-bottom:6px;text-transform:uppercase;">🔥 Today's Energy Burn</div>
+          <div style="font-size:12px;font-weight:800;color:var(--emerald);margin-bottom:6px;text-transform:uppercase;">⚡︎ Today's Energy Burn</div>
           <div class="today-row">
             <span>⚙️ Daily Automatic Operation (BMR @ <span id="bmrWtLbl">270</span> lbs)</span>
             <b style="color:var(--emerald);" id="dashBmrVal">2,675 kcal</b>
@@ -229,33 +503,27 @@
           <div id="dashTodayWorkouts"></div>
         </div>
       </div>
-    </div>
+      </div>
 
-    <div class="card">
-      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:10px;">
-        <h3 style="margin:0;">Period Energy &amp; Macro Overview</h3>
-        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
-          <div style="display:flex;align-items:center;gap:4px;">
-            <button type="button" class="sm-btn" style="padding:6px 9px;font-size:12px;" title="Previous Day / Period" onclick="shiftChartDate(-1)">◀</button>
-            <input type="date" id="chartDate" title="Pick a specific date for Daily Pie Charts" style="width:auto;padding:6px 10px;font-size:12px;" onchange="setP('daily')">
-            <button type="button" id="btnNextChartDate" class="sm-btn" style="padding:6px 9px;font-size:12px;" title="Next Day / Period" onclick="shiftChartDate(1)">▶</button>
-          </div>
-          <div class="tabs">
-            <button class="tab active" onclick="setP('daily')">Daily</button>
-            <button class="tab" onclick="setP('weekly')">Weekly</button>
-            <button class="tab" onclick="setP('monthly')">Monthly</button>
-            <button class="tab" onclick="setP('quarterly')">Quarterly</button>
-            <button class="tab" onclick="setP('annually')">Annually</button>
-          </div>
+      <div style="border-top:1px solid var(--border);margin:10px 0 8px;"></div>
+      <div style="margin-bottom:8px;">
+        <input type="date" id="chartDate" class="hidden" onchange="setP('daily')">
+        <div class="tabs seg-tabs">
+          <button class="tab active" onclick="setP('daily')">Today</button>
+          <button class="tab" onclick="setP('weekly')">Weekly</button>
+          <button class="tab" onclick="setP('monthly')">Monthly</button>
+          <button class="tab" onclick="setP('quarterly')">Quarterly</button>
+          <button class="tab" onclick="setP('annually')">Annually</button>
         </div>
       </div>
 
       <!-- CHART TYPE SWITCHER MENU -->
-      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid var(--border);">
-        <button type="button" id="cBtnPie" class="sm-btn" style="background:var(--cyan);color:#fff;border-color:var(--cyan);" onclick="setChartView('pie')">🥧 Pie Charts</button>
-        <button type="button" id="cBtnLine" class="sm-btn" onclick="setChartView('line')">📈 Daily Protein Line</button>
-        <button type="button" id="cBtnBar" class="sm-btn" onclick="setChartView('bar')">📊 Intake vs. Burn</button>
-        <button type="button" id="cBtnLipid" class="sm-btn" onclick="setChartView('lipid')">🧈 Fats &amp; Cholesterol</button>
+      <div class="chart-mode-bar" style="display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin-bottom:10px;padding-bottom:8px;border-bottom:1px solid var(--border);">
+        <button type="button" id="cBtnPie" class="sm-btn is-selected" style="background:var(--cyan);color:#fff;border-color:var(--cyan);" onclick="setChartView('pie')">◔ Pies</button>
+        <button type="button" id="cBtnLine" class="sm-btn" onclick="setChartView('line')">↗ Protein</button>
+        <button type="button" id="cBtnBar" class="sm-btn" onclick="setChartView('bar')">▥ Burn</button>
+        <button type="button" id="cBtnLipid" class="sm-btn" onclick="setChartView('lipid')">◫ Lipids</button>
+      </div>
       </div>
 
       <div id="viewPieCharts" class="chart-grid">
@@ -295,7 +563,7 @@
 
     <div class="card">
       <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:10px;">
-        <h3 style="margin:0;">⚖️ Log New Weigh-In (Updates BMR, AI &amp; Macro Targets)</h3>
+        <h3 style="margin:0;">⚖︎ Log New Weigh-In (Updates BMR, AI &amp; Macro Targets)</h3>
         <small id="wtChange" style="color:var(--emerald);font-weight:700;">Start: 270 lbs</small>
       </div>
       <div class="row" style="margin-bottom:0;">
@@ -307,61 +575,68 @@
   </div>
 
 
-  <div id="vAdd" class="hidden">
+  <div id="builderModalBackdrop" onclick="if(event.target===this) closeBuilderModal()">
+    <div id="builderModalSheet">
+      <div id="builderModalHeader" style="display:flex;justify-content:space-between;align-items:center;padding-bottom:10px;margin-bottom:6px;position:sticky;top:-12px;background:transparent;z-index:20;padding-top:4px;">
+        <b style="font-size:15px;color:var(--cyan);">＋ Meal &amp; Workout Builder</b>
+        <button type="button" class="sm-btn" onclick="closeBuilderModal()" style="padding:5px 11px;font-size:13px;">✕ Close</button>
+      </div>
+      <div id="vAdd">
     <div class="card">
-      <h3 style="margin-top:0;">🔍 Step 1: Search Ingredient or Workout (Type for DB • Enter for AI)</h3>
-      <div class="row" style="margin-bottom:4px;">
-        <div class="col" style="flex:3">
-          <input id="q" autocomplete="off" onfocus="showSearchHistory()" onclick="showSearchHistory()" oninput="filterDBLive()" onkeydown="handleSearchKey(event)" placeholder="Type 'mayo', 'oats', 'egg', 'situps', 'soccer'... Press Enter for AI">
-        </div>
-        <div class="col"><button class="btn sec" onclick="searchAI()">Search AI</button></div>
+      <div style="position:relative;display:flex;align-items:center;margin-bottom:4px;">
+        <input id="q" autocomplete="off" onfocus="showSearchHistory()" onclick="showSearchHistory()" oninput="filterDBLive()" onkeydown="handleSearchKey(event)" placeholder="Search food, ingredient, or workout..." style="width:100%;padding-right:42px;">
+        <button type="button" onclick="searchAI()" title="Search AI" aria-label="Search AI" style="position:absolute;right:5px;top:50%;transform:translateY(-50%);width:32px;height:32px;min-height:32px;padding:0;border:none;border-radius:8px;background:var(--purple,#8b5cf6);color:#fff;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" style="display:block;"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        </button>
       </div>
       <div id="aiStatus" style="font-size:12px;color:var(--muted);margin-bottom:6px;"></div>
       <div id="res" style="max-height:260px;overflow-y:auto;border-radius:10px;background:#0b1120;border:1px solid var(--border);display:none;"></div>
     </div>
 
     <div class="card">
-      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
-        <h3 style="margin:0;">🍽️ Step 2: Build Meal or Workout (<span id="trayCount">0</span> items)</h3>
-        <button class="del" id="btnClearTray" style="display:none;" onclick="clearTray()">Clear All</button>
+      <div style="display:flex;justify-content:flex-end;margin-bottom:4px;">
+        <button class="del" id="btnClearTray" style="display:none;padding:4px 10px;min-height:28px;font-size:11.5px;" onclick="clearTray()">Clear All</button>
       </div>
 
-      <div class="row">
-        <div class="col"><input type="date" id="d"></div>
-        <div class="col">
-          <select id="t">
-            <option value="Breakfast">Breakfast</option>
-            <option value="Lunch">Lunch</option>
-            <option value="Dinner">Dinner</option>
-            <option value="Snack">Snack</option>
-            <option value="Exercise">Workout (Exercise)</option>
-          </select>
+      <div style="display:flex;align-items:center;gap:6px;margin-bottom:8px;flex-wrap:nowrap;">
+        <input type="date" id="d" style="position:fixed;opacity:0;pointer-events:none;width:1px;height:1px;" onchange="updateBuilderDateDisplay(0)">
+        <div id="builderDateSwipeBar" style="flex:1.35;min-width:0;display:flex;align-items:center;justify-content:space-between;background:var(--panel2);border:1px solid var(--border);border-radius:10px;padding:3px 5px;height:40px;touch-action:pan-y;user-select:none;">
+          <button type="button" class="sm-btn" onclick="shiftBuilderDate(-1)" style="padding:3px 7px;min-height:28px;font-size:12px;">◀</button>
+          <div onclick="openBuilderCalendar(event)" style="flex:1;text-align:center;overflow:hidden;cursor:pointer;padding:0 2px;">
+            <span id="builderDateLbl" style="display:inline-block;color:var(--cyan);font-weight:700;font-size:12px;white-space:nowrap;"></span>
+          </div>
+          <button type="button" class="sm-btn" onclick="shiftBuilderDate(1)" style="padding:3px 7px;min-height:28px;font-size:12px;">▶</button>
         </div>
-        <div class="col" style="flex:2"><input id="i" placeholder="Optional Custom Title (e.g. Sunday Omelet)"></div>
+        <select id="t" style="flex:1;min-width:0;height:40px;min-height:40px;padding:6px 8px;font-size:13px;">
+          <option value="Breakfast">Breakfast</option>
+          <option value="Lunch">Lunch</option>
+          <option value="Dinner">Dinner</option>
+          <option value="Snack">Snack</option>
+          <option value="Exercise">Workout</option>
+        </select>
+      </div>
+      <div style="margin-bottom:8px;">
+        <input id="i" placeholder="Optional Custom Title (e.g. Sunday Omelet)" style="width:100%;">
       </div>
 
       <div id="trayList" style="margin-bottom:12px;"></div>
-
-      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;padding-top:10px;border-top:1px solid var(--border);">
-        <div style="font-size:14px;">
-          <b>Running Total:</b> <span id="buildCal" style="color:var(--cyan);font-weight:800;">0 kcal</span> • <span id="buildProt" style="color:var(--amber);font-weight:800;">0 g protein</span>
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:nowrap;gap:8px;padding-top:10px;border-top:1px solid var(--border);">
+        <div style="font-size:12px;line-height:1.25;min-width:0;">
+          <b>Total (<span id="trayCount">0</span> Items):</b> <span id="buildCal" style="color:var(--cyan);font-weight:800;">0 kcal</span> • <span id="buildProt" style="color:var(--amber);font-weight:800;">0 g</span>
         </div>
-        <button class="btn" style="width:auto;padding:11px 22px;" onclick="openReceipt()">Done • View Receipt</button>
+        <button class="btn" style="width:auto;flex-shrink:0;padding:8px 18px;min-height:36px;font-size:13px;" onclick="openReceipt()">Done</button>
       </div>
     </div>
 
     <div class="card">
-      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:8px;">
-        <h3 style="margin:0;">✏️ Logged Meals &amp; Workouts (Edit or Delete)</h3>
-        <input type="date" id="builderFilterDate" style="width:auto;padding:7px 10px;font-size:13px;" onchange="draw()">
-      </div>
-      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px;">
-        <div style="display:flex;align-items:center;gap:6px;">
+      <input type="date" id="builderFilterDate" class="hidden" onchange="draw()">
+      <div style="display:flex;flex-direction:column;align-items:center;gap:8px;margin-bottom:8px;">
+        <div style="display:flex;align-items:center;justify-content:center;gap:8px;">
           <button type="button" class="sm-btn" onclick="shiftCalMonth(-1)">◀</button>
-          <b id="calMonthTitle" style="font-size:13px;min-width:120px;text-align:center;">Month</b>
+          <b id="calMonthTitle" style="font-size:14px;min-width:130px;text-align:center;">Month</b>
           <button type="button" class="sm-btn" onclick="shiftCalMonth(1)">▶</button>
         </div>
-        <div style="font-size:11px;color:var(--muted);display:flex;gap:10px;flex-wrap:wrap;">
+        <div style="font-size:11px;color:var(--muted);display:flex;justify-content:center;gap:10px;flex-wrap:wrap;">
           <span><b style="color:#eab308;">●</b> 1 Meal</span>
           <span><b style="color:#f97316;">●</b> 2 Meals</span>
           <span><b style="color:#10b981;">●</b> 3 Meals</span>
@@ -370,6 +645,8 @@
       </div>
       <div id="visualCalendarGrid" style="display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-bottom:14px;background:#0b1120;padding:10px;border-radius:12px;border:1px solid var(--border);"></div>
       <div id="builderTodayList"></div>
+    </div>
+      </div>
     </div>
   </div>
 
@@ -399,16 +676,34 @@
     </div>
   </div>
 
+  <div id="vInfo" class="hidden">
+    <div class="card" style="border-left:4px solid var(--cyan);">
+      <h3 style="margin-top:0;">⚡︎ FitPulse Tracker</h3>
+      <p style="font-size:13.5px;color:var(--muted);line-height:1.55;">
+        <strong>FitPulse Tracker</strong> is a personal calorie, macronutrient, lipid, body weight, and workout tracking application. Sign in with Google to automatically create and sync your logs with a private spreadsheet (<code>FitPulse_AI_Database</code>) inside your own Google Drive.
+      </p>
+      <ul style="font-size:13px;color:var(--text);line-height:1.6;padding-left:18px;margin:10px 0;">
+        <li>Dynamic Mifflin-St Jeor BMR &amp; <code>0.8 g/lb</code> daily protein targets</li>
+        <li>Saturated fat, trans fat, and dietary cholesterol monitoring</li>
+        <li>AI-assisted nutrition search and monthly habit coaching</li>
+      </ul>
+      <div style="margin-top:14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+        <a href="privacy.html" class="sm-btn" style="text-decoration:none;color:var(--cyan);">🔒 Read Privacy Policy →</a>
+        <button type="button" class="sm-btn" onclick="go('dash')">← Back to Dashboard</button>
+      </div>
+    </div>
+  </div>
+
   <div id="vSet" class="hidden">
     <div class="card">
       <h3 style="margin-top:0;">🔐 Google Account &amp; Auto-Database Sync</h3>
       <p style="font-size:13.5px;color:var(--muted);line-height:1.5;">Sign in with Google to automatically create or connect your private <b>FitPulse_Tracker_Database</b> Google Sheet in your own Drive.</p>
       <div class="row" style="margin-top:10px;">
         <div class="col"><button type="button" id="googleAuthBtn" class="btn" style="background:#ffffff;color:#0f172a;display:flex;align-items:center;justify-content:center;gap:8px;" onclick="signInWithGoogle('select_account')">🔵 Sign in with Google</button></div>
-        <div class="col"><button type="button" class="btn" style="background:var(--emerald);color:#042f2e;" onclick="sync()">🔄 Sync Database Now</button></div>
+        <div class="col"><button type="button" class="btn" style="background:var(--emerald);color:#042f2e;" onclick="sync()">↻ Sync Database Now</button></div>
       </div>
       <div id="accountActionsRow" class="hidden" style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;">
-        <button type="button" class="sm-btn" onclick="signInWithGoogle('select_account')">🔄 Switch Google Account</button>
+        <button type="button" class="sm-btn" onclick="signInWithGoogle('select_account')">↻ Switch Google Account</button>
         <button type="button" class="del" onclick="signOutGoogle()">Sign Out</button>
       </div>
       <small id="st" style="color:var(--emerald);display:block;margin-top:8px;">Ready.</small>
@@ -599,12 +894,55 @@ function getDisplayCategory(x) {
 }
 
 
+function toggleNavMenu(e) {
+  if (e) e.stopPropagation();
+  const menu = document.getElementById('navDropdown');
+  if (menu) menu.classList.toggle('open');
+}
+
+function selectMenuTab(screen) {
+  const menu = document.getElementById('navDropdown');
+  if (menu) menu.classList.remove('open');
+  go(screen);
+}
+
+document.addEventListener('click', (e) => {
+  const menu = document.getElementById('navDropdown');
+  const btn = document.getElementById('menuToggleBtn');
+  if (menu && menu.classList.contains('open') && !menu.contains(e.target) && e.target !== btn) {
+    menu.classList.remove('open');
+  }
+});
+
+function openBuilderModal() {
+  const modal = document.getElementById('builderModalBackdrop');
+  if (modal) {
+    modal.classList.add('open');
+    document.body.style.overflow = 'hidden';
+  }
+}
+
+function closeBuilderModal() {
+  const modal = document.getElementById('builderModalBackdrop');
+  if (modal) {
+    modal.classList.remove('open');
+    document.body.style.overflow = '';
+  }
+}
+
 function go(screen) {
+  if (screen === 'add') {
+    openBuilderModal();
+    return;
+  }
+  closeBuilderModal();
   localStorage.setItem('fitActiveTab', screen);
   localStorage.setItem('fitTabTime', String(Date.now()));
-  ['Dash','Add','Rep','Set'].forEach(s => {
-    document.getElementById('v'+s).className = (s.toLowerCase()===screen) ? '' : 'hidden';
-    document.getElementById('b'+s).className = (s.toLowerCase()===screen) ? 'active' : '';
+  ['Dash','Rep','Set','Info'].forEach(s => {
+    const vEl = document.getElementById('v'+s);
+    const bEl = document.getElementById('b'+s);
+    if (vEl) vEl.className = (s.toLowerCase()===screen) ? '' : 'hidden';
+    if (bEl) bEl.className = (s.toLowerCase()===screen) ? 'active' : '';
   });
 }
 
@@ -1895,7 +2233,7 @@ function renderExtraCharts() {
   if (barBox) {
     const maxKcal = Math.max(3000, ...visibleKeys.map(k => Math.max(groupedMap[k].eat, groupedMap[k].bmr + groupedMap[k].ex)));
     let rowsHtml = '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;flex-wrap:wrap;gap:6px;">' +
-      '<b style="font-size:13px;">📊 Intake vs. Burn (<span style="color:var(--rose);">■</span> Eaten • <span style="color:var(--emerald);">■</span> Burn)</b>' +
+      '<b style="font-size:13px;">▥ Intake vs. Burn (<span style="color:var(--rose);">■</span> Eaten • <span style="color:var(--emerald);">■</span> Burn)</b>' +
       periodToolbarHtml +
     '</div>';
 
@@ -2267,6 +2605,502 @@ if (savedTab && (Date.now() - savedTabTime) < 300000) {
 renderTray(); draw();
 if (googleAccessToken || localStorage.getItem('sheetUrl')) sync();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+const MONO_MAP = {
+  '🔄':'↻', '📊':'◈', '➕':'＋', '📑':'▤', '⚙️':'⚙', '⚙':'⚙',
+  'ℹ️':'ℹ︎', 'ℹ':'ℹ︎', '🍽️':'◈', '🍽':'◈', '🔥':'⚡︎', '🥧':'◔',
+  '📈':'↗', '🧈':'◫', '⚖️':'⚖︎', '⚖':'⚖︎', '🔍':'⌕', '✏️':'✎',
+  '✏':'✎', '🖨️':'⎙', '🖨':'⎙', '📥':'⇩', '✉️':'✉︎', '✉':'✉︎',
+  '🔵':'◉', '🟢':'●', '🧬':'◈', '🧾':'▤', '🧠':'✦', '🔐':'⚿',
+  '🔒':'⚿', '☁️':'☁︎', '⚡':'⚡︎', '✅':'✓', '⚠️':'⚠︎', '⚠':'⚠︎',
+  '🏋️':'◈', '🏋':'◈', '🥗':'◈', '🏃':'⚡︎'
+};
+const ALL_SYM_REGEX = new RegExp('(' + [...new Set([...Object.keys(MONO_MAP), ...Object.values(MONO_MAP), '☰', '✕'])].map(s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') + ')', 'g');
+
+function enforceMonochromeSymbols(root = document.body) {
+  if (!root) return;
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null);
+  const nodes = [];
+  let node;
+  while ((node = walker.nextNode())) {
+    if (node.parentElement && (node.parentElement.classList.contains('sym') || ['SCRIPT','STYLE','TEXTAREA','INPUT'].includes(node.parentElement.tagName))) continue;
+    if (ALL_SYM_REGEX.test(node.nodeValue)) nodes.push(node);
+    ALL_SYM_REGEX.lastIndex = 0;
+  }
+  nodes.forEach(n => {
+    const span = document.createElement('span');
+    span.innerHTML = n.nodeValue
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(ALL_SYM_REGEX, m => '<span class="sym">' + (MONO_MAP[m] || m) + '</span>');
+    n.parentNode.replaceChild(span, n);
+  });
+}
+
+enforceMonochromeSymbols();
+new MutationObserver(muts => {
+  muts.forEach(m => m.addedNodes.forEach(n => {
+    if (n.nodeType === 1 && !n.classList.contains('sym')) enforceMonochromeSymbols(n);
+  }));
+}).observe(document.body, { childList: true, subtree: true });
+let activeDashOffset = 0;
+
+function toggleTodayDrawer(e) {
+  if (e) e.stopPropagation();
+  const drawer = document.getElementById('todayActivityDrawer');
+  const arrow = document.getElementById('todayDrawerArrow');
+  if (!drawer) return;
+  const isOpen = drawer.classList.toggle('open');
+  if (arrow) arrow.classList.toggle('rotated', isOpen);
+}
+
+document.addEventListener('click', (e) => {
+  const drawer = document.getElementById('todayActivityDrawer');
+  const btn = document.getElementById('todayDrawerBtn');
+  const arrow = document.getElementById('todayDrawerArrow');
+  if (drawer && drawer.classList.contains('open') && !drawer.contains(e.target) && btn && !btn.contains(e.target)) {
+    drawer.classList.remove('open');
+    if (arrow) arrow.classList.remove('rotated');
+  }
+});
+
+function formatDateWithDay(isoStr) {
+  if (!isoStr) return '';
+  const parts = String(isoStr).slice(0, 10).split('-');
+  if (parts.length !== 3) return isoStr;
+  const d = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+  return d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
+}
+
+function updateDashDateDisplay(step = 0) {
+  const cd = document.getElementById('chartDate');
+  const lbl = document.getElementById('todayDateLbl');
+  if (!cd || !cd.value || !lbl) return;
+  const formatted = formatDateWithDay(cd.value);
+  if (lbl.textContent !== formatted) lbl.textContent = formatted;
+  if (step !== 0) {
+    lbl.classList.remove('slide-left', 'slide-right');
+    void lbl.offsetWidth;
+    lbl.classList.add(step > 0 ? 'slide-left' : 'slide-right');
+  }
+}
+
+(function enforcePrettyDateLabel() {
+  const lbl = document.getElementById('todayDateLbl');
+  if (!lbl) return;
+  const normalize = () => {
+    const raw = (lbl.textContent || '').trim();
+    const match = raw.match(/(\d{4}-\d{2}-\d{2})/);
+    if (match) {
+      const pretty = formatDateWithDay(match[1]);
+      if (raw !== pretty) lbl.textContent = pretty;
+    }
+  };
+  normalize();
+  new MutationObserver(normalize).observe(lbl, { childList: true, characterData: true, subtree: true });
+})();
+
+function openDashCalendar(e) {
+  if (e) e.stopPropagation();
+  const cd = document.getElementById('chartDate');
+  if (!cd) return;
+  cd.classList.remove('hidden');
+  cd.style.position = 'fixed';
+  cd.style.opacity = '0';
+  cd.style.pointerEvents = 'none';
+  if (typeof cd.showPicker === 'function') {
+    try { cd.showPicker(); } catch (err) { cd.focus(); cd.click(); }
+  } else {
+    cd.focus();
+    cd.click();
+  }
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  const cd = document.getElementById('chartDate');
+  if (cd) {
+    cd.addEventListener('change', () => updateDashDateDisplay(0));
+    updateDashDateDisplay(0);
+  }
+});
+setTimeout(() => updateDashDateDisplay(0), 50);
+
+function shiftDashDate(step) {
+  if (typeof shiftChartDate === 'function') shiftChartDate(step);
+  updateDashDateDisplay(step);
+}
+
+(function initLiveDateSwipe() {
+  const bar = document.getElementById('liveDateSwipeBar');
+  if (!bar) return;
+  let startX = 0;
+  bar.addEventListener('touchstart', e => {
+    if (e.touches && e.touches.length) startX = e.touches[0].clientX;
+  }, { passive: true });
+  bar.addEventListener('touchend', e => {
+    if (!e.changedTouches || !e.changedTouches.length) return;
+    const dx = e.changedTouches[0].clientX - startX;
+    if (Math.abs(dx) > 36) shiftDashDate(dx < 0 ? 1 : -1);
+  }, { passive: true });
+})();
+document.querySelectorAll('.chart-mode-bar button').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.chart-mode-bar button').forEach(b => b.classList.remove('is-selected'));
+    btn.classList.add('is-selected');
+  });
+});
+let fpFloatingTip = null;
+let fpFloatingTipTimer = null;
+let lastTipOpenedAt = 0;
+let svgPinchScale = 1;
+
+function ensureFloatingTip() {
+  if (fpFloatingTip) return fpFloatingTip;
+  fpFloatingTip = document.createElement('div');
+  fpFloatingTip.id = 'fpChartFloatingTip';
+  fpFloatingTip.style.cssText = 'position:fixed;z-index:9999;pointer-events:none;background:rgba(15,23,42,0.98);border:1.5px solid var(--amber);color:#f8fafc;padding:9px 13px;border-radius:12px;font-size:12px;line-height:1.4;box-shadow:0 12px 28px rgba(0,0,0,0.7);opacity:0;transition:opacity 0.22s ease, transform 0.18s cubic-bezier(0.25,1.4,0.5,1);transform:translate(-50%,calc(-100% - 8px)) scale(0.95);white-space:nowrap;';
+  document.body.appendChild(fpFloatingTip);
+  return fpFloatingTip;
+}
+
+function clearAllPinnedChartTooltips() {
+  if (Date.now() - lastTipOpenedAt < 400) return;
+  if (fpFloatingTipTimer) {
+    clearTimeout(fpFloatingTipTimer);
+    fpFloatingTipTimer = null;
+  }
+  if (fpFloatingTip) {
+    fpFloatingTip.style.opacity = '0';
+  }
+}
+
+function resetAllChartPinchZoom() {
+  svgPinchScale = 1;
+  document.querySelectorAll('#vDash svg').forEach(svg => {
+    if (svg.dataset.origViewBox) {
+      svg.setAttribute('viewBox', svg.dataset.origViewBox);
+    }
+  });
+}
+
+function bindInteractiveSvgCharts() {
+  document.querySelectorAll('#vDash svg').forEach(svg => {
+    const groups = Array.from(svg.querySelectorAll('g[data-tip], g[data-bubble-tip]'));
+    if (!groups.length || svg.dataset.svgBound) return;
+    svg.dataset.svgBound = '1';
+
+    if (!svg.dataset.origViewBox && svg.getAttribute('viewBox')) {
+      svg.dataset.origViewBox = svg.getAttribute('viewBox');
+    }
+
+    groups.forEach(g => {
+      if (g.hasAttribute('data-tip')) {
+        g.setAttribute('data-bubble-tip', g.getAttribute('data-tip'));
+        g.removeAttribute('data-tip');
+      }
+    });
+
+    svg.addEventListener('contextmenu', e => e.preventDefault());
+    svg.addEventListener('selectstart', e => e.preventDefault());
+
+    const showBubbleForDot = (g) => {
+      const html = g.getAttribute('data-bubble-tip');
+      if (!html) return;
+      const circle = g.querySelector('circle');
+      const cRect = circle ? circle.getBoundingClientRect() : g.getBoundingClientRect();
+      const dotScreenX = cRect.left + cRect.width / 2;
+      const dotScreenY = cRect.top + cRect.height / 2;
+
+      const screenX = Math.min(window.innerWidth - 96, Math.max(96, dotScreenX));
+      const screenY = Math.max(125, dotScreenY - 36);
+      const tailOffset = Math.max(-64, Math.min(64, dotScreenX - screenX));
+
+      const tip = ensureFloatingTip();
+      tip.innerHTML = html +
+        `<div style="position:absolute;left:calc(50% + ${tailOffset}px);bottom:-8px;transform:translateX(-50%);width:0;height:0;border-left:7px solid transparent;border-right:7px solid transparent;border-top:8px solid var(--amber);"></div>` +
+        `<div style="position:absolute;left:calc(50% + ${tailOffset}px);bottom:-6px;transform:translateX(-50%);width:0;height:0;border-left:6px solid transparent;border-right:6px solid transparent;border-top:7px solid rgba(15,23,42,0.98);"></div>`;
+
+      lastTipOpenedAt = Date.now();
+      tip.style.left = screenX + 'px';
+      tip.style.top = screenY + 'px';
+      tip.style.transform = 'translate(-50%,calc(-100% - 8px)) scale(1)';
+      tip.style.opacity = '1';
+
+      if (fpFloatingTipTimer) clearTimeout(fpFloatingTipTimer);
+      fpFloatingTipTimer = setTimeout(() => {
+        if (tip) tip.style.opacity = '0';
+      }, 10000);
+    };
+
+    const pickNearestDot = (clientX, clientY) => {
+      let bestG = null;
+      let bestDist = Infinity;
+      const maxRadius = 56;
+      groups.forEach(g => {
+        const circle = g.querySelector('circle') || g;
+        const r = circle.getBoundingClientRect();
+        const cx = r.left + r.width / 2;
+        const cy = r.top + r.height / 2;
+        const dx = Math.abs(cx - clientX);
+        const dy = Math.abs(cy - clientY);
+        const score = dx * 0.85 + dy * 0.35;
+        if (score < bestDist && dx <= maxRadius) {
+          bestDist = score;
+          bestG = g;
+        }
+      });
+      if (bestG) showBubbleForDot(bestG);
+    };
+
+    groups.forEach(g => {
+      g.addEventListener('mouseenter', () => showBubbleForDot(g));
+    });
+
+    let pinchStartDist = 0;
+    let pinchStartScale = 1;
+    let wasPinching = false;
+
+    svg.addEventListener('touchstart', (e) => {
+      if (e.touches.length === 2) {
+        e.preventDefault();
+        wasPinching = true;
+        clearAllPinnedChartTooltips();
+        pinchStartDist = Math.hypot(
+          e.touches[0].clientX - e.touches[1].clientX,
+          e.touches[0].clientY - e.touches[1].clientY
+        ) || 1;
+        pinchStartScale = svgPinchScale;
+      } else if (e.touches.length === 1) {
+        wasPinching = false;
+      }
+    }, { passive: false });
+
+    svg.addEventListener('touchmove', (e) => {
+      if (e.touches.length === 2 && pinchStartDist > 0 && svg.dataset.origViewBox) {
+        e.preventDefault();
+        const currDist = Math.hypot(
+          e.touches[0].clientX - e.touches[1].clientX,
+          e.touches[0].clientY - e.touches[1].clientY
+        ) || 1;
+        svgPinchScale = Math.min(3.5, Math.max(1, pinchStartScale * (currDist / pinchStartDist)));
+        const [ox, oy, ow, oh] = svg.dataset.origViewBox.split(' ').map(Number);
+        const newW = ow / svgPinchScale;
+        const newX = ox + (ow - newW) / 2;
+        svg.setAttribute('viewBox', `${newX.toFixed(1)} ${oy} ${newW.toFixed(1)} ${oh}`);
+      }
+    }, { passive: false });
+
+    svg.addEventListener('touchend', (e) => {
+      if (e.touches.length === 0) {
+        if (!wasPinching && e.changedTouches.length === 1) {
+          e.preventDefault();
+          const t = e.changedTouches[0];
+          pickNearestDot(t.clientX, t.clientY);
+        }
+        pinchStartDist = 0;
+        wasPinching = false;
+      }
+    }, { passive: false });
+
+    svg.addEventListener('click', (e) => {
+      e.stopPropagation();
+      pickNearestDot(e.clientX, e.clientY);
+    });
+  });
+}
+
+document.addEventListener('click', (e) => {
+  if (!e.target || !e.target.closest('svg')) clearAllPinnedChartTooltips();
+});
+document.addEventListener('touchstart', (e) => {
+  if (!e.target || !e.target.closest('svg')) clearAllPinnedChartTooltips();
+}, { passive: true });
+window.addEventListener('pageshow', resetAllChartPinchZoom);
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) resetAllChartPinchZoom();
+});
+document.querySelectorAll('#navDropdown button, .seg-tabs .tab, .chart-mode-bar button').forEach(btn => {
+  btn.addEventListener('click', () => {
+    clearAllPinnedChartTooltips();
+    resetAllChartPinchZoom();
+  });
+});
+setInterval(bindInteractiveSvgCharts, 500);
+(function initBoundaryDissolve() {
+  function applyScrollMask() {
+    const ctrl = document.getElementById('stickyDashControls');
+    const vDash = document.getElementById('vDash');
+    if (!ctrl || !vDash || vDash.classList.contains('hidden')) return;
+
+    const targets = document.querySelectorAll('#stickyDashControls ~ *, #vDash > .card:not(:first-child)');
+    if (window.scrollY <= 2) {
+      ctrl.classList.remove('is-scrolling');
+      targets.forEach(el => {
+        el.style.webkitMaskImage = '';
+        el.style.maskImage = '';
+      });
+      return;
+    }
+
+    const bar = document.querySelector('.chart-mode-bar') || ctrl;
+    const cutY = bar.getBoundingClientRect().bottom;
+    const feather = 28;
+
+    targets.forEach(el => {
+      const rect = el.getBoundingClientRect();
+      if (rect.bottom <= cutY) {
+        el.style.webkitMaskImage = 'linear-gradient(to bottom, transparent 0px, transparent 100%)';
+        el.style.maskImage = 'linear-gradient(to bottom, transparent 0px, transparent 100%)';
+      } else if (rect.top < cutY + feather) {
+        const s = Math.max(0, cutY - rect.top);
+        const f = feather;
+        const p1 = (s + f * 0.15).toFixed(1);
+        const p2 = (s + f * 0.32).toFixed(1);
+        const p3 = (s + f * 0.50).toFixed(1);
+        const p4 = (s + f * 0.70).toFixed(1);
+        const p5 = (s + f * 0.88).toFixed(1);
+        const p6 = (s + f).toFixed(1);
+        const grad = `linear-gradient(to bottom, transparent 0px, transparent ${s.toFixed(1)}px, rgba(0,0,0,0.05) ${p1}px, rgba(0,0,0,0.18) ${p2}px, rgba(0,0,0,0.42) ${p3}px, rgba(0,0,0,0.70) ${p4}px, rgba(0,0,0,0.91) ${p5}px, black ${p6}px, black 100%)`;
+        el.style.webkitMaskImage = grad;
+        el.style.maskImage = grad;
+      } else {
+        el.style.webkitMaskImage = '';
+        el.style.maskImage = '';
+      }
+    });
+  }
+
+  function applyModalScrollMask() {
+    const sheet = document.getElementById('builderModalSheet');
+    const hdr = document.getElementById('builderModalHeader');
+    if (!sheet || !hdr) return;
+    const cards = sheet.querySelectorAll('#vAdd > .card');
+    if (sheet.scrollTop <= 2) {
+      cards.forEach(el => {
+        el.style.webkitMaskImage = '';
+        el.style.maskImage = '';
+      });
+      return;
+    }
+
+    const cutY = hdr.getBoundingClientRect().bottom;
+    const feather = 26;
+
+    cards.forEach(el => {
+      const rect = el.getBoundingClientRect();
+      if (rect.bottom <= cutY) {
+        el.style.webkitMaskImage = 'linear-gradient(to bottom, transparent 0px, transparent 100%)';
+        el.style.maskImage = 'linear-gradient(to bottom, transparent 0px, transparent 100%)';
+      } else if (rect.top < cutY + feather) {
+        const s = Math.max(0, cutY - rect.top);
+        const f = feather;
+        const p1 = (s + f * 0.15).toFixed(1);
+        const p2 = (s + f * 0.32).toFixed(1);
+        const p3 = (s + f * 0.50).toFixed(1);
+        const p4 = (s + f * 0.70).toFixed(1);
+        const p5 = (s + f * 0.88).toFixed(1);
+        const p6 = (s + f).toFixed(1);
+        const grad = `linear-gradient(to bottom, transparent 0px, transparent ${s.toFixed(1)}px, rgba(0,0,0,0.05) ${p1}px, rgba(0,0,0,0.18) ${p2}px, rgba(0,0,0,0.42) ${p3}px, rgba(0,0,0,0.70) ${p4}px, rgba(0,0,0,0.91) ${p5}px, black ${p6}px, black 100%)`;
+        el.style.webkitMaskImage = grad;
+        el.style.maskImage = grad;
+      } else {
+        el.style.webkitMaskImage = '';
+        el.style.maskImage = '';
+      }
+    });
+  }
+
+  const modalSheet = document.getElementById('builderModalSheet');
+  if (modalSheet) {
+    modalSheet.addEventListener('scroll', () => requestAnimationFrame(applyModalScrollMask), { passive: true });
+  }
+  window.addEventListener('scroll', () => requestAnimationFrame(applyScrollMask), { passive: true });
+  window.addEventListener('resize', () => {
+    requestAnimationFrame(applyScrollMask);
+    requestAnimationFrame(applyModalScrollMask);
+  }, { passive: true });
+  applyScrollMask();
+})();
+document.querySelectorAll('.seg-tabs .tab').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.seg-tabs .tab').forEach(t => t.classList.remove('active'));
+    btn.classList.add('active');
+  });
+});
+async function handleTopSync() {
+  const btn = document.getElementById('topSyncBtn');
+  if (btn) btn.classList.add('is-spinning');
+  const minSpin = new Promise(r => setTimeout(r, 1200));
+  try {
+    if (typeof sync === 'function') {
+      await Promise.all([Promise.resolve(sync()), minSpin]);
+    } else {
+      await minSpin;
+    }
+  } finally {
+    if (btn) btn.classList.remove('is-spinning');
+  }
+}
+function formatShortDayDate(isoStr) {
+  if (!isoStr) return '';
+  const parts = String(isoStr).slice(0, 10).split('-');
+  if (parts.length !== 3) return isoStr;
+  const dt = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+  return dt.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+}
+
+function updateBuilderDateDisplay(step = 0) {
+  const inp = document.getElementById('d');
+  const lbl = document.getElementById('builderDateLbl');
+  if (!inp || !lbl) return;
+  if (!inp.value && typeof getGrenadaDate === 'function') inp.value = getGrenadaDate(0);
+  lbl.textContent = formatShortDayDate(inp.value);
+  if (step !== 0) {
+    lbl.classList.remove('slide-left', 'slide-right');
+    void lbl.offsetWidth;
+    lbl.classList.add(step > 0 ? 'slide-left' : 'slide-right');
+  }
+}
+
+function shiftBuilderDate(step) {
+  const inp = document.getElementById('d');
+  if (!inp) return;
+  const base = inp.value ? inp.value.split('-').map(Number) : null;
+  const dt = base && base.length === 3 ? new Date(base[0], base[1] - 1, base[2]) : new Date();
+  dt.setDate(dt.getDate() + step);
+  const y = dt.getFullYear();
+  const m = String(dt.getMonth() + 1).padStart(2, '0');
+  const day = String(dt.getDate()).padStart(2, '0');
+  inp.value = `${y}-${m}-${day}`;
+  updateBuilderDateDisplay(step);
+}
+
+function openBuilderCalendar(e) {
+  if (e) e.stopPropagation();
+  const inp = document.getElementById('d');
+  if (!inp) return;
+  if (typeof inp.showPicker === 'function') {
+    try { inp.showPicker(); } catch (err) { inp.focus(); inp.click(); }
+  } else {
+    inp.focus();
+    inp.click();
+  }
+}
+
+(function initBuilderDateSwipe() {
+  const bar = document.getElementById('builderDateSwipeBar');
+  if (bar) {
+    let startX = 0;
+    bar.addEventListener('touchstart', e => {
+      if (e.touches && e.touches.length) startX = e.touches[0].clientX;
+    }, { passive: true });
+    bar.addEventListener('touchend', e => {
+      if (!e.changedTouches || !e.changedTouches.length) return;
+      const dx = e.changedTouches[0].clientX - startX;
+      if (Math.abs(dx) > 30) shiftBuilderDate(dx < 0 ? 1 : -1);
+    }, { passive: true });
+  }
+  updateBuilderDateDisplay(0);
+  setTimeout(() => updateBuilderDateDisplay(0), 150);
+})();
 </script>
 </body>
 </html>
