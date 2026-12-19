@@ -338,19 +338,34 @@
   .card { padding: 11px 12px !important; margin-bottom: 10px !important; }
   #vDash canvas { max-height: 155px !important; }
 }
-/* Transparent Sticky Top Chrome + Exact Boundary Dissolve Mask */
+/* 100% Fixed Immovable Top Chrome (Zero Movement on Scroll) */
 .topbar {
-  position: sticky !important;
-  top: 0;
+  position: fixed !important;
+  top: 0 !important;
+  left: 50% !important;
+  transform: translateX(-50%) !important;
+  width: 100% !important;
+  max-width: 980px !important;
+  padding: 10px 14px 6px !important;
   z-index: 950;
   background: transparent !important;
 }
 #stickyDashControls {
-  position: sticky;
-  top: 50px;
+  position: fixed !important;
+  top: 56px !important;
+  left: 50% !important;
+  transform: translateX(-50%) !important;
+  width: calc(100% - 24px) !important;
+  max-width: 956px !important;
+  padding: 8px 12px 6px !important;
   z-index: 900;
   background: transparent !important;
-  padding-bottom: 6px;
+}
+#vDash {
+  padding-top: 192px !important;
+}
+#vRep, #vSet, #vInfo {
+  padding-top: 64px !important;
 }
 #stickyDashControls {
   backdrop-filter: none !important;
@@ -2931,14 +2946,6 @@ setInterval(bindInteractiveSvgCharts, 500);
     if (!ctrl || !vDash || vDash.classList.contains('hidden')) return;
 
     const targets = document.querySelectorAll('#stickyDashControls ~ *, #vDash > .card:not(:first-child)');
-    if (window.scrollY <= 2) {
-      ctrl.classList.remove('is-scrolling');
-      targets.forEach(el => {
-        el.style.webkitMaskImage = '';
-        el.style.maskImage = '';
-      });
-      return;
-    }
 
     const bar = document.querySelector('.chart-mode-bar') || ctrl;
     const cutY = bar.getBoundingClientRect().bottom;
