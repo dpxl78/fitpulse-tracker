@@ -2294,7 +2294,7 @@ window.updateAuthUI = function() {
   const row = document.getElementById('accountActionsRow');
   const savedEmail = userEmail || localStorage.getItem('fpUserEmail') || '';
   if (btn && row && localStorage.getItem('fpKeepSignedIn') === '1' && savedEmail) {
-    btn.innerHTML = '🟢 ' + savedEmail;
+    btn.innerHTML = '<span style="color:#10b981;font-size:14px;line-height:1;margin-right:4px;">●</span>' + savedEmail;
     btn.style.background = 'var(--panel2)';
     btn.style.color = 'var(--text)';
     btn.style.border = '1px solid var(--emerald)';
@@ -2314,7 +2314,30 @@ if (typeof origHandleTopSync === 'function') {
     return origHandleTopSync.apply(this, arguments);
   };
 }
+
+function resumeAndSyncOnReload() {
+  if (localStorage.getItem('fpKeepSignedIn') !== '1') return;
+  if (isTokenLikelyValid()) {
+    if (typeof sync === 'function') sync();
+    return;
+  }
+  let attempts = 0;
+  const waitForGsi = setInterval(async () => {
+    attempts += 1;
+    if (window.google && window.google.accounts && window.google.accounts.oauth2) {
+      clearInterval(waitForGsi);
+      try {
+        await signInWithGoogle('none', true);
+        if (isTokenLikelyValid() && typeof sync === 'function') sync();
+      } catch (e) {}
+    } else if (attempts >= 20) {
+      clearInterval(waitForGsi);
+    }
+  }, 250);
+}
+
 updateAuthUI();
+resumeAndSyncOnReload();
 
 async function ensureUserSpreadsheet() {
   if (userSpreadsheetId) {
