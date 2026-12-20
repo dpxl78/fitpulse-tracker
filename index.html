@@ -1096,6 +1096,30 @@ input[type="number"] {
   padding: 6px 2px !important;
   height: 100%;
 }
+/* Party Popper Celebration Animation for Account Restoration */
+@keyframes fpPopBurst {
+  0% { transform: scale(0.25) rotate(-18deg); opacity: 0; }
+  55% { transform: scale(1.16) rotate(6deg); opacity: 1; }
+  80% { transform: scale(0.95) rotate(-3deg); opacity: 1; }
+  100% { transform: scale(1) rotate(0deg); opacity: 1; }
+}
+@keyframes fpConfettiRays {
+  0% { stroke-dashoffset: 18; opacity: 0; transform: scale(0.6); }
+  40% { opacity: 1; }
+  100% { stroke-dashoffset: 0; opacity: 1; transform: scale(1.08); }
+}
+.fp-popper-icon {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: fpPopBurst 0.58s cubic-bezier(0.22, 1.45, 0.36, 1) forwards;
+}
+.fp-popper-rays {
+  transform-box: fill-box;
+  transform-origin: center;
+  stroke-dasharray: 18;
+  stroke-dashoffset: 18;
+  animation: fpConfettiRays 0.65s ease-out 0.12s forwards;
+}
 </style>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#06b6d4">
@@ -1743,7 +1767,27 @@ input[type="number"] {
 </div>
 
 <div id="accountRecoveryModal" class="fp-center-modal hidden">
-  <div class="fp-center-sheet" style="border-color:var(--rose);text-align:center;">
+  <div class="fp-center-sheet" style="position:relative;overflow:hidden;border-color:var(--rose);text-align:center;">
+    <div id="recoverySuccessOverlay" style="position:absolute;inset:0;z-index:25;background:rgba(15,23,42,0.95);backdrop-filter:blur(8px);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;opacity:0;pointer-events:none;transition:opacity 0.25s ease;">
+      <svg width="72" height="72" viewBox="0 0 72 72" fill="none">
+        <circle cx="36" cy="36" r="31" stroke="#10b981" stroke-width="3" fill="rgba(16,185,129,0.14)"/>
+        <g class="fp-popper-icon">
+          <polygon points="20,52 30,26 46,42" fill="#f59e0b" stroke="#fbbf24" stroke-width="2" stroke-linejoin="round"/>
+          <line x1="25" y1="39" x2="38" y2="34" stroke="#0f172a" stroke-width="2.2" stroke-linecap="round"/>
+          <line x1="22.5" y1="45.5" x2="33" y2="41.5" stroke="#0f172a" stroke-width="2.2" stroke-linecap="round"/>
+        </g>
+        <g class="fp-popper-rays" stroke-width="2.8" stroke-linecap="round">
+          <line x1="38" y1="22" x2="43" y2="14" stroke="#06b6d4"/>
+          <line x1="46" y1="26" x2="55" y2="21" stroke="#f43f5e"/>
+          <line x1="49" y1="35" x2="58" y2="36" stroke="#10b981"/>
+          <circle cx="33" cy="15" r="2.2" fill="#fbbf24" stroke="none"/>
+          <circle cx="53" cy="29" r="2.2" fill="#a855f7" stroke="none"/>
+          <circle cx="48" cy="16" r="2" fill="#10b981" stroke="none"/>
+        </g>
+      </svg>
+      <div style="font-size:19px;font-weight:800;color:#10b981;">Welcome back!</div>
+    </div>
+
     <h3 style="margin:0 0 10px;font-size:17px;color:var(--rose);">Account Scheduled for Deletion</h3>
     <p id="recoveryModalMsg" style="font-size:13.5px;color:var(--text);line-height:1.45;margin:0 0 16px;"></p>
     <div style="display:flex;gap:10px;justify-content:center;">
@@ -5053,33 +5097,52 @@ async function purgeExpiredAccountAndPermissions(sheetIdToTrash) {
 let pendingDeletedSheetId = '';
 let pendingDeletedEmailKey = '';
 
+function playRecoveryPopperAnimation(onComplete) {
+  const overlay = document.getElementById('recoverySuccessOverlay');
+  if (!overlay) {
+    if (typeof onComplete === 'function') onComplete();
+    return;
+  }
+  overlay.querySelectorAll('.fp-popper-icon, .fp-popper-rays').forEach(el => {
+    el.style.animation = 'none';
+    void el.offsetWidth;
+    el.style.animation = '';
+  });
+  overlay.style.opacity = '1';
+  setTimeout(() => {
+    overlay.style.opacity = '0';
+    if (typeof onComplete === 'function') onComplete();
+  }, 1250);
+}
+
 async function confirmRestoreAccount(shouldRestore) {
   const modal = document.getElementById('accountRecoveryModal');
-  if (modal) modal.classList.add('hidden');
-
-  if (ACCOUNT_FLOWS_SANDBOX_ONLY) {
-    return;
-  }
 
   if (!shouldRestore) {
-    if (typeof signOutGoogle === 'function') signOutGoogle();
+    if (modal) modal.classList.add('hidden');
+    if (!ACCOUNT_FLOWS_SANDBOX_ONLY && typeof signOutGoogle === 'function') signOutGoogle();
     return;
   }
 
-  if (pendingDeletedEmailKey) {
-    localStorage.removeItem('fitDeleteScheduledAt_' + pendingDeletedEmailKey);
+  if (!ACCOUNT_FLOWS_SANDBOX_ONLY) {
+    if (pendingDeletedEmailKey) {
+      localStorage.removeItem('fitDeleteScheduledAt_' + pendingDeletedEmailKey);
+    }
+    if (googleAccessToken && (pendingDeletedSheetId || userSpreadsheetId)) {
+      const sid = pendingDeletedSheetId || userSpreadsheetId;
+      try {
+        await gFetch(S_API + '/v4/spreadsheets/' + sid + '/values/Profile!E1:E2?valueInputOption=USER_ENTERED', {
+          method: 'PUT',
+          body: JSON.stringify({ values: [['DeletedAt'], ['']] })
+        });
+      } catch (e) {}
+    }
   }
-  if (googleAccessToken && (pendingDeletedSheetId || userSpreadsheetId)) {
-    const sid = pendingDeletedSheetId || userSpreadsheetId;
-    try {
-      await gFetch(S_API + '/v4/spreadsheets/' + sid + '/values/Profile!E1:E2?valueInputOption=USER_ENTERED', {
-        method: 'PUT',
-        body: JSON.stringify({ values: [['DeletedAt'], ['']] })
-      });
-    } catch (e) {}
-  }
-  alert('Welcome back! Your account has been restored and the deletion timer has been stopped.');
-  if (typeof sync === 'function') sync();
+
+  playRecoveryPopperAnimation(() => {
+    if (modal) modal.classList.add('hidden');
+    if (!ACCOUNT_FLOWS_SANDBOX_ONLY && typeof sync === 'function') sync();
+  });
 }
 
 (function initSlideToDeleteControl() {
