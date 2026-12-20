@@ -585,36 +585,54 @@ svg, #vDash svg, #pieView, #lineView, #barView, #lipidView, .chart-box, #vDash .
   font-family: 'Barlow', -apple-system, BlinkMacSystemFont, sans-serif !important;
   font-variant-numeric: tabular-nums;
 }
-/* Compact Dimmed Inline Search History Words */
-#res .hist-pill,
-#res button[onclick*="useSearchHistory"],
-#res .search-hist-btn {
+/* Compact Dimmed Inline Search History Words + Red ✕ Clear */
+#res[data-showing-history="1"] {
+  background: transparent !important;
+  border: none !important;
+  padding: 2px 0 !important;
+}
+#res[data-showing-history="1"] button {
   background: transparent !important;
   border: none !important;
   box-shadow: none !important;
-  color: var(--muted) !important;
-  opacity: 0.72;
-  font-size: 12px !important;
+  padding: 1px 6px !important;
+  min-height: 20px !important;
+  height: auto !important;
+  font-size: 12.5px !important;
   font-weight: 500 !important;
-  padding: 2px 6px !important;
-  min-height: 22px !important;
+  color: var(--muted) !important;
+  opacity: 0.68;
   display: inline-flex !important;
   align-items: center;
-  text-decoration: underline dotted rgba(148, 163, 184, 0.45);
   cursor: pointer;
+  transition: opacity 0.15s ease, color 0.15s ease;
 }
-#res .hist-pill:hover,
-#res button[onclick*="useSearchHistory"]:hover {
+#res[data-showing-history="1"] button:hover,
+#res[data-showing-history="1"] button:active {
   opacity: 1;
   color: var(--cyan) !important;
 }
-/* Stationary Donut Rings + Gentle Text Fade-In on Date Change */
+#res[data-showing-history="1"] button.del,
+#res[data-showing-history="1"] button[data-hist-clear="1"] {
+  color: var(--rose) !important;
+  opacity: 0.85;
+  font-size: 13px !important;
+  font-weight: 800 !important;
+  padding: 1px 6px !important;
+  margin-left: 2px;
+}
+/* Stationary Donut Rings + Gentle Text Fade-In + 5% Larger Center Digits */
 @keyframes fpChartTextFade {
   0% { opacity: 0.15; }
   100% { opacity: 1; }
 }
 .chart-text-fade {
   animation: fpChartTextFade 0.38s ease-out both;
+}
+#viewPieCharts .donut-hole span {
+  font-size: 1.05em !important;
+  transform: scale(1.05);
+  display: inline-block;
 }
 </style>
 <link rel="manifest" href="manifest.json">
@@ -3954,7 +3972,7 @@ function clearBuilderSearch() {
   }
 
   function triggerChartTextFade() {
-    document.querySelectorAll('#viewPieCharts .legend, #viewPieCharts .donut-hole, #lineView, #barView, #lipidView').forEach(el => {
+    document.querySelectorAll('#viewPieCharts .legend, #viewPieCharts .donut-hole > *, #lineView, #barView, #lipidView').forEach(el => {
       if (el.offsetParent === null) return;
       el.classList.remove('chart-text-fade');
       void el.offsetWidth;
@@ -3993,6 +4011,42 @@ function clearBuilderSearch() {
   if (cd) {
     cd.addEventListener('change', triggerChartTextFade);
   }
+})();
+(function bindDimmedSearchHistory() {
+  const res = document.getElementById('res');
+  if (!res) return;
+
+  const syncHistoryUI = () => {
+    const isHist = (res.textContent || '').includes('Recent searches') ||
+                   ((document.getElementById('aiStatus') || {}).textContent || '').includes('Recent searches');
+    if (isHist) {
+      res.setAttribute('data-showing-history', '1');
+      res.querySelectorAll('button').forEach(btn => {
+        const txt = (btn.textContent || '').trim();
+        if (txt === 'Clear' || btn.classList.contains('del')) {
+          btn.textContent = '✕';
+          btn.setAttribute('data-hist-clear', '1');
+          btn.title = 'Clear search history';
+        }
+      });
+    } else {
+      res.removeAttribute('data-showing-history');
+    }
+  };
+
+  res.addEventListener('click', (e) => {
+    const clearBtn = e.target && e.target.closest('button[data-hist-clear="1"]');
+    if (clearBtn) {
+      if (!confirm('Are you sure you want to clear search history?')) {
+        e.stopImmediatePropagation();
+        e.preventDefault();
+      }
+    }
+  }, true);
+
+  new MutationObserver(syncHistoryUI).observe(res, { childList: true, subtree: true });
+  const st = document.getElementById('aiStatus');
+  if (st) new MutationObserver(syncHistoryUI).observe(st, { childList: true, characterData: true, subtree: true });
 })();
 </script>
 </body>
