@@ -2383,11 +2383,20 @@ window.updateAuthUI = function() {
   const savedEmail = userEmail || localStorage.getItem('fpUserEmail') || '';
   const avBtn = document.getElementById('topAvatarBtn');
   if (avBtn) {
-    if (localStorage.getItem('fpKeepSignedIn') === '1' && savedEmail) {
-      avBtn.textContent = savedEmail.trim().charAt(0).toUpperCase();
+    const isSignedIn = localStorage.getItem('fpKeepSignedIn') === '1' && savedEmail;
+    const savedPic = localStorage.getItem('fpUserAvatar') || '';
+    if (isSignedIn) {
+      const initialChar = savedEmail.trim().charAt(0).toUpperCase();
       avBtn.style.borderColor = 'var(--emerald)';
       avBtn.style.color = 'var(--emerald)';
+      avBtn.style.overflow = 'hidden';
+      if (savedPic) {
+        avBtn.innerHTML = `<img src="${savedPic.replace(/"/g, '&quot;')}" alt="Account" referrerpolicy="no-referrer" style="width:100%;height:100%;object-fit:cover;border-radius:50%;display:block;" onerror="this.remove();document.getElementById('topAvatarBtn').textContent='${initialChar}';">`;
+      } else {
+        avBtn.textContent = initialChar;
+      }
     } else {
+      localStorage.removeItem('fpUserAvatar');
       avBtn.innerHTML = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="display:block;"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>';
       avBtn.style.borderColor = '';
       avBtn.style.color = 'var(--cyan)';
@@ -2435,6 +2444,29 @@ function resumeAndSyncOnReload() {
       clearInterval(waitForGsi);
     }
   }, 250);
+}
+
+async function refreshGoogleAvatarPhoto() {
+  if (!googleAccessToken) return;
+  try {
+    const res = await fetch('https://googleapis.com', {
+      headers: { 'Authorization': 'Bearer ' + googleAccessToken }
+    });
+    if (!res.ok) return;
+    const info = await res.json();
+    if (info && info.picture) {
+      localStorage.setItem('fpUserAvatar', info.picture);
+      if (typeof updateAuthUI === 'function') updateAuthUI();
+    }
+  } catch (e) {}
+}
+
+const origSyncForAvatar = window.sync;
+if (typeof origSyncForAvatar === 'function') {
+  window.sync = async function() {
+    refreshGoogleAvatarPhoto();
+    return origSyncForAvatar.apply(this, arguments);
+  };
 }
 
 updateAuthUI();
