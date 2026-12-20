@@ -3653,6 +3653,37 @@ function cancelAccountDeletion() {
   }
   renderDeletionState();
 })();
+function playBuilderCheckAnimation(labelText = 'Logged to Daily!') {
+  const overlay = document.getElementById('builderSuccessOverlay');
+  const titleEl = document.getElementById('builderSuccessTitle');
+  const modal = document.getElementById('builderModalBackdrop');
+  if (!overlay || !modal || !modal.classList.contains('open')) return;
+  if (titleEl) titleEl.textContent = labelText;
+
+  const stroke = overlay.querySelector('.fp-check-stroke');
+  if (stroke) {
+    stroke.style.animation = 'none';
+    void stroke.offsetWidth;
+    stroke.style.animation = '';
+  }
+
+  overlay.classList.add('show');
+  setTimeout(() => {
+    overlay.classList.remove('show');
+  }, 1100);
+}
+
+(function hookReceiptConfirmCheck() {
+  const btn = document.getElementById('rcConfirmBtn');
+  if (!btn || btn.dataset.checkHooked) return;
+  btn.dataset.checkHooked = '1';
+  btn.addEventListener('click', () => {
+    const isWorkout = typeof pendingReceipt !== 'undefined' && pendingReceipt && pendingReceipt.Type === 'Exercise';
+    setTimeout(() => {
+      playBuilderCheckAnimation(isWorkout ? 'Workout Logged!' : 'Meal Logged!');
+    }, 60);
+  });
+})();
 </script>
 </body>
 </html>
