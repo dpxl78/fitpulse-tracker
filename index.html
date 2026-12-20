@@ -5458,6 +5458,17 @@ if (typeof origSyncForDeletionCheck === 'function') {
     updateMissingProfileBanner();
   }
 
+  const origSignOutForDash = window.signOutGoogle;
+  if (typeof origSignOutForDash === 'function') {
+    window.signOutGoogle = function() {
+      origSignOutForDash.apply(this, arguments);
+      if (typeof closeBuilderModal === 'function') closeBuilderModal();
+      if (typeof closeBurnCalendarModal === 'function') closeBurnCalendarModal();
+      if (typeof go === 'function') go('dash');
+      syncStartupAuthGate();
+    };
+  }
+
   const origUpdateAuthForGate = window.updateAuthUI;
   if (typeof origUpdateAuthForGate === 'function') {
     window.updateAuthUI = function() {
