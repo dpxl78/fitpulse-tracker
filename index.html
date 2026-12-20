@@ -551,6 +551,20 @@ svg, #vDash svg, #pieView, #lineView, #barView, #lipidView, .chart-box, #vDash .
 [id*="Modal"]:not(#builderModalBackdrop):not(#builderModalSheet):not(#builderModalHeader) {
   z-index: 3000 !important;
 }
+#rcTotals {
+  margin-left: 12px !important;
+  font-weight: 400 !important;
+  line-height: 1.35 !important;
+  text-align: right !important;
+}
+#rcConfirmBtn {
+  font-weight: 500 !important;
+  text-align: center !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: 100% !important;
+}
 #builderModalSheet {
   position: relative;
 }
@@ -2436,7 +2450,21 @@ function openReceipt() {
   document.getElementById('rcType').value = entryType;
   if (!isWorkout) document.getElementById('rcCategory').value = mealType;
   document.getElementById('rcMeta').textContent = 'Date: ' + date + ' • ' + finalTitle;
-  document.getElementById('rcTotals').textContent = totCal + ' kcal' + (!isWorkout ? ' • ' + totProt + 'g P • ' + totSat.toFixed(1) + 'g Sat • ' + totTrans.toFixed(1) + 'g Trans • ' + totChol + 'mg Chol' : '');
+  const rcTotalsEl = document.getElementById('rcTotals');
+  if (isWorkout) {
+    rcTotalsEl.innerHTML = `<span style="color:var(--emerald);"><b>${totCal.toLocaleString()}</b> kcal burned</span>`;
+  } else {
+    rcTotalsEl.innerHTML =
+      `<span style="color:var(--rose);"><b>${totCal.toLocaleString()}</b> kcal</span>` +
+      ` <span style="color:var(--muted);">•</span> ` +
+      `<span style="color:var(--amber);"><b>${totProt}</b>g P</span>` +
+      ` <span style="color:var(--muted);">•</span> ` +
+      `<span style="color:#f97316;"><b>${totSat.toFixed(1)}</b>g Sat</span>` +
+      ` <span style="color:var(--muted);">•</span> ` +
+      `<span style="color:#fb923c;"><b>${totTrans.toFixed(1)}</b>g Trans</span>` +
+      ` <span style="color:var(--muted);">•</span> ` +
+      `<span style="color:#ec4899;"><b>${totChol.toLocaleString()}</b>mg Chol</span>`;
+  }
   syncReceiptMenus();
   document.getElementById('rcModal').classList.remove('hidden');
 }
