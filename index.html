@@ -813,13 +813,13 @@ svg, #vDash svg, #pieView, #lineView, #barView, #lipidView, .chart-box, #vDash .
       </div>
       <div id="vAdd">
     <div class="card">
-      <div style="position:relative;display:flex;align-items:center;margin-bottom:4px;">
-        <input id="q" autocomplete="off" onfocus="showSearchHistory()" onclick="showSearchHistory()" oninput="filterDBLive();toggleQClearBtn();" onkeydown="handleSearchKey(event)" placeholder="Search food, ingredient, or workout..." style="width:100%;padding-right:68px;">
+      <form action="javascript:void(0)" autocomplete="off" onsubmit="event.preventDefault();searchAI();" style="position:relative;display:flex;align-items:center;margin-bottom:4px;">
+        <input id="q" type="text" inputmode="search" name="food_search_query" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" onfocus="showSearchHistory()" onclick="showSearchHistory()" oninput="filterDBLive();toggleQClearBtn();" onkeydown="handleSearchKey(event)" placeholder="Search food, ingredient, or workout..." style="width:100%;padding-right:68px;">
         <button type="button" id="qClearBtn" onclick="clearBuilderSearch()" title="Clear search" aria-label="Clear search" style="display:none;position:absolute;right:41px;top:50%;transform:translateY(-50%);width:24px;height:24px;min-height:24px;padding:0;border:none;border-radius:50%;background:rgba(148,163,184,0.2);color:var(--muted);font-size:12px;align-items:center;justify-content:center;cursor:pointer;">✕</button>
         <button type="button" onclick="searchAI()" title="Search AI" aria-label="Search AI" style="position:absolute;right:5px;top:50%;transform:translateY(-50%);width:32px;height:32px;min-height:32px;padding:0;border:none;border-radius:8px;background:var(--purple,#8b5cf6);color:#fff;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" style="display:block;"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
         </button>
-      </div>
+      </form>
       <div id="aiStatus" style="font-size:12px;color:var(--muted);margin-bottom:6px;"></div>
       <div id="res" style="max-height:260px;overflow-y:auto;border-radius:10px;background:#0b1120;border:1px solid var(--border);display:none;"></div>
     </div>
@@ -1248,7 +1248,7 @@ function closeBuilderModal() {
 
   const suppressAndroidAutofill = (root = document) => {
     root.querySelectorAll('input:not([type="date"]):not([type="number"]):not([type="checkbox"]):not([type="radio"])').forEach(inp => {
-      inp.setAttribute('autocomplete', 'one-time-code');
+      inp.setAttribute('autocomplete', 'off');
       inp.setAttribute('autocorrect', 'off');
       inp.setAttribute('spellcheck', 'false');
       inp.setAttribute('data-lpignore', 'true');
