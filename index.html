@@ -1398,6 +1398,34 @@ body.light-mode #fpChartFloatingTip {
             <small id="st" style="color:var(--emerald);display:block;margin-top:8px;">Ready.</small>
           </div>
 
+          <div style="margin-top:10px;">
+            <div style="display:flex;justify-content:flex-end;">
+              <button type="button" id="btnStartDeleteFlow" class="del" style="width:auto;padding:7px 14px;font-size:12px;" onclick="openDeleteStage1()">Delete Account</button>
+            </div>
+
+            <div id="deleteStage1Box" class="card hidden" style="border-color:rgba(244,63,94,0.4);margin-top:8px;">
+              <p style="font-size:12.5px;color:var(--muted);line-height:1.45;margin:0 0 10px;">
+                Deleting your account starts a <b>30-day cycle</b>. On day 30, all personal logs, profile data, and Google permissions connected to your email will be permanently removed. You will be signed out and disconnected from sync immediately, but you can sign back in within 30 days to restore everything.
+              </p>
+              <div style="font-size:13.5px;font-weight:700;color:var(--text);margin-bottom:10px;">Are you sure you want to delete your account?</div>
+              <div style="display:flex;gap:8px;">
+                <button type="button" class="del" style="flex:1;justify-content:center;padding:9px;" onclick="openDeleteStage2()">Yes</button>
+                <button type="button" class="sm-btn" style="flex:1;justify-content:center;padding:9px;" onclick="resetDeleteFlow()">No</button>
+              </div>
+            </div>
+
+            <div id="deleteStage2Box" class="card hidden" style="border-color:rgba(244,63,94,0.4);margin-top:8px;">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+                <span style="font-size:12px;font-weight:700;color:var(--rose);">Final Confirmation</span>
+                <button type="button" class="sm-btn" style="padding:3px 8px;min-height:24px;font-size:11px;" onclick="resetDeleteFlow()">Cancel</button>
+              </div>
+              <div id="deleteSliderTrack" class="fp-slide-del-track">
+                <div id="deleteSliderFill" class="fp-slide-del-fill"></div>
+                <div id="deleteSliderThumb" class="fp-slide-del-thumb">❯❯</div>
+                <span id="deleteSliderLabel" style="font-size:12.5px;font-weight:700;color:var(--rose);pointer-events:none;">To delete account, slide</span>
+              </div>
+            </div>
+          </div>
         </div>
 
     <div class="card" style="margin-top:10px;">
@@ -1428,35 +1456,6 @@ body.light-mode #fpChartFloatingTip {
         </div>
       </div>
       <button type="button" class="btn" style="margin-top:10px;" onclick="saveUserProfile()">Save Profile to My Sheet</button>
-    </div>
-
-    <div class="card" style="border-color:rgba(244,63,94,0.35);margin-top:10px;">
-      <h3 style="margin-top:0;font-size:14px;color:var(--rose);">Account Deletion</h3>
-
-      <button type="button" id="btnStartDeleteFlow" class="del" style="width:100%;justify-content:center;padding:10px;" onclick="openDeleteStage1()">Delete Account</button>
-
-      <div id="deleteStage1Box" class="hidden" style="margin-top:8px;">
-        <p style="font-size:12.5px;color:var(--muted);line-height:1.45;margin:0 0 10px;">
-          Deleting your account starts a <b>30-day cycle</b>. On day 30, all personal logs, profile data, and Google permissions connected to your email will be permanently removed. You will be signed out and disconnected from sync immediately, but you can sign back in within 30 days to restore everything.
-        </p>
-        <div style="font-size:13.5px;font-weight:700;color:var(--text);margin-bottom:10px;">Are you sure you want to delete your account?</div>
-        <div style="display:flex;gap:8px;">
-          <button type="button" class="del" style="flex:1;justify-content:center;padding:9px;" onclick="openDeleteStage2()">Yes</button>
-          <button type="button" class="sm-btn" style="flex:1;justify-content:center;padding:9px;" onclick="resetDeleteFlow()">No</button>
-        </div>
-      </div>
-
-      <div id="deleteStage2Box" class="hidden" style="margin-top:10px;">
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
-          <span style="font-size:12px;font-weight:700;color:var(--rose);">Final Confirmation</span>
-          <button type="button" class="sm-btn" style="padding:3px 8px;min-height:24px;font-size:11px;" onclick="resetDeleteFlow()">Cancel</button>
-        </div>
-        <div id="deleteSliderTrack" class="fp-slide-del-track">
-          <div id="deleteSliderFill" class="fp-slide-del-fill"></div>
-          <div id="deleteSliderThumb" class="fp-slide-del-thumb">❯❯</div>
-          <span id="deleteSliderLabel" style="font-size:12.5px;font-weight:700;color:var(--rose);pointer-events:none;">To delete account, slide</span>
-        </div>
-      </div>
     </div>
 
     <details style="margin-top:8px;">
