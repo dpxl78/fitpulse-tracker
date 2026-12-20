@@ -693,6 +693,17 @@ svg, #vDash svg, #pieView, #lineView, #barView, #lipidView, .chart-box, #vDash .
 .burn-chevron-btn:active {
   transform: scale(0.92);
 }
+.burn-chevron-btn .sym {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+  padding: 2px 5px;
+  border-radius: 6px;
+  background: rgba(6, 182, 212, 0.12);
+  border: 1px solid rgba(6, 182, 212, 0.28);
+  transform: translateY(-0.5px);
+}
 #burnAllDatesModal {
   position: fixed;
   inset: 0;
@@ -3002,7 +3013,7 @@ function renderExtraCharts() {
 
       rowsHtml += '<div style="text-align:center;margin-top:2px;">' +
         '<button type="button" id="burnChevronBtn" class="burn-chevron-btn" onclick="toggleBurnExpand(event)" style="display:inline-flex;align-items:center;gap:6px;font-size:12.5px;">' +
-          (window.burnExpanded ? '<span>↟↟</span><span>Less</span><span>↟↟</span>' : '<span>↡↡</span><span>More</span><span>↡↡</span>') +
+          (window.burnExpanded ? '<span class="sym">↟↟</span><span style="line-height:1;">Less</span><span class="sym">↟↟</span>' : '<span class="sym">↡↡</span><span style="line-height:1;">More</span><span class="sym">↡↡</span>') +
         '</button>' +
       '</div>';
     }
@@ -4363,7 +4374,7 @@ function collapseBurnToFive() {
   const wrap = document.getElementById('burnExtraWrap');
   const chev = document.getElementById('burnChevronBtn');
   if (wrap) wrap.classList.remove('open');
-  if (chev) chev.innerHTML = '<span>↡↡</span><span>More</span><span>↡↡</span>';
+  if (chev) chev.innerHTML = '<span class="sym">↡↡</span><span style="line-height:1;">More</span><span class="sym">↡↡</span>';
 }
 
 function toggleBurnExpand(e) {
@@ -4386,8 +4397,8 @@ function toggleBurnExpand(e) {
   }
   if (chev) {
     chev.innerHTML = window.burnExpanded
-      ? '<span>↟↟</span><span>Less</span><span>↟↟</span>'
-      : '<span>↡↡</span><span>More</span><span>↡↡</span>';
+      ? '<span class="sym">↟↟</span><span style="line-height:1;">Less</span><span class="sym">↟↟</span>'
+      : '<span class="sym">↡↡</span><span style="line-height:1;">More</span><span class="sym">↡↡</span>';
   }
 }
 
