@@ -5122,9 +5122,15 @@ let pendingDeletedEmailKey = '';
 
 function playRecoveryPopperAnimation(onComplete) {
   const overlay = document.getElementById('recoverySuccessOverlay');
+  const sheet = overlay ? overlay.closest('.fp-center-sheet') : null;
   if (!overlay) {
     if (typeof onComplete === 'function') onComplete();
     return;
+  }
+  if (sheet) {
+    sheet.style.transition = 'border-color 0.25s ease, box-shadow 0.25s ease';
+    sheet.style.borderColor = 'var(--emerald)';
+    sheet.style.boxShadow = '0 20px 48px rgba(16, 185, 129, 0.28)';
   }
   overlay.querySelectorAll('.fp-popper-icon, .fp-popper-rays').forEach(el => {
     el.style.animation = 'none';
@@ -5134,6 +5140,10 @@ function playRecoveryPopperAnimation(onComplete) {
   overlay.style.opacity = '1';
   setTimeout(() => {
     overlay.style.opacity = '0';
+    if (sheet) {
+      sheet.style.borderColor = 'var(--rose)';
+      sheet.style.boxShadow = '';
+    }
     if (typeof onComplete === 'function') onComplete();
   }, 1250);
 }
