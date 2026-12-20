@@ -1359,19 +1359,7 @@ body.light-mode #builderCalendarGrid button {
         <div class="kpi" onclick="switchDashChartFromPie('line')" style="border-color:var(--amber);cursor:pointer;"><small>Total Protein</small><b id="sProt" style="color:var(--amber);">0 g</b></div>
         <div class="kpi" onclick="switchDashChartFromPie('lipid')" style="border-color:#f97316;cursor:pointer;"><small>Sat / Trans Fat</small><b id="sFats" style="font-size:17px;">0g / 0g</b><span id="limFats" style="font-size:11px;color:var(--muted);">Limit: ≤20g Sat / 0g Trans</span></div>
         <div class="kpi" onclick="switchDashChartFromPie('lipid')" style="border-color:#ec4899;cursor:pointer;"><small>Dietary Cholesterol</small><b id="sChol" style="font-size:17px;">0 mg</b><span id="limChol" style="font-size:11px;color:var(--muted);">Limit: ≤300 mg/day</span></div>
-        <div class="kpi" style="border-color:var(--violet);"><small>Current Weight</small><b id="sWeight" style="color:var(--violet);">270 lbs</b></div>
-      </div>
-    </div>
-
-    <div class="card">
-      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:10px;">
-        <h3 style="margin:0;">⚖︎ Log New Weigh-In (Updates BMR, AI &amp; Macro Targets)</h3>
-        <small id="wtChange" style="color:var(--emerald);font-weight:700;">Start: 270 lbs</small>
-      </div>
-      <div class="row" style="margin-bottom:0;">
-        <div class="col"><input type="date" id="wDate"></div>
-        <div class="col"><input type="number" step="0.1" id="wVal" placeholder="Enter weight in lbs (e.g. 267.5)"></div>
-        <div class="col"><button class="btn sec" onclick="saveWeighIn()">Update Weight</button></div>
+        <div class="kpi" onclick="openWeightUpdaterModal()" style="border-color:var(--violet);cursor:pointer;"><small>Current Weight</small><b id="sWeight" style="color:var(--violet);">270 lbs</b><span style="font-size:10px;color:var(--muted);display:block;margin-top:2px;">Tap to update current weight</span></div>
       </div>
     </div>
   </div>
@@ -1597,51 +1585,11 @@ body.light-mode #builderCalendarGrid button {
         </div>
 
         <div style="padding:12px 0;border-bottom:1px solid rgba(148,163,184,0.14);">
-          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:4px;">
-            <div class="set-flat-title">Personal Body Profile (Mifflin-St Jeor BMR &amp; Protein)</div>
-            <button type="button" id="profUnitBtn" class="sm-btn" onclick="toggleProfileUnitMode()" style="font-size:10.5px;padding:4px 8px;min-height:26px;flex-shrink:0;">Imperial ⇄ Metric</button>
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;">
+            <div class="set-flat-title">Personal Body Profile</div>
+            <button type="button" class="sm-btn" onclick="openProfileEditWarningModal()" style="font-size:11px;padding:4px 12px;min-height:26px;flex-shrink:0;">Edit</button>
           </div>
-          <div class="set-flat-sub" style="margin-bottom:10px;">Your resting burn and 0.8 g/lb protein goal auto-adjust from these settings.</div>
-
-          <div class="row" style="margin-bottom:8px;">
-            <div class="col">
-              <label style="font-size:11px;color:var(--muted);">Biological Sex</label>
-              <select id="profSex" style="font-size:12.5px;">
-                <option value="">Select sex...</option>
-                <option value="Male">Male</option>
-                <option value="Female">Female</option>
-              </select>
-            </div>
-            <div class="col">
-              <label style="font-size:11px;color:var(--muted);">Age (Years)</label>
-              <div class="fp-stepper-wrap">
-                <button type="button" class="fp-stepper-btn" onclick="stepProfileAge('profAge', -1)">−</button>
-                <input type="number" id="profAge" placeholder="Age" min="15" max="100" style="font-size:12.5px;">
-                <button type="button" class="fp-stepper-btn" onclick="stepProfileAge('profAge', 1)">+</button>
-              </div>
-            </div>
-          </div>
-
-          <div class="row" style="margin-bottom:10px;">
-            <div class="col">
-              <label id="profHeightLbl" style="font-size:11px;color:var(--muted);">Height (Ft &amp; In)</label>
-              <div class="fp-stepper-wrap">
-                <button type="button" class="fp-stepper-btn" onclick="stepProfileHeight('profHeight', -1)">−</button>
-                <input type="text" id="profHeight" placeholder="e.g. 6' 2&quot;" style="font-size:12.5px;" onblur="formatHeightInput('profHeight')" onkeydown="if(event.key==='Enter'){event.preventDefault();formatHeightInput('profHeight');}">
-                <button type="button" class="fp-stepper-btn" onclick="stepProfileHeight('profHeight', 1)">+</button>
-              </div>
-            </div>
-            <div class="col">
-              <label id="profWeightLbl" style="font-size:11px;color:var(--muted);">Starting Weight (lbs)</label>
-              <div class="fp-stepper-wrap">
-                <button type="button" class="fp-stepper-btn" onclick="stepProfileWeight('profStartWt', -1)">−</button>
-                <input type="number" step="0.5" id="profStartWt" placeholder="e.g. 185" min="30" max="700" style="font-size:12.5px;">
-                <button type="button" class="fp-stepper-btn" onclick="stepProfileWeight('profStartWt', 1)">+</button>
-              </div>
-            </div>
-          </div>
-
-          <button type="button" class="btn" style="font-size:12.5px;padding:9px;" onclick="saveUserProfile()">Save Profile to My Sheet</button>
+          <div id="profReadoutText" class="set-flat-sub" style="font-size:12px;line-height:1.6;color:var(--text);">Not set yet.</div>
         </div>
 
         <div style="padding-top:12px;display:flex;justify-content:flex-end;">
@@ -1790,6 +1738,132 @@ body.light-mode #builderCalendarGrid button {
     <button type="button" onclick="signInWithGoogle('select_account')" style="width:100%;padding:12px 16px;border-radius:12px;border:none;background:#ffffff;color:#0f172a;font-size:14.5px;font-weight:800;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;box-shadow:0 6px 18px rgba(0,0,0,0.35);">
       🔵 Sign in with Google
     </button>
+  </div>
+</div>
+
+<div id="weightUpdaterModal" class="fp-center-modal hidden" onclick="if(event.target===this) closeWeightUpdaterModal()">
+  <div class="fp-center-sheet" style="position:relative;overflow:hidden;border-color:var(--violet);">
+    <div id="weightSuccessOverlay" style="position:absolute;inset:0;z-index:25;background:rgba(15,23,42,0.95);backdrop-filter:blur(8px);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;opacity:0;pointer-events:none;transition:opacity 0.25s ease;">
+      <svg width="64" height="64" viewBox="0 0 64 64" fill="none">
+        <circle cx="32" cy="32" r="28" stroke="#10b981" stroke-width="3.5" fill="rgba(16,185,129,0.14)"/>
+        <path class="fp-check-stroke" d="M20 33.5L28.5 42L45 24" stroke="#10b981" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      <div style="font-size:18px;font-weight:800;color:#10b981;">Updated</div>
+    </div>
+
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+      <b style="font-size:17px;color:var(--violet);">Weight Updater</b>
+      <button type="button" class="sm-btn" onclick="closeWeightUpdaterModal()" style="padding:4px 10px;min-height:28px;font-size:12px;">✕ Close</button>
+    </div>
+
+    <div style="display:flex;justify-content:space-between;align-items:center;font-size:12.5px;color:var(--muted);margin-bottom:12px;">
+      <span>Current: <b id="wuCurrentInfo" style="color:var(--text);">270 lbs</b></span>
+      <small id="wtChange" style="color:var(--emerald);font-weight:700;">Start: 270 lbs</small>
+    </div>
+
+    <div style="margin-bottom:10px;">
+      <label style="font-size:11.5px;color:var(--muted);">Weigh-In Date</label>
+      <input type="date" id="wDate" style="width:100%;">
+    </div>
+
+    <div style="margin-bottom:14px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:5px;">
+        <label id="wuWeightLbl" style="font-size:11.5px;color:var(--muted);margin:0;">Enter Weight (lbs)</label>
+        <button type="button" id="wuUnitBtn" class="sm-btn" onclick="toggleGlobalWeightUnit()" style="font-size:10.5px;padding:3px 8px;min-height:24px;">Imperial (lbs)</button>
+      </div>
+      <div class="fp-stepper-wrap">
+        <button type="button" class="fp-stepper-btn" onclick="stepProfileWeight('wVal', -1)">−</button>
+        <input type="number" step="0.1" id="wVal" placeholder="Enter weight">
+        <button type="button" class="fp-stepper-btn" onclick="stepProfileWeight('wVal', 1)">+</button>
+      </div>
+    </div>
+
+    <button type="button" class="btn" style="width:100%;justify-content:center;background:var(--violet);color:#ffffff;" onclick="submitWeightUpdater()">Update Weight</button>
+  </div>
+</div>
+
+<div id="profileEditWarningModal" class="fp-center-modal hidden" onclick="if(event.target===this) this.classList.add('hidden')">
+  <div class="fp-center-sheet" style="border-color:var(--amber);text-align:center;">
+    <h3 style="margin:0 0 8px;font-size:16.5px;color:var(--amber);">Starting Point Notice</h3>
+    <p style="font-size:13px;color:var(--text);line-height:1.45;margin:0 0 16px;">
+      Editing your Personal Body Profile changes how your baseline BMR, calorie burn, and macro targets are calculated across the app. This is your starting point — if you only want to log today's weight, use the <b>Current Weight</b> card instead.
+    </p>
+    <div style="display:flex;flex-direction:column;gap:8px;">
+      <button type="button" class="btn" style="width:100%;justify-content:center;background:var(--violet);color:#ffffff;" onclick="jumpFromProfileToWeightModal()">Update Current Weight</button>
+      <button type="button" class="sm-btn" style="width:100%;justify-content:center;padding:10px;border-color:var(--cyan);color:var(--cyan);" onclick="openProfileBodyEditorModal()">Continue to Edit</button>
+      <button type="button" class="sm-btn" style="width:100%;justify-content:center;padding:9px;" onclick="document.getElementById('profileEditWarningModal').classList.add('hidden')">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<div id="profileBodyEditorModal" class="fp-center-modal hidden" onclick="if(event.target===this) closeProfileBodyEditorModal()">
+  <div class="fp-center-sheet" style="position:relative;overflow:hidden;">
+    <div id="profEditorSuccessOverlay" style="position:absolute;inset:0;z-index:25;background:rgba(15,23,42,0.95);backdrop-filter:blur(8px);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;opacity:0;pointer-events:none;transition:opacity 0.25s ease;">
+      <svg width="64" height="64" viewBox="0 0 64 64" fill="none">
+        <circle cx="32" cy="32" r="28" stroke="#10b981" stroke-width="3.5" fill="rgba(16,185,129,0.14)"/>
+        <path class="fp-check-stroke" d="M20 33.5L28.5 42L45 24" stroke="#10b981" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      <div style="font-size:18px;font-weight:800;color:#10b981;">Body Profile Updated</div>
+    </div>
+
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px;">
+      <b style="font-size:16px;color:var(--cyan);">Edit Personal Body Profile</b>
+      <button type="button" id="profUnitBtn" class="sm-btn" onclick="toggleProfileUnitMode()" style="font-size:10.5px;padding:4px 8px;min-height:26px;">Imperial ⇄ Metric</button>
+    </div>
+
+    <div class="row" style="margin-bottom:10px;">
+      <div class="col">
+        <label style="font-size:11.5px;color:var(--muted);">Biological Sex</label>
+        <select id="profSex">
+          <option value="">Select sex...</option>
+          <option value="Male">Male</option>
+          <option value="Female">Female</option>
+        </select>
+      </div>
+      <div class="col">
+        <label style="font-size:11.5px;color:var(--muted);">Age (Years)</label>
+        <div class="fp-stepper-wrap">
+          <button type="button" class="fp-stepper-btn" onclick="stepProfileAge('profAge', -1)">−</button>
+          <input type="number" id="profAge" placeholder="Age" min="15" max="100">
+          <button type="button" class="fp-stepper-btn" onclick="stepProfileAge('profAge', 1)">+</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="row" style="margin-bottom:12px;">
+      <div class="col">
+        <label id="profHeightLbl" style="font-size:11.5px;color:var(--muted);">Height (Ft &amp; In)</label>
+        <div class="fp-stepper-wrap">
+          <button type="button" class="fp-stepper-btn" onclick="stepProfileHeight('profHeight', -1)">−</button>
+          <input type="text" id="profHeight" placeholder="e.g. 6' 2&quot;" onblur="formatHeightInput('profHeight')" onkeydown="if(event.key==='Enter'){event.preventDefault();formatHeightInput('profHeight');}">
+          <button type="button" class="fp-stepper-btn" onclick="stepProfileHeight('profHeight', 1)">+</button>
+        </div>
+      </div>
+      <div class="col">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:5px;">
+          <label id="profWeightLbl" style="font-size:11.5px;color:var(--muted);margin:0;">Starting Weight (lbs)</label>
+          <button type="button" id="profWtLockBtn" onclick="promptUnlockStartingWeight()" title="Unlock Starting Weight" style="background:transparent;border:none;color:var(--amber);font-size:12px;padding:0 2px;min-height:18px;cursor:pointer;">🔒</button>
+        </div>
+        <div class="fp-stepper-wrap" id="profStartWtWrap" style="opacity:0.65;">
+          <button type="button" class="fp-stepper-btn" id="profWtMinusBtn" disabled onclick="stepProfileWeight('profStartWt', -1)">−</button>
+          <input type="number" step="0.5" id="profStartWt" placeholder="e.g. 185" min="30" max="700" disabled>
+          <button type="button" class="fp-stepper-btn" id="profWtPlusBtn" disabled onclick="stepProfileWeight('profStartWt', 1)">+</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="unlockStartWtConfirmBox" class="hidden" style="background:rgba(245,158,11,0.12);border:1px solid var(--amber);border-radius:10px;padding:10px;margin-bottom:12px;text-align:center;">
+      <div style="font-size:12.5px;font-weight:700;color:var(--amber);margin-bottom:8px;">Edit Starting Weight?</div>
+      <div style="display:flex;gap:8px;">
+        <button type="button" class="sm-btn" style="flex:1;justify-content:center;border-color:var(--emerald);color:var(--emerald);" onclick="setStartingWeightLocked(false)">Yes</button>
+        <button type="button" class="sm-btn" style="flex:1;justify-content:center;" onclick="setStartingWeightLocked(true)">No</button>
+      </div>
+    </div>
+
+    <div style="display:flex;gap:8px;">
+      <button type="button" class="btn" style="flex:2;justify-content:center;" onclick="saveGuardedBodyProfile()">Done</button>
+      <button type="button" class="sm-btn" style="flex:1;justify-content:center;" onclick="closeProfileBodyEditorModal()">Cancel</button>
+    </div>
   </div>
 </div>
 
@@ -2252,18 +2326,41 @@ function updateMissingProfileBanner() {
   }
   ['vRep', 'vSet', 'vInfo'].forEach(id => {
     const view = document.getElementById(id);
-    if (view) view.style.setProperty('padding-top', (topDrop + 8) + 'px', 'important');
+    if (view) view.style.setProperty('padding-top', (topDrop + topbarH + 14) + 'px', 'important');
   });
 }
 window.addEventListener('resize', updateMissingProfileBanner, { passive: true });
 
 function applyProfileToUI() {
   const hasSignedIn = Boolean(googleAccessToken || localStorage.getItem('fpKeepSignedIn') === '1');
+  const isMet = (localStorage.getItem('fitPrefUnit') || profileUnitSystem) === 'metric';
   const p = hasSignedIn && isProfileComplete(userProfile) ? userProfile : { sex: '', age: '', height: '', startWt: '' };
+
   if (document.getElementById('profSex')) document.getElementById('profSex').value = p.sex || '';
   if (document.getElementById('profAge')) document.getElementById('profAge').value = p.age || '';
-  if (document.getElementById('profHeight')) document.getElementById('profHeight').value = p.height || '';
-  if (document.getElementById('profStartWt')) document.getElementById('profStartWt').value = p.startWt || '';
+  if (document.getElementById('profHeight')) {
+    document.getElementById('profHeight').value = p.height
+      ? (isMet ? Math.round(Number(p.height) * 2.54) + ' cm' : formatInchesToFeetStr(p.height))
+      : '';
+  }
+  if (document.getElementById('profStartWt')) {
+    document.getElementById('profStartWt').value = p.startWt
+      ? (isMet ? +(Number(p.startWt) / 2.20462).toFixed(1) : p.startWt)
+      : '';
+  }
+
+  const readout = document.getElementById('profReadoutText');
+  if (readout) {
+    if (isProfileComplete(p)) {
+      const hDisp = isMet ? `${Math.round(Number(p.height) * 2.54)} cm` : formatInchesToFeetStr(p.height);
+      const wDisp = isMet ? `${(Number(p.startWt) / 2.20462).toFixed(1)} kg` : `${p.startWt} lbs`;
+      readout.innerHTML =
+        `Sex: ${p.sex} &nbsp;•&nbsp; Age: ${p.age} yrs<br>` +
+        `Height: ${hDisp} &nbsp;•&nbsp; Starting Weight: ${wDisp}`;
+    } else {
+      readout.textContent = 'Not set yet. Tap Edit to configure your starting profile.';
+    }
+  }
   updateMissingProfileBanner();
 }
 applyProfileToUI();
@@ -5655,9 +5752,184 @@ function toggleProfileUnitMode() {
   });
 
   profileUnitSystem = wasMetric ? 'imperial' : 'metric';
+  localStorage.setItem('fitPrefUnit', profileUnitSystem);
   syncProfileUnitLabels();
+  syncWeightUpdaterUnitUI();
 }
 syncProfileUnitLabels();
+
+function syncWeightUpdaterUnitUI() {
+  const sys = localStorage.getItem('fitPrefUnit') || profileUnitSystem || 'imperial';
+  const isMet = sys === 'metric';
+  const lbl = document.getElementById('wuWeightLbl');
+  const btn = document.getElementById('wuUnitBtn');
+  const info = document.getElementById('wuCurrentInfo');
+  if (lbl) lbl.textContent = isMet ? 'Enter Weight (kg)' : 'Enter Weight (lbs)';
+  if (btn) btn.textContent = isMet ? 'Metric (kg) ⇄ lbs' : 'Imperial (lbs) ⇄ kg';
+  if (info) {
+    const wtLbs = Number(currentWeight) || Number(userProfile.startWt) || 270;
+    info.textContent = isMet ? `${(wtLbs / 2.20462).toFixed(1)} kg` : `${wtLbs} lbs`;
+  }
+}
+
+function toggleGlobalWeightUnit() {
+  const cur = localStorage.getItem('fitPrefUnit') || profileUnitSystem || 'imperial';
+  const next = cur === 'metric' ? 'imperial' : 'metric';
+  const wInp = document.getElementById('wVal');
+  if (wInp && wInp.value.trim()) {
+    const v = parseFloat(wInp.value);
+    if (!isNaN(v) && v > 0) {
+      wInp.value = next === 'metric' ? +(v / 2.20462).toFixed(1) : +(v * 2.20462).toFixed(1);
+    }
+  }
+  profileUnitSystem = next;
+  localStorage.setItem('fitPrefUnit', next);
+  syncProfileUnitLabels();
+  syncWeightUpdaterUnitUI();
+}
+
+function openWeightUpdaterModal() {
+  const modal = document.getElementById('weightUpdaterModal');
+  if (!modal) return;
+  const dInp = document.getElementById('wDate');
+  if (dInp && !dInp.value) dInp.value = typeof todayStr !== 'undefined' ? todayStr : new Date().toISOString().slice(0, 10);
+  const wInp = document.getElementById('wVal');
+  const sys = localStorage.getItem('fitPrefUnit') || profileUnitSystem || 'imperial';
+  const baseWt = Number(currentWeight) || Number(userProfile.startWt) || '';
+  if (wInp) {
+    wInp.value = baseWt ? (sys === 'metric' ? +(baseWt / 2.20462).toFixed(1) : baseWt) : '';
+  }
+  syncWeightUpdaterUnitUI();
+  modal.classList.remove('hidden');
+}
+
+function closeWeightUpdaterModal() {
+  document.getElementById('weightUpdaterModal')?.classList.add('hidden');
+}
+
+async function submitWeightUpdater() {
+  const wInp = document.getElementById('wVal');
+  const raw = parseFloat(wInp ? wInp.value : '');
+  if (!raw || isNaN(raw) || raw <= 0) {
+    alert('Please enter a valid weight.');
+    return;
+  }
+  const sys = localStorage.getItem('fitPrefUnit') || profileUnitSystem || 'imperial';
+  if (sys === 'metric' && wInp) {
+    wInp.value = +(raw * 2.20462).toFixed(1);
+  }
+  if (typeof saveWeighIn === 'function') {
+    await saveWeighIn();
+  }
+  const overlay = document.getElementById('weightSuccessOverlay');
+  if (overlay) {
+    const stroke = overlay.querySelector('.fp-check-stroke');
+    if (stroke) {
+      stroke.style.animation = 'none';
+      void stroke.offsetWidth;
+      stroke.style.animation = '';
+    }
+    overlay.style.opacity = '1';
+    setTimeout(() => {
+      overlay.style.opacity = '0';
+      closeWeightUpdaterModal();
+    }, 1050);
+  } else {
+    closeWeightUpdaterModal();
+  }
+}
+
+function openProfileEditWarningModal() {
+  document.getElementById('profileEditWarningModal')?.classList.remove('hidden');
+}
+
+function jumpFromProfileToWeightModal() {
+  document.getElementById('profileEditWarningModal')?.classList.add('hidden');
+  if (typeof go === 'function') go('dash');
+  setTimeout(() => openWeightUpdaterModal(), 120);
+}
+
+function setStartingWeightLocked(locked) {
+  document.getElementById('unlockStartWtConfirmBox')?.classList.add('hidden');
+  const wrap = document.getElementById('profStartWtWrap');
+  const inp = document.getElementById('profStartWt');
+  const mBtn = document.getElementById('profWtMinusBtn');
+  const pBtn = document.getElementById('profWtPlusBtn');
+  const lockBtn = document.getElementById('profWtLockBtn');
+  if (wrap) wrap.style.opacity = locked ? '0.65' : '1';
+  if (inp) inp.disabled = locked;
+  if (mBtn) mBtn.disabled = locked;
+  if (pBtn) pBtn.disabled = locked;
+  if (lockBtn) lockBtn.textContent = locked ? '🔒' : '🔓';
+}
+
+function promptUnlockStartingWeight() {
+  const inp = document.getElementById('profStartWt');
+  if (inp && !inp.disabled) {
+    setStartingWeightLocked(true);
+    return;
+  }
+  document.getElementById('unlockStartWtConfirmBox')?.classList.remove('hidden');
+}
+
+function openProfileBodyEditorModal() {
+  document.getElementById('profileEditWarningModal')?.classList.add('hidden');
+  profileUnitSystem = localStorage.getItem('fitPrefUnit') || profileUnitSystem || 'imperial';
+  syncProfileUnitLabels();
+  applyProfileToUI();
+  setStartingWeightLocked(true);
+  document.getElementById('profileBodyEditorModal')?.classList.remove('hidden');
+}
+
+function closeProfileBodyEditorModal() {
+  document.getElementById('profileBodyEditorModal')?.classList.add('hidden');
+  setStartingWeightLocked(true);
+}
+
+async function saveGuardedBodyProfile() {
+  formatHeightInput('profHeight');
+  const sex = document.getElementById('profSex')?.value || '';
+  const age = Number(document.getElementById('profAge')?.value) || 0;
+  const height = parseHeightToInches(document.getElementById('profHeight')?.value);
+  const rawWt = Number(document.getElementById('profStartWt')?.value) || 0;
+  const startWt = profileUnitSystem === 'metric' ? +(rawWt * 2.20462).toFixed(1) : rawWt;
+
+  if (!sex || age < 15 || height < 48 || startWt < 70) {
+    alert('Please fill out your sex, age, height, and starting weight.');
+    return;
+  }
+
+  userProfile = { sex, age, height, startWt };
+  localStorage.setItem('fpUserProfile', JSON.stringify(userProfile));
+  applyProfileToUI();
+  if (typeof draw === 'function') draw();
+
+  if (googleAccessToken && userSpreadsheetId) {
+    try {
+      await gFetch(S_API + '/v4/spreadsheets/' + userSpreadsheetId + '/values/Profile!A1:D2?valueInputOption=USER_ENTERED', {
+        method: 'PUT',
+        body: JSON.stringify({ values: [['Sex','Age','HeightInches','StartWeightLbs'], [sex, age, height, startWt]] })
+      });
+    } catch (e) {}
+  }
+
+  const overlay = document.getElementById('profEditorSuccessOverlay');
+  if (overlay) {
+    const stroke = overlay.querySelector('.fp-check-stroke');
+    if (stroke) {
+      stroke.style.animation = 'none';
+      void stroke.offsetWidth;
+      stroke.style.animation = '';
+    }
+    overlay.style.opacity = '1';
+    setTimeout(() => {
+      overlay.style.opacity = '0';
+      closeProfileBodyEditorModal();
+    }, 1100);
+  } else {
+    closeProfileBodyEditorModal();
+  }
+}
 
 const ONBOARDING_TEST_PREVIEW_ONLY = false;
 
