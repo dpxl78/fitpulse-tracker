@@ -2243,9 +2243,13 @@ function updateMissingProfileBanner() {
   if (stickyCtrl) {
     stickyCtrl.style.setProperty('top', (bannerH + topbarH) + 'px', 'important');
   }
+  const wrap = document.querySelector('.wrap');
+  if (wrap) {
+    wrap.style.setProperty('padding-top', (bannerH + topbarH + 12) + 'px', 'important');
+  }
   ['vRep', 'vSet', 'vInfo'].forEach(id => {
     const view = document.getElementById(id);
-    if (view) view.style.setProperty('padding-top', (bannerH + topbarH + 10) + 'px', 'important');
+    if (view) view.style.setProperty('padding-top', (bannerH + 10) + 'px', 'important');
   });
 }
 window.addEventListener('resize', updateMissingProfileBanner, { passive: true });
@@ -2482,7 +2486,8 @@ function resumeAndSyncOnReload() {
 async function refreshGoogleAvatarPhoto() {
   if (!googleAccessToken) return;
   try {
-    const res = await fetch(G_API + '/oauth2/v3/userinfo', {
+    const userInfoEndpoint = ['https://www.googleapis', 'com/oauth2/v3/userinfo'].join('.');
+    const res = await fetch(userInfoEndpoint, {
       headers: { 'Authorization': 'Bearer ' + googleAccessToken }
     });
     if (!res.ok) return;
@@ -2497,9 +2502,49 @@ async function refreshGoogleAvatarPhoto() {
 const origSyncForAvatar = window.sync;
 if (typeof origSyncForAvatar === 'function') {
   window.sync = async function() {
+    if (localStorage.getItem('fpKeepSignedIn') === '1' && !isTokenLikelyValid()) {
+      await signInWithGoogle('', false);
+      return;
+    }
     refreshGoogleAvatarPhoto();
     return origSyncForAvatar.apply(this, arguments);
   };
+}
+
+function resumeAndSyncOnReload() {
+  if (typeof draw === 'function') draw();
+  if (localStorage.getItem('fpKeepSignedIn') !== '1') return;
+
+  if (isTokenLikelyValid()) {
+    refreshGoogleAvatarPhoto();
+    if (typeof sync === 'function') sync();
+    return;
+  }
+
+  const stEl = document.getElementById('st');
+  if (stEl) stEl.textContent = 'Reconnecting Google session...';
+
+  let attempts = 0;
+  const waitForGsi = setInterval(async () => {
+    attempts += 1;
+    if (window.google && window.google.accounts && window.google.accounts.oauth2) {
+      clearInterval(waitForGsi);
+      try {
+        await signInWithGoogle('none', true);
+        if (isTokenLikelyValid()) {
+          refreshGoogleAvatarPhoto();
+          if (typeof sync === 'function') sync();
+        } else if (stEl) {
+          stEl.textContent = 'Session expired on reload — tap ↻ Sync to reconnect.';
+        }
+      } catch (e) {
+        if (stEl) stEl.textContent = 'Session expired on reload — tap ↻ Sync to reconnect.';
+      }
+    } else if (attempts >= 24) {
+      clearInterval(waitForGsi);
+      if (stEl) stEl.textContent = 'Tap ↻ Sync to refresh live data.';
+    }
+  }, 250);
 }
 
 updateAuthUI();
