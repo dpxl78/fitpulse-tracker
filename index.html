@@ -1353,12 +1353,12 @@ body.light-mode #builderCalendarGrid button {
         <span onclick="openBurnCalendarModal()" style="font-size:12.5px;font-weight:800;color:var(--cyan);cursor:pointer;padding:2px 6px;">See All</span>
       </div>
       <div class="kpi-grid">
-        <div class="kpi" style="border-color:var(--rose);"><small>Calories Eaten</small><b id="sEat">0 kcal</b></div>
-        <div class="kpi" style="border-color:var(--emerald);"><small>Exercise + Auto Burn</small><b id="sBurn" style="color:var(--emerald);">0 kcal</b></div>
-        <div class="kpi" style="border-color:var(--cyan);"><small>Net Energy Balance</small><b id="sNet" style="color:var(--cyan);">0 kcal</b></div>
-        <div class="kpi" style="border-color:var(--amber);"><small>Total Protein</small><b id="sProt" style="color:var(--amber);">0 g</b></div>
-        <div class="kpi" style="border-color:#f97316;"><small>Sat / Trans Fat</small><b id="sFats" style="font-size:17px;">0g / 0g</b><span id="limFats" style="font-size:11px;color:var(--muted);">Limit: ≤20g Sat / 0g Trans</span></div>
-        <div class="kpi" style="border-color:#ec4899;"><small>Dietary Cholesterol</small><b id="sChol" style="font-size:17px;">0 mg</b><span id="limChol" style="font-size:11px;color:var(--muted);">Limit: ≤300 mg/day</span></div>
+        <div class="kpi" onclick="switchDashChartFromPie('bar')" style="border-color:var(--rose);cursor:pointer;"><small>Calories Eaten</small><b id="sEat">0 kcal</b></div>
+        <div class="kpi" onclick="switchDashChartFromPie('bar')" style="border-color:var(--emerald);cursor:pointer;"><small>Exercise + Auto Burn</small><b id="sBurn" style="color:var(--emerald);">0 kcal</b></div>
+        <div class="kpi" onclick="switchDashChartFromPie('bar')" style="border-color:var(--cyan);cursor:pointer;"><small>Net Energy Balance</small><b id="sNet" style="color:var(--cyan);">0 kcal</b></div>
+        <div class="kpi" onclick="switchDashChartFromPie('line')" style="border-color:var(--amber);cursor:pointer;"><small>Total Protein</small><b id="sProt" style="color:var(--amber);">0 g</b></div>
+        <div class="kpi" onclick="switchDashChartFromPie('lipid')" style="border-color:#f97316;cursor:pointer;"><small>Sat / Trans Fat</small><b id="sFats" style="font-size:17px;">0g / 0g</b><span id="limFats" style="font-size:11px;color:var(--muted);">Limit: ≤20g Sat / 0g Trans</span></div>
+        <div class="kpi" onclick="switchDashChartFromPie('lipid')" style="border-color:#ec4899;cursor:pointer;"><small>Dietary Cholesterol</small><b id="sChol" style="font-size:17px;">0 mg</b><span id="limChol" style="font-size:11px;color:var(--muted);">Limit: ≤300 mg/day</span></div>
         <div class="kpi" style="border-color:var(--violet);"><small>Current Weight</small><b id="sWeight" style="color:var(--violet);">270 lbs</b></div>
       </div>
     </div>
@@ -4010,17 +4010,11 @@ function renderExtraCharts() {
   }
 
   if (lipidBox) {
-    let lHtml = '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;flex-wrap:wrap;gap:8px;">' +
-      '<b style="font-size:13px;">🧈 Saturated Fat, Trans Fat &amp; Cholesterol Limits</b>' +
-      periodToolbarHtml +
-    '</div>' +
-    '<div style="font-size:11px;color:var(--muted);margin-bottom:10px;">' +
-      '<span style="color:var(--emerald);font-weight:700;">■ Under Cap</span> &nbsp; ' +
-      '<span style="color:var(--rose);font-weight:700;">■ At/Over Cap</span> &nbsp; ' +
-      '<span style="color:var(--rose);font-weight:700;border:1.5px solid #9f1239;padding:0 4px;border-radius:4px;">■ &gt;10% Over Cap</span>' +
-    '</div>';
+    const revLipidKeys = visibleKeys.slice().reverse();
+    const firstFiveLipid = revLipidKeys.slice(0, 5);
+    const nextFiveLipid = revLipidKeys.slice(5, 10);
 
-    visibleKeys.slice().reverse().forEach(k => {
+    const buildLipidCardHtml = (k) => {
       const g = groupedMap[k];
       const mult = per === 'daily' ? 1 : g.activeDays;
       const satCap = 20 * mult;
@@ -4035,7 +4029,7 @@ function renderExtraCharts() {
       const transPct = Math.min(100, Math.round((g.trans / (transCap * 1.25)) * 100));
       const cholPct = Math.min(100, Math.round((g.chol / (cholCap * 1.25)) * 100));
 
-      lHtml +=
+      return (
         '<div style="margin-bottom:12px;padding-bottom:10px;border-bottom:1px dashed var(--border);">' +
           '<div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:6px;flex-wrap:wrap;gap:6px;">' +
             '<b>' + g.label + (per !== 'daily' ? ' (' + mult + ' logged day' + (mult > 1 ? 's' : '') + ')' : '') + '</b>' +
@@ -4043,25 +4037,83 @@ function renderExtraCharts() {
 
           '<div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;">' +
             '<span style="width:58px;font-size:11px;color:var(--muted);">Sat Fat</span>' +
-            '<div style="flex:1;background:var(--border);height:11px;border-radius:6px;padding:1px;"><div style="width:' + satPct + '%;height:100%;border-radius:5px;' + satSt.barCss + '"></div></div>' +
+            '<div style="flex:1;background:var(--border);height:11px;border-radius:6px;padding:1px;overflow:hidden;"><div class="lipid-bar-fill" data-target-w="' + satPct + '%" style="width:0%;height:100%;border-radius:5px;transition:width 0.65s cubic-bezier(0.22, 1, 0.36, 1);' + satSt.barCss + '"></div></div>' +
             '<span style="width:125px;text-align:right;font-size:11px;font-weight:700;color:' + satSt.color + ';">' + g.sat + 'g / ' + satCap + 'g' + satSt.tag + '</span>' +
           '</div>' +
 
           '<div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;">' +
             '<span style="width:58px;font-size:11px;color:var(--muted);">Trans Fat</span>' +
-            '<div style="flex:1;background:var(--border);height:11px;border-radius:6px;padding:1px;"><div style="width:' + transPct + '%;height:100%;border-radius:5px;' + transSt.barCss + '"></div></div>' +
+            '<div style="flex:1;background:var(--border);height:11px;border-radius:6px;padding:1px;overflow:hidden;"><div class="lipid-bar-fill" data-target-w="' + transPct + '%" style="width:0%;height:100%;border-radius:5px;transition:width 0.65s cubic-bezier(0.22, 1, 0.36, 1);' + transSt.barCss + '"></div></div>' +
             '<span style="width:125px;text-align:right;font-size:11px;font-weight:700;color:' + transSt.color + ';">' + g.trans + 'g / ' + transCap + 'g' + transSt.tag + '</span>' +
           '</div>' +
 
           '<div style="display:flex;align-items:center;gap:8px;">' +
             '<span style="width:58px;font-size:11px;color:var(--muted);">Cholest.</span>' +
-            '<div style="flex:1;background:var(--border);height:11px;border-radius:6px;padding:1px;"><div style="width:' + cholPct + '%;height:100%;border-radius:5px;' + cholSt.barCss + '"></div></div>' +
+            '<div style="flex:1;background:var(--border);height:11px;border-radius:6px;padding:1px;overflow:hidden;"><div class="lipid-bar-fill" data-target-w="' + cholPct + '%" style="width:0%;height:100%;border-radius:5px;transition:width 0.65s cubic-bezier(0.22, 1, 0.36, 1);' + cholSt.barCss + '"></div></div>' +
             '<span style="width:125px;text-align:right;font-size:11px;font-weight:700;color:' + cholSt.color + ';">' + g.chol.toLocaleString() + ' / ' + cholCap.toLocaleString() + 'mg' + cholSt.tag + '</span>' +
           '</div>' +
-        '</div>';
-    });
+        '</div>'
+      );
+    };
+
+    let lHtml = '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;flex-wrap:wrap;gap:8px;">' +
+      '<b style="font-size:13px;">🧈 Saturated Fat, Trans Fat &amp; Cholesterol Limits</b>' +
+      periodToolbarHtml +
+    '</div>' +
+    '<div style="font-size:11px;color:var(--muted);margin-bottom:10px;">' +
+      '<span style="color:var(--emerald);font-weight:700;">■ Under Cap</span> &nbsp; ' +
+      '<span style="color:var(--rose);font-weight:700;">■ At/Over Cap</span> &nbsp; ' +
+      '<span style="color:var(--rose);font-weight:700;border:1.5px solid #9f1239;padding:0 4px;border-radius:4px;">■ &gt;10% Over Cap</span>' +
+    '</div>';
+
+    firstFiveLipid.forEach(k => { lHtml += buildLipidCardHtml(k); });
+
+    if (nextFiveLipid.length > 0) {
+      lHtml += '<div id="lipidExtraWrap" style="overflow:hidden;max-height:' + (window.lipidExpanded ? '1200px' : '0px') + ';opacity:' + (window.lipidExpanded ? '1' : '0') + ';transition:max-height 0.42s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.3s ease;">';
+      nextFiveLipid.forEach(k => { lHtml += buildLipidCardHtml(k); });
+      lHtml += '</div>';
+
+      lHtml += '<div style="text-align:center;margin-top:2px;">' +
+        '<button type="button" id="lipidChevronBtn" class="burn-chevron-btn" onclick="toggleLipidExpand(event)" style="display:inline-flex;align-items:center;gap:6px;font-size:12.5px;">' +
+          (window.lipidExpanded ? '<span class="sym">↟↟</span><span style="line-height:1;">Less</span><span class="sym">↟↟</span>' : '<span class="sym">↡↡</span><span style="line-height:1;">More</span><span class="sym">↡↡</span>') +
+        '</button>' +
+      '</div>';
+    }
+
     lipidBox.innerHTML = lHtml;
-    applySlide(lipidBox);
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        lipidBox.querySelectorAll('.lipid-bar-fill').forEach(bar => {
+          bar.style.width = bar.getAttribute('data-target-w') || '0%';
+        });
+      });
+    });
+  }
+}
+
+function toggleLipidExpand(e) {
+  if (e) e.stopPropagation();
+  window.lipidExpanded = !window.lipidExpanded;
+  const wrap = document.getElementById('lipidExtraWrap');
+  const chev = document.getElementById('lipidChevronBtn');
+  if (wrap) {
+    wrap.style.maxHeight = window.lipidExpanded ? '1200px' : '0px';
+    wrap.style.opacity = window.lipidExpanded ? '1' : '0';
+    if (window.lipidExpanded) {
+      wrap.querySelectorAll('.lipid-bar-fill').forEach(bar => {
+        bar.style.width = '0%';
+        requestAnimationFrame(() => {
+          requestAnimationFrame(() => {
+            bar.style.width = bar.getAttribute('data-target-w') || '0%';
+          });
+        });
+      });
+    }
+  }
+  if (chev) {
+    chev.innerHTML = window.lipidExpanded
+      ? '<span class="sym">↟↟</span><span style="line-height:1;">Less</span><span class="sym">↟↟</span>'
+      : '<span class="sym">↡↡</span><span style="line-height:1;">More</span><span class="sym">↡↡</span>';
   }
 }
 
@@ -5126,10 +5178,14 @@ function toggleSettingsAccordion(tab) {
 
 function switchDashChartFromPie(mode) {
   if (typeof setChartView === 'function') setChartView(mode);
-  const targetBtnId = mode === 'bar' ? 'cBtnBar' : (mode === 'line' ? 'cBtnLine' : 'cBtnPie');
+  const targetBtnId = mode === 'bar' ? 'cBtnBar' : (mode === 'line' ? 'cBtnLine' : (mode === 'lipid' ? 'cBtnLipid' : 'cBtnPie'));
   document.querySelectorAll('.chart-mode-bar button').forEach(b => {
     b.classList.toggle('is-selected', b.id === targetBtnId);
   });
+  const modeBar = document.querySelector('.chart-mode-bar');
+  if (modeBar) {
+    modeBar.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
 }
 
 function getDevicePrefersDark() {
