@@ -953,25 +953,25 @@ body.light-mode #fpChartFloatingTip {
   color: #0f172a !important;
   box-shadow: 0 10px 25px rgba(15, 23, 42, 0.16) !important;
 }
-/* Persistent Missing-Profile Top Warning Banner, Onboarding Modal & Slide-to-Delete */
+/* Persistent Missing-Profile Top Warning Banner (Very Top Above Everything) */
 #missingProfileBanner {
   position: fixed;
-  top: 56px;
-  left: 50%;
-  transform: translateX(-50%);
+  top: 0;
+  left: 0;
+  right: 0;
   width: 100%;
-  max-width: 900px;
-  z-index: 925;
-  background: linear-gradient(90deg, rgba(225, 29, 72, 0.96), rgba(190, 18, 60, 0.96));
+  z-index: 980;
+  background: linear-gradient(90deg, rgba(225, 29, 72, 0.98), rgba(190, 18, 60, 0.98));
   color: #ffffff !important;
-  padding: 8px 12px;
+  padding: 7px 14px;
   font-size: 12px;
   line-height: 1.35;
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  box-shadow: 0 6px 18px rgba(225, 29, 72, 0.35);
+  justify-content: center;
+  gap: 10px;
+  box-sizing: border-box;
+  box-shadow: 0 4px 16px rgba(225, 29, 72, 0.4);
 }
 #missingProfileBanner.hidden {
   display: none !important;
@@ -1398,6 +1398,36 @@ body.light-mode #fpChartFloatingTip {
             <small id="st" style="color:var(--emerald);display:block;margin-top:8px;">Ready.</small>
           </div>
 
+          <div class="card" style="margin-top:10px;">
+            <h3 style="margin-top:0;">Personal Body Profile (Mifflin-St Jeor BMR &amp; Protein)</h3>
+            <p style="font-size:13px;color:var(--muted);margin-top:0;">Your resting burn and <code>0.8 g/lb</code> protein goal auto-adjust from these settings.</p>
+            <div class="row">
+              <div class="col">
+                <label style="font-size:12px;color:var(--muted);">Biological Sex</label>
+                <select id="profSex">
+                  <option value="">Select sex...</option>
+                  <option value="Male">Male</option>
+                  <option value="Female">Female</option>
+                </select>
+              </div>
+              <div class="col">
+                <label style="font-size:12px;color:var(--muted);">Age (Years)</label>
+                <input type="number" id="profAge" placeholder="Enter age" min="15" max="100">
+              </div>
+            </div>
+            <div class="row">
+              <div class="col">
+                <label style="font-size:12px;color:var(--muted);">Height (Inches, e.g. 74 = 6'2")</label>
+                <input type="number" id="profHeight" placeholder="Enter height (in)" min="48" max="90">
+              </div>
+              <div class="col">
+                <label style="font-size:12px;color:var(--muted);">Starting Weight (lbs)</label>
+                <input type="number" id="profStartWt" placeholder="Enter weight (lbs)" min="70" max="700">
+              </div>
+            </div>
+            <button type="button" class="btn" style="margin-top:10px;" onclick="saveUserProfile()">Save Profile to My Sheet</button>
+          </div>
+
           <div style="margin-top:10px;">
             <div style="display:flex;justify-content:flex-end;">
               <button type="button" id="btnStartDeleteFlow" class="del" style="width:auto;padding:7px 14px;font-size:12px;" onclick="openDeleteStage1()">Delete Account</button>
@@ -1427,36 +1457,6 @@ body.light-mode #fpChartFloatingTip {
             </div>
           </div>
         </div>
-
-    <div class="card" style="margin-top:10px;">
-      <h3 style="margin-top:0;">Personal Body Profile (Mifflin-St Jeor BMR &amp; Protein)</h3>
-      <p style="font-size:13px;color:var(--muted);margin-top:0;">Your resting burn and <code>0.8 g/lb</code> protein goal auto-adjust from these settings.</p>
-      <div class="row">
-        <div class="col">
-          <label style="font-size:12px;color:var(--muted);">Biological Sex</label>
-          <select id="profSex">
-            <option value="">Select sex...</option>
-            <option value="Male">Male</option>
-            <option value="Female">Female</option>
-          </select>
-        </div>
-        <div class="col">
-          <label style="font-size:12px;color:var(--muted);">Age (Years)</label>
-          <input type="number" id="profAge" placeholder="Enter age" min="15" max="100">
-        </div>
-      </div>
-      <div class="row">
-        <div class="col">
-          <label style="font-size:12px;color:var(--muted);">Height (Inches, e.g. 74 = 6'2")</label>
-          <input type="number" id="profHeight" placeholder="Enter height (in)" min="48" max="90">
-        </div>
-        <div class="col">
-          <label style="font-size:12px;color:var(--muted);">Starting Weight (lbs)</label>
-          <input type="number" id="profStartWt" placeholder="Enter weight (lbs)" min="70" max="700">
-        </div>
-      </div>
-      <button type="button" class="btn" style="margin-top:10px;" onclick="saveUserProfile()">Save Profile to My Sheet</button>
-    </div>
 
     <details style="margin-top:8px;">
       <summary style="font-size:12px;color:var(--muted);cursor:pointer;">Advanced: Shared AI Proxy / Legacy Apps Script URL</summary>
@@ -1591,7 +1591,7 @@ body.light-mode #fpChartFloatingTip {
   <button type="button" onclick="openOnboardingProfileModal()" style="background:#ffffff;color:#be123c !important;border:none;border-radius:8px;padding:5px 10px;min-height:28px;font-size:11.5px;font-weight:800;flex-shrink:0;cursor:pointer;">Set Up</button>
 </div>
 
-<div id="onboardingProfileModal" class="fp-center-modal hidden">
+<div id="onboardingProfileModal" class="fp-center-modal hidden" onclick="if(event.target===this) dismissOnboardingProfileModal()">
   <div class="fp-center-sheet" style="position:relative;overflow:hidden;">
     <div id="onboardingSuccessOverlay" style="position:absolute;inset:0;z-index:25;background:rgba(15,23,42,0.94);backdrop-filter:blur(8px);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;opacity:0;pointer-events:none;transition:opacity 0.25s ease;">
       <svg width="64" height="64" viewBox="0 0 64 64" fill="none">
@@ -1602,13 +1602,9 @@ body.light-mode #fpChartFloatingTip {
       <div style="font-size:13px;font-weight:600;color:var(--muted);">Lets track!</div>
     </div>
 
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+    <div style="margin-bottom:12px;">
       <b style="font-size:17px;color:var(--cyan);">Build your Personal Body Profile</b>
-      <button type="button" class="sm-btn" onclick="dismissOnboardingProfileModal()" style="padding:4px 10px;min-height:28px;font-size:12px;">✕ Close</button>
     </div>
-    <p style="font-size:12.5px;color:var(--muted);line-height:1.45;margin:0 0 12px;">
-      For accuracy, we need you to create your <b>Personal Body Profile</b> so your daily BMR burn and protein goals match your body.
-    </p>
     <div class="row" style="margin-bottom:8px;">
       <div class="col">
         <label style="font-size:11.5px;color:var(--muted);">Biological Sex</label>
@@ -1962,13 +1958,20 @@ function updateMissingProfileBanner() {
   if (!banner) return;
   // Kept visible unconditionally during testing so top bar layout can be verified
   banner.classList.remove('hidden');
+  const bannerH = Math.ceil(banner.offsetHeight || 38);
   const topbar = document.querySelector('.topbar');
-  const topEdge = topbar ? Math.ceil(topbar.getBoundingClientRect().bottom) : 56;
-  banner.style.top = topEdge + 'px';
+  if (topbar) {
+    topbar.style.setProperty('top', bannerH + 'px', 'important');
+  }
+  const topbarH = topbar ? Math.ceil(topbar.offsetHeight || 56) : 56;
   const stickyCtrl = document.getElementById('stickyDashControls');
   if (stickyCtrl) {
-    stickyCtrl.style.top = (topEdge + banner.offsetHeight) + 'px';
+    stickyCtrl.style.setProperty('top', (bannerH + topbarH) + 'px', 'important');
   }
+  ['vRep', 'vSet', 'vInfo'].forEach(id => {
+    const view = document.getElementById(id);
+    if (view) view.style.setProperty('padding-top', (bannerH + topbarH + 10) + 'px', 'important');
+  });
 }
 window.addEventListener('resize', updateMissingProfileBanner, { passive: true });
 
