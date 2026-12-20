@@ -820,13 +820,26 @@ html, body, body * {
   cursor: pointer;
 }
 .db-cat-body {
-  display: none;
-  padding: 6px 12px 10px;
-  border-top: 1px solid var(--border);
+  overflow: hidden;
+  max-height: 0px;
+  opacity: 0;
+  padding: 0 12px;
+  border-top: 1px solid transparent;
   background: rgba(9, 13, 22, 0.45);
+  transition: max-height 0.34s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.24s ease, padding 0.24s ease;
 }
 .db-cat-group.open .db-cat-body {
+  max-height: 760px;
+  opacity: 1;
+  padding: 8px 12px 10px;
+  border-top-color: var(--border);
+}
+.db-ing-line {
   display: block;
+  font-size: 11.5px;
+  color: var(--muted);
+  line-height: 1.45;
+  padding: 1px 0;
 }
 .db-entry-block {
   padding: 8px 0;
@@ -994,7 +1007,7 @@ html, body, body * {
       <div id="vAdd">
     <div class="card">
       <form action="javascript:void(0)" autocomplete="off" onsubmit="event.preventDefault();searchAI();" style="position:relative;display:flex;align-items:center;margin-bottom:4px;">
-        <input id="q" type="text" inputmode="search" name="food_search_query" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" onfocus="showSearchHistory()" onclick="showSearchHistory()" oninput="filterDBLive();toggleQClearBtn();" onkeydown="handleSearchKey(event)" placeholder="Search food, ingredient, or workout..." style="width:100%;padding-right:68px;">
+        <input id="q" type="text" inputmode="search" name="food_search_query" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" onfocus="showSearchHistory()" onclick="showSearchHistory()" oninput="filterDBLive();toggleQClearBtn();" onkeydown="handleSearchKey(event)" placeholder="Lets build your meal/workout" style="width:100%;padding-right:68px;">
         <button type="button" id="qClearBtn" onclick="clearBuilderSearch()" title="Clear search" aria-label="Clear search" style="display:none;position:absolute;right:41px;top:50%;transform:translateY(-50%);width:24px;height:24px;min-height:24px;padding:0;border:none;border-radius:50%;background:rgba(148,163,184,0.2);color:var(--muted);font-size:12px;align-items:center;justify-content:center;cursor:pointer;">✕</button>
         <button type="button" onclick="searchAI()" title="Search AI" aria-label="Search AI" style="position:absolute;right:5px;top:50%;transform:translateY(-50%);width:32px;height:32px;min-height:32px;padding:0;border:none;border-radius:8px;background:var(--purple,#8b5cf6);color:#fff;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" style="display:block;"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
@@ -1435,10 +1448,28 @@ document.addEventListener('click', (e) => {
 function openBuilderModal() {
   const modal = document.getElementById('builderModalBackdrop');
   if (modal) {
+    const res = document.getElementById('res');
+    const st = document.getElementById('aiStatus');
+    const q = document.getElementById('q');
+    if (res && (!q || !q.value.trim())) { res.style.display = 'none'; }
+    if (st && (!q || !q.value.trim())) { st.textContent = ''; }
     modal.classList.add('open');
     document.body.style.overflow = 'hidden';
   }
 }
+
+document.addEventListener('pointerdown', (e) => {
+  const res = document.getElementById('res');
+  const q = document.getElementById('q');
+  if (!res || res.style.display === 'none') return;
+  if (res.getAttribute('data-showing-history') === '1') {
+    if ((!q || !q.contains(e.target)) && !res.contains(e.target)) {
+      res.style.display = 'none';
+      const st = document.getElementById('aiStatus');
+      if (st) st.textContent = '';
+    }
+  }
+});
 
 function closeBuilderModal() {
   const modal = document.getElementById('builderModalBackdrop');
@@ -3451,8 +3482,18 @@ function draw() {
 
         if (x.Ingredients && x.Ingredients !== x.Item) {
           const sub = document.createElement('div');
-          sub.style.cssText = 'font-size:11.5px;color:var(--muted);margin-top:2px;';
-          sub.innerHTML = String(x.Ingredients).replace(/(\d+(?:\.\d+)?\s*(?:kcal|g|mg|ml|oz|tbsp|tsp|cup|slice|piece|tin|can|serving|set|rep|min|lap|mile|km)s?)/gi, '<b>$1</b>');
+          sub.style.cssText = 'margin-top:4px;display:flex;flex-direction:column;gap:2px;';
+          const parts = String(x.Ingredients)
+            .split(/\),\s*/)
+            .map((s, idxPart, arrParts) => (idxPart < arrParts.length - 1 && !s.endsWith(')')) ? s + ')' : s.trim())
+            .filter(Boolean);
+          parts.forEach(lineTxt => {
+            const lineEl = document.createElement('div');
+            lineEl.className = 'db-ing-line';
+            const escaped = lineTxt.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+            lineEl.innerHTML = escaped.replace(/(\d+(?:\.\d+)?\s*(?:kcal|g|mg|ml|oz|tbsp|tsp|cup|slice|piece|tin|can|serving|set|rep|min|lap|mile|km)s?)/gi, '<b>$1</b>');
+            sub.appendChild(lineEl);
+          });
           info.appendChild(sub);
         }
 
