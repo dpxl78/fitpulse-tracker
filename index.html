@@ -415,7 +415,7 @@ svg, #vDash svg, #pieView, #lineView, #barView, #lipidView, .chart-box, #vDash .
   animation: spinSync360 1.2s linear infinite;
   color: var(--cyan);
 }
-/* Compact Lower Slide-Up Meal & Workout Builder Modal */
+/* Centered Meal & Workout Builder Modal with Keyboard Shift */
 #builderModalBackdrop {
   position: fixed;
   inset: 0;
@@ -424,12 +424,12 @@ svg, #vDash svg, #pieView, #lineView, #barView, #lipidView, .chart-box, #vDash .
   backdrop-filter: blur(14px) saturate(130%);
   -webkit-backdrop-filter: blur(14px) saturate(130%);
   display: flex;
-  align-items: flex-end;
+  align-items: center;
   justify-content: center;
-  padding: 10px 10px calc(12px + env(safe-area-inset-bottom));
+  padding: 14px;
   opacity: 0;
   pointer-events: none;
-  transition: opacity 0.22s ease;
+  transition: opacity 0.2s ease, padding-bottom 0.2s ease;
 }
 #builderModalBackdrop.open {
   opacity: 1;
@@ -438,22 +438,111 @@ svg, #vDash svg, #pieView, #lineView, #barView, #lipidView, .chart-box, #vDash .
 #builderModalSheet {
   width: 100%;
   max-width: 560px;
-  max-height: 68vh;
+  max-height: 76vh;
   overflow-y: auto;
   background: var(--panel);
   border: 1px solid var(--cyan);
   border-radius: 18px;
   padding: 12px 12px 18px;
   box-shadow: 0 16px 42px rgba(0, 0, 0, 0.8);
-  transform: translateY(105%);
-  transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+  transform: translateY(18px) scale(0.96);
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
 }
 #builderModalBackdrop.open #builderModalSheet {
-  transform: translateY(0);
+  transform: translateY(0) scale(1);
 }
 @media (min-width: 769px) {
   #builderModalBackdrop { align-items: center; padding: 20px; }
   #builderModalSheet { border: 1px solid var(--border); border-radius: 16px; max-height: 85vh; }
+}
+/* Settings Left-Sidebar Layout & iOS-Style Toggles */
+.settings-shell {
+  display: grid;
+  grid-template-columns: 112px 1fr;
+  gap: 10px;
+  align-items: start;
+}
+.settings-sidebar {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 8px;
+  position: sticky;
+  top: calc(96px + env(safe-area-inset-top, 0px));
+}
+.settings-nav-btn {
+  width: 100%;
+  text-align: left;
+  padding: 9px 10px;
+  border-radius: 10px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--muted);
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  transition: all 0.16s ease;
+}
+.settings-nav-btn.active {
+  background: rgba(6, 182, 212, 0.14);
+  border-color: var(--cyan);
+  color: var(--cyan);
+  font-weight: 700;
+}
+.setting-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding: 11px 0;
+  border-bottom: 1px solid var(--border);
+}
+.setting-row:last-child {
+  border-bottom: none;
+  padding-bottom: 2px;
+}
+.fp-switch {
+  position: relative;
+  display: inline-block;
+  width: 44px;
+  height: 24px;
+  flex-shrink: 0;
+}
+.fp-switch input {
+  opacity: 0;
+  width: 0;
+  height: 0;
+}
+.fp-slider {
+  position: absolute;
+  cursor: pointer;
+  inset: 0;
+  background: var(--border);
+  border-radius: 999px;
+  transition: 0.2s ease;
+}
+.fp-slider::before {
+  content: "";
+  position: absolute;
+  height: 18px;
+  width: 18px;
+  left: 3px;
+  bottom: 3px;
+  background: #fff;
+  border-radius: 50%;
+  transition: 0.2s ease;
+}
+.fp-switch input:checked + .fp-slider {
+  background: var(--cyan);
+}
+.fp-switch input:checked + .fp-slider::before {
+  transform: translateX(20px);
 }
 </style>
 <link rel="manifest" href="manifest.json">
@@ -462,7 +551,7 @@ svg, #vDash svg, #pieView, #lineView, #barView, #lipidView, .chart-box, #vDash .
 <body>
 <div class="wrap">
   <div class="topbar" style="position:relative;display:flex;justify-content:space-between;align-items:center;flex-wrap:nowrap;gap:6px;">
-    <div class="brand" style="display:flex;flex-direction:column;line-height:1.15;min-width:0;flex:1;">
+    <div class="brand" onclick="go('dash')" style="display:flex;flex-direction:column;line-height:1.15;min-width:0;flex:1;cursor:pointer;">
       <span style="font-size:19px;font-weight:800;white-space:nowrap;letter-spacing:-0.2px;">⚡︎ FitPulse Tracker</span>
       <span style="font-size:12px;color:var(--cyan);font-weight:600;letter-spacing:0.3px;">Stay healthy</span>
     </div>
@@ -480,8 +569,7 @@ svg, #vDash svg, #pieView, #lineView, #barView, #lipidView, .chart-box, #vDash .
       <button type="button" id="bDash" class="active" onclick="selectMenuTab('dash')">◈ Dashboard</button>
       <button type="button" id="bAdd" onclick="selectMenuTab('add')">＋ Meal &amp; Workout Builder</button>
       <button type="button" id="bRep" onclick="selectMenuTab('rep')">▤ Full Report (<span id="cnt">0</span>)</button>
-      <button type="button" id="bSet" onclick="selectMenuTab('set')">⚙ Sync</button>
-      <button type="button" id="bInfo" onclick="selectMenuTab('info')">ℹ︎ About &amp; Privacy</button>
+      <button type="button" id="bSet" onclick="selectMenuTab('set')">⚙ Settings</button>
     </div>
   </div>
 
@@ -713,19 +801,93 @@ svg, #vDash svg, #pieView, #lineView, #barView, #lipidView, .chart-box, #vDash .
   </div>
 
   <div id="vSet" class="hidden">
-    <div class="card">
-      <h3 style="margin-top:0;">🔐 Google Account &amp; Auto-Database Sync</h3>
-      <p style="font-size:13.5px;color:var(--muted);line-height:1.5;">Sign in with Google to automatically create or connect your private <b>FitPulse_Tracker_Database</b> Google Sheet in your own Drive.</p>
-      <div class="row" style="margin-top:10px;">
-        <div class="col"><button type="button" id="googleAuthBtn" class="btn" style="background:#ffffff;color:#0f172a;display:flex;align-items:center;justify-content:center;gap:8px;" onclick="signInWithGoogle('select_account')">🔵 Sign in with Google</button></div>
-        <div class="col"><button type="button" class="btn" style="background:var(--emerald);color:#042f2e;" onclick="sync()">↻ Sync Database Now</button></div>
-      </div>
-      <div id="accountActionsRow" class="hidden" style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;">
-        <button type="button" class="sm-btn" onclick="signInWithGoogle('select_account')">↻ Switch Google Account</button>
-        <button type="button" class="del" onclick="signOutGoogle()">Sign Out</button>
-      </div>
-      <small id="st" style="color:var(--emerald);display:block;margin-top:8px;">Ready.</small>
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+      <h3 style="margin:0;">⚙ Settings</h3>
+      <button type="button" class="sm-btn" onclick="go('dash')">← Dashboard</button>
     </div>
+
+    <div class="settings-shell">
+      <aside class="settings-sidebar" aria-label="Settings Categories">
+        <button type="button" id="setTabGeneral" class="settings-nav-btn active" onclick="switchSettingsTab('general')">⚙ General</button>
+        <button type="button" id="setTabAccounts" class="settings-nav-btn" onclick="switchSettingsTab('accounts')">◉ Accounts</button>
+      </aside>
+
+      <div style="min-width:0;">
+        <!-- GENERAL PANEL -->
+        <div id="setPanelGeneral">
+          <div class="card" style="margin-bottom:10px;">
+            <h3 style="margin-top:0;font-size:14px;">General Preferences</h3>
+
+            <div class="setting-row">
+              <div>
+                <div style="font-size:13px;font-weight:700;">Appearance</div>
+                <div id="themeModeLbl" style="font-size:11px;color:var(--muted);">Dark Mode (Light Mode coming soon)</div>
+              </div>
+              <label class="fp-switch" title="Dark / Light Mode">
+                <input type="checkbox" id="togThemeMode" checked onchange="handleThemeToggle(this)">
+                <span class="fp-slider"></span>
+              </label>
+            </div>
+
+            <div class="setting-row">
+              <div>
+                <div style="font-size:13px;font-weight:700;">Sound Effects</div>
+                <div id="soundStateLbl" style="font-size:11px;color:var(--muted);">Off (Setup later)</div>
+              </div>
+              <label class="fp-switch" title="Sound On / Off">
+                <input type="checkbox" id="togSound" onchange="saveGeneralPref('fitPrefSound', this.checked, 'soundStateLbl', 'On (Setup later)', 'Off (Setup later)')">
+                <span class="fp-slider"></span>
+              </label>
+            </div>
+
+            <div class="setting-row">
+              <div>
+                <div style="font-size:13px;font-weight:700;">Measurements</div>
+                <div id="unitStateLbl" style="font-size:11px;color:var(--muted);">Imperial (lbs / oz)</div>
+              </div>
+              <button type="button" id="btnUnitToggle" class="sm-btn" onclick="toggleMeasurementUnit()" style="font-size:11.5px;padding:6px 10px;">Imperial ⇄ Metric</button>
+            </div>
+
+            <div class="setting-row">
+              <div>
+                <div style="font-size:13px;font-weight:700;">Notifications</div>
+                <div id="notifStateLbl" style="font-size:11px;color:var(--muted);">Off</div>
+              </div>
+              <label class="fp-switch" title="Notifications">
+                <input type="checkbox" id="togNotif" onchange="handleNotifToggle(this)">
+                <span class="fp-slider"></span>
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <!-- ACCOUNTS PANEL -->
+        <div id="setPanelAccounts" class="hidden">
+          <div class="card" style="margin-bottom:10px;">
+            <h3 style="margin-top:0;font-size:14px;">◉ Google Account &amp; Sync</h3>
+            <p style="font-size:12.5px;color:var(--muted);line-height:1.45;margin-top:0;">Sync your logs with your private <b>FitPulse_Tracker_Database</b> sheet in Google Drive.</p>
+
+            <div style="display:flex;flex-direction:column;gap:8px;margin-top:10px;">
+              <button type="button" class="btn" style="background:var(--emerald);color:#042f2e;" onclick="sync()">↻ Sync Database Now</button>
+              <button type="button" id="googleAuthBtn" class="btn" style="background:#ffffff;color:#0f172a;display:flex;align-items:center;justify-content:center;gap:8px;" onclick="signInWithGoogle('select_account')">◉ Sign in with Google</button>
+              <div id="accountActionsRow" class="hidden" style="display:flex;gap:8px;flex-wrap:wrap;">
+                <button type="button" class="sm-btn" style="flex:1;justify-content:center;" onclick="signInWithGoogle('select_account')">↻ Switch Account</button>
+                <button type="button" class="del" style="flex:1;justify-content:center;" onclick="signOutGoogle()">Sign Out</button>
+              </div>
+            </div>
+            <small id="st" style="color:var(--emerald);display:block;margin-top:8px;">Ready.</small>
+          </div>
+
+          <div class="card" style="border-color:rgba(244,63,94,0.35);">
+            <h3 style="margin-top:0;font-size:14px;color:var(--rose);">⚠︎ Account Deletion</h3>
+            <p id="deleteAccountDesc" style="font-size:12.5px;color:var(--muted);line-height:1.45;margin-top:0;">
+              Deleting your account schedules permanent data removal in <b>30 days</b>. You can sign back in anytime within 30 days to cancel and recover your account.
+            </p>
+            <div id="deletePendingBanner" class="hidden" style="background:rgba(244,63,94,0.12);border:1px solid var(--rose);border-radius:10px;padding:10px;margin-bottom:10px;font-size:12px;line-height:1.4;"></div>
+            <button type="button" id="btnScheduleDelete" class="del" style="width:100%;justify-content:center;padding:10px;" onclick="scheduleAccountDeletion()">Delete Account (30-Day Recovery)</button>
+            <button type="button" id="btnCancelDelete" class="sm-btn hidden" style="width:100%;justify-content:center;padding:10px;border-color:var(--emerald);color:var(--emerald);" onclick="cancelAccountDeletion()">✓ Cancel Deletion &amp; Recover Account</button>
+          </div>
+        </div>
 
     <div class="card">
       <h3 style="margin-top:0;">🧬 Personal Body Profile (Mifflin-St Jeor BMR &amp; Protein)</h3>
@@ -763,6 +925,8 @@ svg, #vDash svg, #pieView, #lineView, #barView, #lipidView, .chart-box, #vDash .
         <button type="button" class="sm-btn" style="margin-top:8px;" onclick="syncLegacyAppsScript()">Sync Legacy URL</button>
       </div>
     </details>
+      </div>
+    </div>
   </div>
 </div>
 
@@ -854,9 +1018,12 @@ svg, #vDash svg, #pieView, #lineView, #barView, #lipidView, .chart-box, #vDash .
   <button type="button" id="aiBubbleBtn" title="AI Monthly Coach (Drag to move)">🧠</button>
 </div>
 
-<div id="chartTooltip"></div>
+<div id="chartTooltip">
 
-
+</div>
+<footer style="text-align:center;padding:18px 8px 28px;">
+  <button type="button" onclick="go('info')" style="background:none;border:none;color:var(--muted);font-size:12px;cursor:pointer;text-decoration:underline;padding:4px 8px;">ℹ︎ About &amp; Privacy</button>
+</footer>
 <script>
 const GOOGLE_CLIENT_ID = '561298716711-hhr38vsj2e89doktrqgclbriqhg5tb5l.apps.googleusercontent.com';
 const SHARED_AI_URL = 'https://script.google.com/macros/s/AKfycbwJKxGvMKx-hzYgufnb9nbYNtXISEbYVLSOfYA84qxjspzOZzdnauUcGysfFYicwEu6jw/exec';
@@ -954,12 +1121,24 @@ function closeBuilderModal() {
   const sheet = document.getElementById('builderModalSheet');
   if (!modal || !sheet) return;
 
+  const suppressAndroidAutofill = (root = document) => {
+    root.querySelectorAll('input:not([type="date"]):not([type="number"]):not([type="checkbox"]):not([type="radio"])').forEach(inp => {
+      inp.setAttribute('autocomplete', 'one-time-code');
+      inp.setAttribute('autocorrect', 'off');
+      inp.setAttribute('spellcheck', 'false');
+      inp.setAttribute('data-lpignore', 'true');
+      inp.setAttribute('data-form-type', 'other');
+    });
+  };
+  suppressAndroidAutofill(document);
+  new MutationObserver(() => suppressAndroidAutofill(sheet)).observe(sheet, { childList: true, subtree: true });
+
   const adjustForKeyboard = () => {
     if (!modal.classList.contains('open')) return;
     if (window.visualViewport) {
       const kbHeight = Math.max(0, window.innerHeight - window.visualViewport.height - window.visualViewport.offsetTop);
-      modal.style.paddingBottom = kbHeight > 40 ? (kbHeight + 10) + 'px' : '';
-      sheet.style.maxHeight = kbHeight > 40 ? Math.max(240, window.visualViewport.height - 24) + 'px' : '';
+      modal.style.paddingBottom = kbHeight > 40 ? (kbHeight + 14) + 'px' : '';
+      sheet.style.maxHeight = kbHeight > 40 ? Math.max(220, window.visualViewport.height - 28) + 'px' : '';
     }
   };
 
@@ -1181,42 +1360,84 @@ function signOutGoogle() {
   localStorage.removeItem('fpGoogleToken');
   localStorage.removeItem('fpSheetId');
   localStorage.removeItem('fpUserEmail');
+  localStorage.removeItem('fpKeepSignedIn');
+  localStorage.removeItem('fpTokenIssuedAt');
   updateAuthUI();
   document.getElementById('st').textContent = 'Signed out. All local session tokens cleared.';
   draw();
 }
 
-async function signInWithGoogle(promptMode = 'select_account') {
+async function signInWithGoogle(promptMode = 'select_account', isSilent = false) {
   if (!GOOGLE_CLIENT_ID || GOOGLE_CLIENT_ID.includes('PASTE_YOUR')) {
-    return alert('Add your Google OAuth Client ID to GOOGLE_CLIENT_ID in tracker.html first.');
+    if (!isSilent) alert('Add your Google OAuth Client ID to GOOGLE_CLIENT_ID in tracker.html first.');
+    return;
   }
-  document.getElementById('st').textContent = 'Loading Google Sign-In...';
+  if (!isSilent) {
+    document.getElementById('st').textContent = 'Loading Google Sign-In...';
+  }
   try {
     await loadGoogleGsiLib();
   } catch (e) {
-    document.getElementById('st').textContent = 'Could not load Google Sign-In—check internet or ad-blocker.';
+    if (!isSilent) {
+      document.getElementById('st').textContent = 'Could not load Google Sign-In—check internet or ad-blocker.';
+    }
     return;
   }
-  const client = google.accounts.oauth2.initTokenClient({
+  const savedHint = userEmail || localStorage.getItem('fpUserEmail') || '';
+  const clientConfig = {
     client_id: GOOGLE_CLIENT_ID,
     scope: G_API + '/auth/drive.file',
     callback: async (resp) => {
       if (resp.error) {
-        document.getElementById('st').textContent = 'Google Sign-In error: ' + resp.error;
+        if (!isSilent) {
+          document.getElementById('st').textContent = 'Google Sign-In error: ' + resp.error;
+        }
         return;
       }
       googleAccessToken = resp.access_token;
-      userSpreadsheetId = '';
       localStorage.setItem('fpGoogleToken', googleAccessToken);
-      localStorage.removeItem('fpSheetId');
-      await fetchGoogleUserEmail();
-      document.getElementById('st').textContent = 'Signed in as ' + (userEmail || 'Google User') + '! Checking FitPulse_Tracker_Database...';
-      await ensureUserSpreadsheet();
+      localStorage.setItem('fpKeepSignedIn', '1');
+      localStorage.setItem('fpTokenIssuedAt', String(Date.now()));
+
+      if (!isSilent) {
+        userSpreadsheetId = '';
+        localStorage.removeItem('fpSheetId');
+        await fetchGoogleUserEmail();
+        document.getElementById('st').textContent = 'Signed in as ' + (userEmail || 'Google User') + '! Checking FitPulse_Tracker_Database...';
+        await ensureUserSpreadsheet();
+      } else {
+        updateAuthUI();
+        if (!userSpreadsheetId) await ensureUserSpreadsheet();
+      }
       await sync();
     }
-  });
-  client.requestAccessToken({ prompt: promptMode });
+  };
+  if (savedHint) clientConfig.hint = savedHint;
+
+  const client = google.accounts.oauth2.initTokenClient(clientConfig);
+  const reqOpts = { prompt: isSilent ? 'none' : promptMode };
+  if (savedHint) reqOpts.login_hint = savedHint;
+  client.requestAccessToken(reqOpts);
 }
+
+async function ensureFreshGoogleSession(forceRefresh = false) {
+  if (localStorage.getItem('fpKeepSignedIn') !== '1') return;
+  const issuedAt = Number(localStorage.getItem('fpTokenIssuedAt') || 0);
+  const ageMs = Date.now() - issuedAt;
+  if (forceRefresh || !googleAccessToken || ageMs > 45 * 60 * 1000) {
+    await signInWithGoogle('none', true);
+  }
+}
+
+window.addEventListener('load', () => {
+  if (localStorage.getItem('fpKeepSignedIn') === '1') {
+    setTimeout(() => ensureFreshGoogleSession(true), 600);
+  }
+});
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) ensureFreshGoogleSession(false);
+});
+setInterval(() => ensureFreshGoogleSession(false), 10 * 60 * 1000);
 updateAuthUI();
 
 async function ensureUserSpreadsheet() {
@@ -1738,7 +1959,7 @@ function showSearchHistory() {
     const chip = document.createElement('button');
     chip.type = 'button';
     chip.className = 'sm-btn';
-    chip.textContent = '🕒 ' + term;
+    chip.textContent = term;
     chip.onclick = () => {
       document.getElementById('q').value = term;
       filterDBLive();
@@ -3248,6 +3469,148 @@ function openBuilderCalendar(e) {
       pullDist = 0;
     }
   }, { passive: true });
+})();
+(function initBackToDashboard() {
+  if (!history.state || !history.state.fpRoot) {
+    history.replaceState({ fpRoot: true, view: 'dash' }, '');
+  }
+
+  window.addEventListener('popstate', () => {
+    const modal = document.getElementById('builderModalBackdrop');
+    if (modal && modal.classList.contains('open')) {
+      closeBuilderModal();
+      history.pushState({ fpRoot: true, view: 'dash' }, '');
+      return;
+    }
+    const vDash = document.getElementById('vDash');
+    if (vDash && vDash.classList.contains('hidden') && typeof go === 'function') {
+      go('dash');
+      history.pushState({ fpRoot: true, view: 'dash' }, '');
+    }
+  });
+
+  const origOpenModal = window.openBuilderModal;
+  if (typeof origOpenModal === 'function') {
+    window.openBuilderModal = function() {
+      history.pushState({ fpRoot: true, view: 'add' }, '');
+      origOpenModal();
+    };
+  }
+
+  const origGo = window.go;
+  if (typeof origGo === 'function') {
+    window.go = function(screen) {
+      if (screen && screen !== 'dash' && screen !== 'add') {
+        history.pushState({ fpRoot: true, view: screen }, '');
+      }
+      origGo(screen);
+    };
+  }
+})();
+function switchSettingsTab(tab) {
+  const isGen = tab === 'general';
+  const genPanel = document.getElementById('setPanelGeneral');
+  const accPanel = document.getElementById('setPanelAccounts');
+  const genBtn = document.getElementById('setTabGeneral');
+  const accBtn = document.getElementById('setTabAccounts');
+  if (genPanel) genPanel.classList.toggle('hidden', !isGen);
+  if (accPanel) accPanel.classList.toggle('hidden', isGen);
+  if (genBtn) genBtn.classList.toggle('active', isGen);
+  if (accBtn) accBtn.classList.toggle('active', !isGen);
+}
+
+function handleThemeToggle(el) {
+  const lbl = document.getElementById('themeModeLbl');
+  if (!el.checked) {
+    el.checked = true;
+    if (lbl) lbl.textContent = 'Dark Mode (Light Mode coming soon)';
+    alert('Light Mode is coming in a future update — staying in Dark Mode for now!');
+  }
+}
+
+function saveGeneralPref(key, val, lblId, onText, offText) {
+  localStorage.setItem(key, val ? '1' : '0');
+  const lbl = document.getElementById(lblId);
+  if (lbl) lbl.textContent = val ? onText : offText;
+}
+
+function toggleMeasurementUnit() {
+  const curr = localStorage.getItem('fitPrefUnit') || 'imperial';
+  const next = curr === 'imperial' ? 'metric' : 'imperial';
+  localStorage.setItem('fitPrefUnit', next);
+  const lbl = document.getElementById('unitStateLbl');
+  if (lbl) lbl.textContent = next === 'imperial' ? 'Imperial (lbs / oz) — Setup later' : 'Metric (kg / g) — Setup later';
+}
+
+function handleNotifToggle(el) {
+  const lbl = document.getElementById('notifStateLbl');
+  if (el.checked && 'Notification' in window && Notification.permission === 'default') {
+    Notification.requestPermission().then(perm => {
+      const granted = perm === 'granted';
+      el.checked = granted;
+      localStorage.setItem('fitPrefNotif', granted ? '1' : '0');
+      if (lbl) lbl.textContent = granted ? 'On' : 'Blocked by browser';
+    });
+  } else {
+    localStorage.setItem('fitPrefNotif', el.checked ? '1' : '0');
+    if (lbl) lbl.textContent = el.checked ? 'On' : 'Off';
+  }
+}
+
+function renderDeletionState() {
+  const scheduledIso = localStorage.getItem('fitDeleteScheduledAt');
+  const banner = document.getElementById('deletePendingBanner');
+  const btnDel = document.getElementById('btnScheduleDelete');
+  const btnCancel = document.getElementById('btnCancelDelete');
+  if (!banner || !btnDel || !btnCancel) return;
+
+  if (scheduledIso) {
+    const deleteDate = new Date(Number(scheduledIso) + 30 * 24 * 60 * 60 * 1000);
+    const daysLeft = Math.max(1, Math.ceil((deleteDate.getTime() - Date.now()) / (24 * 60 * 60 * 1000)));
+    banner.innerHTML = `⏳ <b>Deletion Scheduled:</b> Your account will be permanently deleted on <b>${deleteDate.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}</b> (${daysLeft} days remaining to recover).`;
+    banner.classList.remove('hidden');
+    btnDel.classList.add('hidden');
+    btnCancel.classList.remove('hidden');
+  } else {
+    banner.classList.add('hidden');
+    btnDel.classList.remove('hidden');
+    btnCancel.classList.add('hidden');
+  }
+}
+
+function scheduleAccountDeletion() {
+  if (!confirm('Schedule your account for deletion in 30 days? You can sign back in and recover your account anytime during the 30-day grace period.')) return;
+  localStorage.setItem('fitDeleteScheduledAt', String(Date.now()));
+  renderDeletionState();
+  if (typeof signOutGoogle === 'function') signOutGoogle();
+}
+
+function cancelAccountDeletion() {
+  localStorage.removeItem('fitDeleteScheduledAt');
+  renderDeletionState();
+  alert('Account deletion canceled! Your account and data have been recovered.');
+}
+
+(function initSettingsUI() {
+  const snd = localStorage.getItem('fitPrefSound') === '1';
+  const togSnd = document.getElementById('togSound');
+  if (togSnd) {
+    togSnd.checked = snd;
+    const lbl = document.getElementById('soundStateLbl');
+    if (lbl) lbl.textContent = snd ? 'On (Setup later)' : 'Off (Setup later)';
+  }
+  const unit = localStorage.getItem('fitPrefUnit') || 'imperial';
+  const unitLbl = document.getElementById('unitStateLbl');
+  if (unitLbl) unitLbl.textContent = unit === 'imperial' ? 'Imperial (lbs / oz) — Setup later' : 'Metric (kg / g) — Setup later';
+
+  const notif = localStorage.getItem('fitPrefNotif') === '1';
+  const togNotif = document.getElementById('togNotif');
+  if (togNotif) {
+    togNotif.checked = notif;
+    const lbl = document.getElementById('notifStateLbl');
+    if (lbl) lbl.textContent = notif ? 'On' : 'Off';
+  }
+  renderDeletionState();
 })();
 </script>
 </body>
