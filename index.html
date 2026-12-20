@@ -3196,29 +3196,40 @@ const MONO_MAP = {
 };
 const ALL_SYM_REGEX = new RegExp('(' + [...new Set([...Object.keys(MONO_MAP), ...Object.values(MONO_MAP), '☰', '✕'])].map(s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') + ')', 'g');
 
+let isEnforcingMono = false;
 function enforceMonochromeSymbols(root = document.body) {
-  if (!root) return;
-  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null);
-  const nodes = [];
-  let node;
-  while ((node = walker.nextNode())) {
-    if (node.parentElement && (node.parentElement.classList.contains('sym') || ['SCRIPT','STYLE','TEXTAREA','INPUT'].includes(node.parentElement.tagName))) continue;
-    if (ALL_SYM_REGEX.test(node.nodeValue)) nodes.push(node);
-    ALL_SYM_REGEX.lastIndex = 0;
+  if (!root || isEnforcingMono) return;
+  if (root.nodeType === 1 && (root.id === 'res' || root.closest('#res, .fp-odo-wrap'))) return;
+  isEnforcingMono = true;
+  try {
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null);
+    const nodes = [];
+    let node;
+    while ((node = walker.nextNode())) {
+      const p = node.parentElement;
+      if (!p || p.classList.contains('sym') || p.closest('#res, .fp-odo-wrap') || ['SCRIPT','STYLE','TEXTAREA','INPUT'].includes(p.tagName)) continue;
+      if (ALL_SYM_REGEX.test(node.nodeValue)) nodes.push(node);
+      ALL_SYM_REGEX.lastIndex = 0;
+    }
+    nodes.forEach(n => {
+      const span = document.createElement('span');
+      span.innerHTML = n.nodeValue
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+        .replace(ALL_SYM_REGEX, m => '<span class="sym">' + (MONO_MAP[m] || m) + '</span>');
+      n.parentNode.replaceChild(span, n);
+    });
+  } finally {
+    isEnforcingMono = false;
   }
-  nodes.forEach(n => {
-    const span = document.createElement('span');
-    span.innerHTML = n.nodeValue
-      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-      .replace(ALL_SYM_REGEX, m => '<span class="sym">' + (MONO_MAP[m] || m) + '</span>');
-    n.parentNode.replaceChild(span, n);
-  });
 }
 
 enforceMonochromeSymbols();
 new MutationObserver(muts => {
+  if (isEnforcingMono) return;
   muts.forEach(m => m.addedNodes.forEach(n => {
-    if (n.nodeType === 1 && !n.classList.contains('sym')) enforceMonochromeSymbols(n);
+    if (n.nodeType === 1 && !n.classList.contains('sym') && n.id !== 'res' && !n.closest('#res, .fp-odo-wrap')) {
+      enforceMonochromeSymbols(n);
+    }
   }));
 }).observe(document.body, { childList: true, subtree: true });
 let activeDashOffset = 0;
@@ -4043,33 +4054,33 @@ function clearBuilderSearch() {
 (function bindDimmedSearchHistory() {
   const res = document.getElementById('res');
   if (!res) return;
-  let isSyncing = false;
 
-  const syncHistoryUI = () => {
-    if (isSyncing) return;
-    isSyncing = true;
-    try {
-      const isHist = (res.textContent || '').includes('Recent searches') ||
-                     ((document.getElementById('aiStatus') || {}).textContent || '').includes('Recent searches');
-      if (isHist) {
-        if (res.getAttribute('data-showing-history') !== '1') {
-          res.setAttribute('data-showing-history', '1');
-        }
+  const origShowHist = window.showSearchHistory;
+  if (typeof origShowHist === 'function') {
+    window.showSearchHistory = function() {
+      origShowHist.apply(this, arguments);
+      if (res.style.display !== 'none') {
+        res.setAttribute('data-showing-history', '1');
         res.querySelectorAll('button').forEach(btn => {
           const txt = (btn.textContent || '').trim();
-          if ((txt === 'Clear' || btn.classList.contains('del')) && btn.getAttribute('data-hist-clear') !== '1') {
+          if (txt === 'Clear' || btn.classList.contains('del')) {
             btn.textContent = '✕';
             btn.setAttribute('data-hist-clear', '1');
             btn.title = 'Clear search history';
           }
         });
-      } else if (res.hasAttribute('data-showing-history')) {
-        res.removeAttribute('data-showing-history');
       }
-    } finally {
-      isSyncing = false;
-    }
-  };
+    };
+  }
+
+  const origFilter = window.filterDBLive;
+  if (typeof origFilter === 'function') {
+    window.filterDBLive = function() {
+      const qVal = (document.getElementById('q') || {}).value || '';
+      if (qVal.trim().length > 0) res.removeAttribute('data-showing-history');
+      origFilter.apply(this, arguments);
+    };
+  }
 
   res.addEventListener('click', (e) => {
     const clearBtn = e.target && e.target.closest('button[data-hist-clear="1"]');
@@ -4080,10 +4091,6 @@ function clearBuilderSearch() {
       }
     }
   }, true);
-
-  new MutationObserver(syncHistoryUI).observe(res, { childList: true, subtree: true });
-  const st = document.getElementById('aiStatus');
-  if (st) new MutationObserver(syncHistoryUI).observe(st, { childList: true, characterData: true, subtree: true });
 })();
 (function initKpiSlotOdometer() {
   const kpiIds = ['sEat', 'sBurn', 'sNet', 'sProt', 'sLipid', 'sChol', 'sWt'];
