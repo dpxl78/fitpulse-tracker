@@ -1502,14 +1502,39 @@ document.addEventListener('pointerdown', (e) => {
   }
 });
 
+function collapseAllDbMealGroups() {
+  window._dbOpenCats = {};
+  document.querySelectorAll('#builderTodayList .db-cat-group.open').forEach(box => {
+    box.classList.remove('open');
+    const hdr = box.querySelector('.db-cat-hdr');
+    if (hdr) {
+      hdr.querySelectorAll('span').forEach(sp => {
+        if (sp.textContent === '▴') sp.textContent = '▾';
+      });
+    }
+  });
+}
+
 function closeBuilderModal() {
   const modal = document.getElementById('builderModalBackdrop');
   if (modal) {
     modal.classList.remove('open');
     modal.style.paddingBottom = '';
     document.body.style.overflow = '';
+    collapseAllDbMealGroups();
   }
 }
+
+document.addEventListener('pointerdown', (e) => {
+  const modal = document.getElementById('builderModalBackdrop');
+  if (!modal || !modal.classList.contains('open')) return;
+  const editM = document.getElementById('editModal');
+  const rcM = document.getElementById('rcModal');
+  if ((editM && !editM.classList.contains('hidden')) || (rcM && !rcM.classList.contains('hidden'))) return;
+  if (!e.target || !e.target.closest('.db-cat-group')) {
+    collapseAllDbMealGroups();
+  }
+});
 
 (function initModalKeyboardLift() {
   const modal = document.getElementById('builderModalBackdrop');
