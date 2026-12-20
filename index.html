@@ -1256,7 +1256,9 @@ function closeBuilderModal() {
     });
   };
   suppressAndroidAutofill(document);
-  new MutationObserver(() => suppressAndroidAutofill(sheet)).observe(sheet, { childList: true, subtree: true });
+  sheet.addEventListener('focusin', (e) => {
+    if (e.target && e.target.tagName === 'INPUT') suppressAndroidAutofill(sheet);
+  }, { passive: true });
 
   const adjustForKeyboard = () => {
     if (!modal.classList.contains('open')) return;
@@ -4041,22 +4043,31 @@ function clearBuilderSearch() {
 (function bindDimmedSearchHistory() {
   const res = document.getElementById('res');
   if (!res) return;
+  let isSyncing = false;
 
   const syncHistoryUI = () => {
-    const isHist = (res.textContent || '').includes('Recent searches') ||
-                   ((document.getElementById('aiStatus') || {}).textContent || '').includes('Recent searches');
-    if (isHist) {
-      res.setAttribute('data-showing-history', '1');
-      res.querySelectorAll('button').forEach(btn => {
-        const txt = (btn.textContent || '').trim();
-        if (txt === 'Clear' || btn.classList.contains('del')) {
-          btn.textContent = '✕';
-          btn.setAttribute('data-hist-clear', '1');
-          btn.title = 'Clear search history';
+    if (isSyncing) return;
+    isSyncing = true;
+    try {
+      const isHist = (res.textContent || '').includes('Recent searches') ||
+                     ((document.getElementById('aiStatus') || {}).textContent || '').includes('Recent searches');
+      if (isHist) {
+        if (res.getAttribute('data-showing-history') !== '1') {
+          res.setAttribute('data-showing-history', '1');
         }
-      });
-    } else {
-      res.removeAttribute('data-showing-history');
+        res.querySelectorAll('button').forEach(btn => {
+          const txt = (btn.textContent || '').trim();
+          if ((txt === 'Clear' || btn.classList.contains('del')) && btn.getAttribute('data-hist-clear') !== '1') {
+            btn.textContent = '✕';
+            btn.setAttribute('data-hist-clear', '1');
+            btn.title = 'Clear search history';
+          }
+        });
+      } else if (res.hasAttribute('data-showing-history')) {
+        res.removeAttribute('data-showing-history');
+      }
+    } finally {
+      isSyncing = false;
     }
   };
 
