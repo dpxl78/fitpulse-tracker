@@ -1946,8 +1946,11 @@ async function confirmReceiptToDaily() {
   closeReceipt();
   clearTray();
   document.getElementById('i').value = '';
+  if (typeof clearBuilderSearch === 'function') clearBuilderSearch();
   draw();
-  go('dash');
+  if (typeof playBuilderCheckAnimation === 'function') {
+    playBuilderCheckAnimation(e.Type === 'Exercise' ? 'Workout Logged!' : 'Meal Logged!');
+  }
   if (googleAccessToken && userSpreadsheetId) {
     await appendSheetRow('DailyLog', [e.Date, e.Type, e.MealType, e.Item, e.Ingredients, e.Calories, e.Protein, e.SatFat||0, e.TransFat||0, e.Cholesterol||0]);
     sync();
@@ -3674,17 +3677,6 @@ function playBuilderCheckAnimation(labelText = 'Logged to Daily!') {
   }, 1100);
 }
 
-(function hookReceiptConfirmCheck() {
-  const btn = document.getElementById('rcConfirmBtn');
-  if (!btn || btn.dataset.checkHooked) return;
-  btn.dataset.checkHooked = '1';
-  btn.addEventListener('click', () => {
-    const isWorkout = typeof pendingReceipt !== 'undefined' && pendingReceipt && pendingReceipt.Type === 'Exercise';
-    setTimeout(() => {
-      playBuilderCheckAnimation(isWorkout ? 'Workout Logged!' : 'Meal Logged!');
-    }, 60);
-  });
-})();
 function toggleQClearBtn() {
   const q = document.getElementById('q');
   const btn = document.getElementById('qClearBtn');
