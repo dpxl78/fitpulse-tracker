@@ -778,6 +778,13 @@ input, textarea {
   opacity: 1;
   transform: scale(1);
 }
+/* Lock Chart Selector Bar Height So Divider Line Never Shifts on Selection */
+.chart-mode-bar {
+  min-height: 46px !important;
+  height: 46px !important;
+  box-sizing: border-box !important;
+  align-items: center !important;
+}
 </style>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#06b6d4">
@@ -2995,32 +3002,39 @@ function renderExtraCharts() {
       const totalLen = poly.getTotalLength() || 0;
       const hasOverlap = prevProtKeys.length > 0 && coords.some(c => c.isExisting) && coords.some(c => !c.isExisting);
 
-      let startOffset = totalLen;
-      let animDur = 820;
+      // Compute exact cumulative path length at every dot index
+      const cumLens =;
+      for (let i = 1; i < coords.length; i++) {
+        const seg = Math.hypot(coords[i].x - coords[i - 1].x, coords[i].y - coords[i - 1].y);
+        cumLens.push(cumLens[i - 1] + seg);
+      }
 
+      let existingLen = 0;
       if (hasOverlap) {
-        let existingLen = 0;
         for (let i = 1; i < coords.length; i++) {
-          const seg = Math.hypot(coords[i].x - coords[i - 1].x, coords[i].y - coords[i - 1].y);
+          const seg = cumLens[i] - cumLens[i - 1];
           if (coords[i - 1].isExisting && coords[i].isExisting) existingLen += seg;
         }
-        startOffset = Math.max(0, totalLen - existingLen);
-        animDur = 480;
       }
+
+      const startOffset = hasOverlap ? Math.max(0, totalLen - existingLen) : totalLen;
+      const animDur = hasOverlap ? 720 : 1350;
 
       poly.style.strokeDasharray = totalLen.toFixed(1);
       poly.style.strokeDashoffset = startOffset.toFixed(1);
 
       requestAnimationFrame(() => {
         requestAnimationFrame(() => {
-          poly.style.transition = `stroke-dashoffset ${animDur}ms cubic-bezier(0.22, 1, 0.36, 1)`;
+          poly.style.transition = `stroke-dashoffset ${animDur}ms linear`;
           poly.style.strokeDashoffset = '0';
 
-          const newlyAdded = dotEls.filter((_, idx) => !coords[idx] || !coords[idx].isExisting || !hasOverlap);
-          newlyAdded.forEach((g, idx) => {
-            const ratio = newlyAdded.length <= 1 ? 0.35 : (idx / (newlyAdded.length - 1));
-            const delay = Math.round(ratio * (animDur * 0.85));
-            setTimeout(() => g.classList.add('revealed'), delay);
+          dotEls.forEach((g, idx) => {
+            if (hasOverlap && coords[idx] && coords[idx].isExisting) return;
+            const distFromStart = Math.max(0, (cumLens[idx] || 0) - existingLen);
+            const spanLen = Math.max(1, startOffset);
+            const progress = Math.min(1, distFromStart / spanLen);
+            const exactArrivalMs = Math.round(progress * animDur);
+            setTimeout(() => g.classList.add('revealed'), exactArrivalMs);
           });
         });
       });
