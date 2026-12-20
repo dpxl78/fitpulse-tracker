@@ -755,15 +755,10 @@ svg, #vDash svg, #pieView, #lineView, #barView, #lipidView, .chart-box, #vDash .
   line-height: 1.12;
   margin-top: 2px;
 }
-/* Disable App-Wide Accidental Text Highlighting (Keep Inputs Selectable) */
+/* Restore Normal Click & Tap-and-Hold Text Highlighting */
 html, body, body * {
-  -webkit-user-select: none !important;
-  user-select: none !important;
-  -webkit-touch-callout: none !important;
-}
-input, textarea {
-  -webkit-user-select: text !important;
-  user-select: text !important;
+  -webkit-user-select: text;
+  user-select: text;
 }
 
 /* Protein Line Draw & Synchronized Dot Fade+Zoom Animation */
@@ -2994,25 +2989,40 @@ function renderExtraCharts() {
     const isLineVisible = !lineBox.classList.contains('hidden');
     const hasOverlap = isLineVisible && prevProtKeys.length > 0 && coords.some(c => c.isExisting) && coords.some(c => !c.isExisting);
 
-    // Build separate existing polyline + newly revealed connecting segments when shifting dates
-    let extraSegsSvg = '';
-    let basePts = pts;
+    // Build continuous existing polyline + chained polyline from anchor outward to newly revealed points
+    let existingPts = pts;
+    let newChainPts = [];
+    let newChainIndices = [];
+    let newGoingLeft = false;
 
     if (hasOverlap && coords.length > 1) {
-      const existingCoords = coords.filter(c => c.isExisting);
-      basePts = existingCoords.map(c => c.x.toFixed(1) + ',' + c.y.toFixed(1));
+      const firstExistingIdx = coords.findIndex(c => c.isExisting);
+      let lastExistingIdx = -1;
+      for (let i = coords.length - 1; i >= 0; i--) {
+        if (coords[i].isExisting) { lastExistingIdx = i; break; }
+      }
 
-      for (let i = 0; i < coords.length; i++) {
-        if (!coords[i].isExisting) {
-          // Connect from nearest existing neighbor to the newly revealed point
-          const neighbor = (i > 0 && coords[i - 1].isExisting) ? coords[i - 1] : coords[i + 1];
-          if (neighbor) {
-            const segLen = Math.hypot(coords[i].x - neighbor.x, coords[i].y - neighbor.y);
-            extraSegsSvg += `<line class="prot-new-seg" data-dot-idx="${i}" x1="${neighbor.x.toFixed(1)}" y1="${neighbor.y.toFixed(1)}" x2="${coords[i].x.toFixed(1)}" y2="${coords[i].y.toFixed(1)}" stroke="var(--amber)" stroke-width="3" stroke-linecap="round" style="stroke-dasharray:${segLen.toFixed(1)};stroke-dashoffset:${segLen.toFixed(1)};"/>`;
-          }
+      existingPts = coords.slice(firstExistingIdx, lastExistingIdx + 1).map(c => c.x.toFixed(1) + ',' + c.y.toFixed(1));
+
+      if (firstExistingIdx > 0) {
+        // Newly revealed dates are on the LEFT: draw outward from firstExistingIdx -> 0
+        newGoingLeft = true;
+        for (let i = firstExistingIdx; i >= 0; i--) {
+          newChainPts.push(coords[i].x.toFixed(1) + ',' + coords[i].y.toFixed(1));
+          if (i < firstExistingIdx) newChainIndices.push(i);
+        }
+      } else if (lastExistingIdx < coords.length - 1) {
+        // Newly revealed dates are on the RIGHT: draw outward from lastExistingIdx -> end
+        for (let i = lastExistingIdx; i < coords.length; i++) {
+          newChainPts.push(coords[i].x.toFixed(1) + ',' + coords[i].y.toFixed(1));
+          if (i > lastExistingIdx) newChainIndices.push(i);
         }
       }
     }
+
+    const newChainSvg = newChainPts.length > 1
+      ? `<polyline id="protNewChainLine" fill="none" stroke="var(--amber)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" points="${newChainPts.join(' ')}"/>`
+      : '';
 
     lineBox.innerHTML =
       '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;flex-wrap:wrap;gap:6px;">' +
@@ -3022,23 +3032,37 @@ function renderExtraCharts() {
       '<svg viewBox="0 0 ' + w + ' ' + h + '" style="width:100%;height:auto;overflow:visible;">' +
         '<line x1="' + padL + '" y1="' + goalY.toFixed(1) + '" x2="' + (w - padR) + '" y2="' + goalY.toFixed(1) + '" stroke="var(--emerald)" stroke-width="1.5" stroke-dasharray="5,4"/>' +
         '<g class="prot-slide-track">' +
-          '<polyline id="protMainLine" fill="none" stroke="var(--amber)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" points="' + basePts.join(' ') + '"/>' +
-          extraSegsSvg +
+          '<polyline id="protMainLine" fill="none" stroke="var(--amber)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" points="' + existingPts.join(' ') + '"/>' +
+          newChainSvg +
           dots + labels +
         '</g>' +
       '</svg>';
 
     window.lastProtVisibleKeys = isLineVisible ? visibleKeys.slice() : [];
     const poly = lineBox.querySelector('#protMainLine');
+    const chainPoly = lineBox.querySelector('#protNewChainLine');
     const dotEls = Array.from(lineBox.querySelectorAll('.prot-dot-node'));
     const track = lineBox.querySelector('.prot-slide-track');
-    const newSegs = Array.from(lineBox.querySelectorAll('.prot-new-seg'));
 
-    if (isLineVisible && hasOverlap && track) {
-      // Slide existing points across by the exact slot step, then draw the line to the newly revealed dot(s)
-      const firstNewIdx = coords.findIndex(c => !c.isExisting);
+    if (isLineVisible && hasOverlap && track && chainPoly && typeof chainPoly.getTotalLength === 'function') {
       const dxStep = coords.length > 1 ? (coords[1].x - coords[0].x) : 40;
-      const shiftStartPx = firstNewIdx === 0 ? -dxStep : dxStep;
+      const shiftStartPx = newGoingLeft ? -(dxStep * newChainIndices.length) : (dxStep * newChainIndices.length);
+
+      const chainLen = chainPoly.getTotalLength() || 0;
+      chainPoly.style.strokeDasharray = chainLen.toFixed(1);
+      chainPoly.style.strokeDashoffset = chainLen.toFixed(1);
+
+      // Compute cumulative distance from the existing anchor to each newly revealed dot in order
+      const anchorIdx = newGoingLeft ? (newChainIndices[0] + 1) : (newChainIndices[0] - 1);
+      const chainCumLens = Array.of(0);
+      let prevPt = coords[anchorIdx];
+      newChainIndices.forEach((dotIdx, stepIdx) => {
+        const curPt = coords[dotIdx];
+        const seg = Math.hypot(curPt.x - prevPt.x, curPt.y - prevPt.y);
+        chainCumLens.push(chainCumLens[stepIdx] + seg);
+        prevPt = curPt;
+      });
+      const totalChainDist = chainCumLens[chainCumLens.length - 1] || chainLen || 1;
 
       track.style.transition = 'none';
       track.style.transform = `translate3d(${shiftStartPx.toFixed(1)}px, 0, 0)`;
@@ -3049,15 +3073,18 @@ function renderExtraCharts() {
           track.style.transform = 'translate3d(0, 0, 0)';
 
           setTimeout(() => {
-            newSegs.forEach(seg => {
-              seg.style.transition = 'stroke-dashoffset 0.38s cubic-bezier(0.22, 1, 0.36, 1)';
-              seg.style.strokeDashoffset = '0';
-              const targetIdx = Number(seg.getAttribute('data-dot-idx'));
+            const drawDur = 750;
+            chainPoly.style.transition = `stroke-dashoffset ${drawDur}ms linear`;
+            chainPoly.style.strokeDashoffset = '0';
+
+            newChainIndices.forEach((dotIdx, stepIdx) => {
+              const dist = chainCumLens[stepIdx + 1] || 0;
+              const arrivalMs = Math.round((dist / totalChainDist) * drawDur);
               setTimeout(() => {
-                if (dotEls[targetIdx]) dotEls[targetIdx].classList.add('revealed');
-              }, 340);
+                if (dotEls[dotIdx]) dotEls[dotIdx].classList.add('revealed');
+              }, arrivalMs);
             });
-          }, 260);
+          }, 300);
         });
       });
     } else if (isLineVisible && poly && typeof poly.getTotalLength === 'function') {
@@ -3646,26 +3673,34 @@ document.querySelectorAll('.chart-mode-bar button').forEach(btn => {
 let fpFloatingTip = null;
 let fpFloatingTipTimer = null;
 let lastTipOpenedAt = 0;
+let isTipPinned = false;
 let svgPinchScale = 1;
 
 function ensureFloatingTip() {
   if (fpFloatingTip) return fpFloatingTip;
   fpFloatingTip = document.createElement('div');
   fpFloatingTip.id = 'fpChartFloatingTip';
-  fpFloatingTip.style.cssText = 'position:fixed;z-index:9999;pointer-events:none;background:rgba(15,23,42,0.98);border:1.5px solid var(--amber);color:#f8fafc;padding:9px 13px;border-radius:12px;font-size:12px;line-height:1.4;box-shadow:0 12px 28px rgba(0,0,0,0.7);opacity:0;transition:opacity 0.22s ease, transform 0.18s cubic-bezier(0.25,1.4,0.5,1);transform:translate(-50%,calc(-100% - 8px)) scale(0.95);white-space:nowrap;';
+  fpFloatingTip.style.cssText = 'position:fixed;z-index:9999;pointer-events:none;transform-origin:bottom center;background:rgba(15,23,42,0.98);border:1.5px solid var(--amber);color:#f8fafc;padding:9px 13px;border-radius:12px;font-size:12px;line-height:1.4;box-shadow:0 12px 28px rgba(0,0,0,0.7);opacity:0;transition:opacity 0.24s ease, transform 0.26s cubic-bezier(0.36, 0, 0.66, -0.56);transform:translate(-50%,calc(-100% - 8px)) scale(0.68);white-space:nowrap;';
   document.body.appendChild(fpFloatingTip);
   return fpFloatingTip;
 }
 
-function clearAllPinnedChartTooltips() {
-  if (Date.now() - lastTipOpenedAt < 400) return;
+function implodeFloatingTip() {
+  isTipPinned = false;
   if (fpFloatingTipTimer) {
     clearTimeout(fpFloatingTipTimer);
     fpFloatingTipTimer = null;
   }
   if (fpFloatingTip) {
+    fpFloatingTip.style.transition = 'opacity 0.24s ease, transform 0.26s cubic-bezier(0.36, 0, 0.66, -0.56)';
+    fpFloatingTip.style.transform = 'translate(-50%,calc(-100% - 8px)) scale(0.68)';
     fpFloatingTip.style.opacity = '0';
   }
+}
+
+function clearAllPinnedChartTooltips() {
+  if (Date.now() - lastTipOpenedAt < 350) return;
+  implodeFloatingTip();
 }
 
 function resetAllChartPinchZoom() {
@@ -3694,10 +3729,7 @@ function bindInteractiveSvgCharts() {
       }
     });
 
-    svg.addEventListener('contextmenu', e => e.preventDefault());
-    svg.addEventListener('selectstart', e => e.preventDefault());
-
-    const showBubbleForDot = (g) => {
+    const showBubbleForDot = (g, pinMode = false) => {
       const html = g.getAttribute('data-bubble-tip');
       if (!html) return;
       const circle = g.querySelector('circle');
@@ -3714,16 +3746,22 @@ function bindInteractiveSvgCharts() {
         `<div style="position:absolute;left:calc(50% + ${tailOffset}px);bottom:-8px;transform:translateX(-50%);width:0;height:0;border-left:7px solid transparent;border-right:7px solid transparent;border-top:8px solid var(--amber);"></div>` +
         `<div style="position:absolute;left:calc(50% + ${tailOffset}px);bottom:-6px;transform:translateX(-50%);width:0;height:0;border-left:6px solid transparent;border-right:6px solid transparent;border-top:7px solid rgba(15,23,42,0.98);"></div>`;
 
-      lastTipOpenedAt = Date.now();
+      if (pinMode) {
+        isTipPinned = true;
+        lastTipOpenedAt = Date.now();
+      }
       tip.style.left = screenX + 'px';
       tip.style.top = screenY + 'px';
+      tip.style.transition = 'opacity 0.22s ease, transform 0.24s cubic-bezier(0.22, 1.35, 0.36, 1)';
       tip.style.transform = 'translate(-50%,calc(-100% - 8px)) scale(1)';
       tip.style.opacity = '1';
 
       if (fpFloatingTipTimer) clearTimeout(fpFloatingTipTimer);
-      fpFloatingTipTimer = setTimeout(() => {
-        if (tip) tip.style.opacity = '0';
-      }, 10000);
+      if (pinMode) {
+        fpFloatingTipTimer = setTimeout(() => {
+          implodeFloatingTip();
+        }, 5000);
+      }
     };
 
     const pickNearestDot = (clientX, clientY) => {
@@ -3743,11 +3781,16 @@ function bindInteractiveSvgCharts() {
           bestG = g;
         }
       });
-      if (bestG) showBubbleForDot(bestG);
+      if (bestG) showBubbleForDot(bestG, true);
     };
 
     groups.forEach(g => {
-      g.addEventListener('mouseenter', () => showBubbleForDot(g));
+      g.addEventListener('mouseenter', () => {
+        if (!isTipPinned) showBubbleForDot(g, false);
+      });
+      g.addEventListener('mouseleave', () => {
+        if (!isTipPinned) implodeFloatingTip();
+      });
     });
 
     let pinchStartDist = 0;
