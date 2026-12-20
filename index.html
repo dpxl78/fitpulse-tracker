@@ -608,23 +608,13 @@ svg, #vDash svg, #pieView, #lineView, #barView, #lipidView, .chart-box, #vDash .
   opacity: 1;
   color: var(--cyan) !important;
 }
-/* Directional Chart Date-Switch Slide & Smooth Donut Arc Animation */
-@keyframes fpChartSlideFromRight {
-  0% { opacity: 0; transform: translate3d(28px, 0, 0); }
-  100% { opacity: 1; transform: translate3d(0, 0, 0); }
+/* Stationary Donut Rings + Gentle Text Fade-In on Date Change */
+@keyframes fpChartTextFade {
+  0% { opacity: 0.15; }
+  100% { opacity: 1; }
 }
-@keyframes fpChartSlideFromLeft {
-  0% { opacity: 0; transform: translate3d(-28px, 0, 0); }
-  100% { opacity: 1; transform: translate3d(0, 0, 0); }
-}
-.chart-slide-next {
-  animation: fpChartSlideFromRight 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-.chart-slide-prev {
-  animation: fpChartSlideFromLeft 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-#viewPieCharts, #lineView, #barView, #lipidView {
-  will-change: transform, opacity;
+.chart-text-fade {
+  animation: fpChartTextFade 0.38s ease-out both;
 }
 </style>
 <link rel="manifest" href="manifest.json">
@@ -3925,43 +3915,83 @@ function clearBuilderSearch() {
   link.href = 'https://' + 'fonts' + '.' + 'googleapis' + '.com/css2?family=Barlow:wght@400;500;600;700;800;900&display=swap';
   document.head.appendChild(link);
 })();
-function animateActiveChartView(direction = 1) {
-  const containers = [
-    document.getElementById('viewPieCharts'),
-    document.getElementById('pieView'),
-    document.getElementById('lineView'),
-    document.getElementById('barView'),
-    document.getElementById('lipidView')
-  ].filter(el => el && !el.classList.contains('hidden') && el.offsetParent !== null);
+(function initCircularPieSweep() {
+  const pieState = {
+    pieEnergy: { pct: 0, raf: null },
+    pieProtein: { pct: 0, raf: null }
+  };
 
-  const cls = direction < 0 ? 'chart-slide-prev' : 'chart-slide-next';
-  containers.forEach(el => {
-    el.classList.remove('chart-slide-next', 'chart-slide-prev');
-    void el.offsetWidth;
-    el.classList.add(cls);
-  });
-}
+  function sweepDonut(elId, targetPct, fillColor, trackColor) {
+    const el = document.getElementById(elId);
+    if (!el) return;
+    const st = pieState[elId];
+    if (st.raf) cancelAnimationFrame(st.raf);
 
-(function initChartDateSlideHook() {
-  let prevDateVal = (document.getElementById('chartDate') || {}).value || '';
+    const startPct = st.pct;
+    const endPct = Math.max(0, Math.min(100, Number(targetPct) || 0));
+    if (Math.abs(endPct - startPct) < 0.2) {
+      st.pct = endPct;
+      el.style.background = `conic-gradient(${fillColor} 0% ${endPct.toFixed(1)}%, ${trackColor} ${endPct.toFixed(1)}% 100%)`;
+      return;
+    }
+
+    const duration = 460;
+    const t0 = performance.now();
+    const tick = (now) => {
+      const raw = Math.min(1, (now - t0) / duration);
+      const ease = 1 - Math.pow(1 - raw, 3);
+      const curr = startPct + (endPct - startPct) * ease;
+      st.pct = curr;
+      el.style.background = `conic-gradient(${fillColor} 0% ${curr.toFixed(1)}%, ${trackColor} ${curr.toFixed(1)}% 100%)`;
+      if (raw < 1) {
+        st.raf = requestAnimationFrame(tick);
+      } else {
+        st.pct = endPct;
+        st.raf = null;
+      }
+    };
+    st.raf = requestAnimationFrame(tick);
+  }
+
+  function triggerChartTextFade() {
+    document.querySelectorAll('#viewPieCharts .legend, #viewPieCharts .donut-hole, #lineView, #barView, #lipidView').forEach(el => {
+      if (el.offsetParent === null) return;
+      el.classList.remove('chart-text-fade');
+      void el.offsetWidth;
+      el.classList.add('chart-text-fade');
+    });
+  }
+
+  const origDraw = window.draw;
+  if (typeof origDraw === 'function') {
+    window.draw = function() {
+      origDraw.apply(this, arguments);
+
+      const pe = document.getElementById('pieEnergy');
+      if (pe && pe.style.background) {
+        const m = pe.style.background.match(/rose\)\s*0%\s*([\d.]+)%/i);
+        if (m) sweepDonut('pieEnergy', parseFloat(m[1]), 'var(--rose)', 'var(--emerald)');
+      }
+
+      const pp = document.getElementById('pieProtein');
+      if (pp && pp.style.background) {
+        const m = pp.style.background.match(/amber\)\s*0%\s*([\d.]+)%/i);
+        if (m) sweepDonut('pieProtein', parseFloat(m[1]), 'var(--amber)', '#243044');
+      }
+    };
+  }
 
   const origShift = window.shiftDashDate;
   if (typeof origShift === 'function') {
     window.shiftDashDate = function(step) {
       origShift.apply(this, arguments);
-      prevDateVal = (document.getElementById('chartDate') || {}).value || prevDateVal;
-      animateActiveChartView(step);
+      triggerChartTextFade();
     };
   }
 
   const cd = document.getElementById('chartDate');
   if (cd) {
-    cd.addEventListener('change', () => {
-      const nextVal = cd.value || '';
-      const dir = (!prevDateVal || nextVal >= prevDateVal) ? 1 : -1;
-      prevDateVal = nextVal;
-      animateActiveChartView(dir);
-    });
+    cd.addEventListener('change', triggerChartTextFade);
   }
 })();
 </script>
