@@ -4985,6 +4985,8 @@ function dismissOnboardingProfileModal() {
   updateMissingProfileBanner();
 }
 
+const ONBOARDING_TEST_PREVIEW_ONLY = true;
+
 async function submitOnboardingProfile() {
   const sex = document.getElementById('onbSex')?.value || '';
   const age = Number(document.getElementById('onbAge')?.value) || 0;
@@ -4995,17 +4997,6 @@ async function submitOnboardingProfile() {
     alert('Please fill out your sex, age, height, and current weight for accurate tracking.');
     return;
   }
-
-  userProfile = { sex, age, height, startWt: weight };
-  currentWeight = weight;
-  localStorage.setItem('fpUserProfile', JSON.stringify(userProfile));
-  localStorage.setItem('userWeight', String(weight));
-  localStorage.setItem('fpOnboardingCompleted', '1');
-
-  if (document.getElementById('profSex')) document.getElementById('profSex').value = sex;
-  if (document.getElementById('profAge')) document.getElementById('profAge').value = age;
-  if (document.getElementById('profHeight')) document.getElementById('profHeight').value = height;
-  if (document.getElementById('profStartWt')) document.getElementById('profStartWt').value = weight;
 
   const overlay = document.getElementById('onboardingSuccessOverlay');
   if (overlay) {
@@ -5023,6 +5014,20 @@ async function submitOnboardingProfile() {
   } else {
     document.getElementById('onboardingProfileModal')?.classList.add('hidden');
   }
+
+  if (ONBOARDING_TEST_PREVIEW_ONLY) return;
+
+  userProfile = { sex, age, height, startWt: weight };
+  currentWeight = weight;
+  localStorage.setItem('fpUserProfile', JSON.stringify(userProfile));
+  localStorage.setItem('userWeight', String(weight));
+  localStorage.setItem('fpOnboardingCompleted', '1');
+
+  if (document.getElementById('profSex')) document.getElementById('profSex').value = sex;
+  if (document.getElementById('profAge')) document.getElementById('profAge').value = age;
+  if (document.getElementById('profHeight')) document.getElementById('profHeight').value = height;
+  if (document.getElementById('profStartWt')) document.getElementById('profStartWt').value = weight;
+
   updateMissingProfileBanner();
   if (typeof draw === 'function') draw();
 
