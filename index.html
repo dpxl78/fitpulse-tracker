@@ -731,7 +731,8 @@ svg, #vDash svg, #pieView, #lineView, #barView, #lipidView, .chart-box, #vDash .
       <div id="vAdd">
     <div class="card">
       <div style="position:relative;display:flex;align-items:center;margin-bottom:4px;">
-        <input id="q" autocomplete="off" onfocus="showSearchHistory()" onclick="showSearchHistory()" oninput="filterDBLive()" onkeydown="handleSearchKey(event)" placeholder="Search food, ingredient, or workout..." style="width:100%;padding-right:42px;">
+        <input id="q" autocomplete="off" onfocus="showSearchHistory()" onclick="showSearchHistory()" oninput="filterDBLive();toggleQClearBtn();" onkeydown="handleSearchKey(event)" placeholder="Search food, ingredient, or workout..." style="width:100%;padding-right:68px;">
+        <button type="button" id="qClearBtn" onclick="clearBuilderSearch()" title="Clear search" aria-label="Clear search" style="display:none;position:absolute;right:41px;top:50%;transform:translateY(-50%);width:24px;height:24px;min-height:24px;padding:0;border:none;border-radius:50%;background:rgba(148,163,184,0.2);color:var(--muted);font-size:12px;align-items:center;justify-content:center;cursor:pointer;">✕</button>
         <button type="button" onclick="searchAI()" title="Search AI" aria-label="Search AI" style="position:absolute;right:5px;top:50%;transform:translateY(-50%);width:32px;height:32px;min-height:32px;padding:0;border:none;border-radius:8px;background:var(--purple,#8b5cf6);color:#fff;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" style="display:block;"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
         </button>
@@ -3683,6 +3684,36 @@ function playBuilderCheckAnimation(labelText = 'Logged to Daily!') {
       playBuilderCheckAnimation(isWorkout ? 'Workout Logged!' : 'Meal Logged!');
     }, 60);
   });
+})();
+function toggleQClearBtn() {
+  const q = document.getElementById('q');
+  const btn = document.getElementById('qClearBtn');
+  if (q && btn) {
+    btn.style.display = q.value.trim().length > 0 ? 'inline-flex' : 'none';
+  }
+}
+
+function clearBuilderSearch() {
+  const q = document.getElementById('q');
+  const res = document.getElementById('res');
+  const st = document.getElementById('aiStatus');
+  if (q) { q.value = ''; q.focus(); }
+  if (res) { res.innerHTML = ''; res.style.display = 'none'; }
+  if (st) st.textContent = '';
+  toggleQClearBtn();
+}
+
+(function autoSelectWorkoutCategory() {
+  const origRenderTray = window.renderTray;
+  if (typeof origRenderTray === 'function') {
+    window.renderTray = function() {
+      if (Array.isArray(tray) && tray.length > 0 && tray.every(item => item.type === 'Exercise')) {
+        const tSel = document.getElementById('t');
+        if (tSel && tSel.value !== 'Exercise') tSel.value = 'Exercise';
+      }
+      origRenderTray.apply(this, arguments);
+    };
+  }
 })();
 </script>
 </body>
