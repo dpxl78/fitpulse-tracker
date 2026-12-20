@@ -787,6 +787,55 @@ html, body, body * {
   box-sizing: border-box !important;
   align-items: center !important;
 }
+/* Unified Daily Builder Roll-Out Tray & Grouped Calendar Entries */
+#dbTrayRollout {
+  overflow: hidden;
+  max-height: 0px;
+  opacity: 0;
+  margin-top: 0px;
+  padding-top: 0px;
+  border-top: 1px solid transparent;
+  transition: max-height 0.36s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.26s ease, margin-top 0.26s ease, padding-top 0.26s ease;
+}
+#dbTrayRollout.open {
+  max-height: 920px;
+  opacity: 1;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top-color: var(--border);
+}
+.db-cat-group {
+  border: 1px solid var(--border);
+  background: var(--panel2);
+  border-radius: 12px;
+  margin-bottom: 8px;
+  overflow: hidden;
+}
+.db-cat-hdr {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  cursor: pointer;
+}
+.db-cat-body {
+  display: none;
+  padding: 6px 12px 10px;
+  border-top: 1px solid var(--border);
+  background: rgba(9, 13, 22, 0.45);
+}
+.db-cat-group.open .db-cat-body {
+  display: block;
+}
+.db-entry-block {
+  padding: 8px 0;
+}
+.db-entry-block + .db-entry-block {
+  margin-top: 8px;
+  padding-top: 12px;
+  border-top: 1px dashed rgba(148, 163, 184, 0.35);
+}
 </style>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#06b6d4">
@@ -951,42 +1000,42 @@ html, body, body * {
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" style="display:block;"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
         </button>
       </form>
-      <div id="aiStatus" style="font-size:12px;color:var(--muted);margin-bottom:6px;"></div>
+      <div id="aiStatus" style="font-size:12px;color:var(--muted);margin-bottom:4px;"></div>
       <div id="res" style="max-height:260px;overflow-y:auto;border-radius:10px;background:#0b1120;border:1px solid var(--border);display:none;"></div>
-    </div>
 
-    <div class="card">
-      <div style="display:flex;justify-content:flex-end;margin-bottom:4px;">
-        <button class="del" id="btnClearTray" style="display:none;padding:4px 10px;min-height:28px;font-size:11.5px;" onclick="clearTray()">Clear All</button>
-      </div>
+      <div id="dbTrayRollout">
+        <div style="display:flex;justify-content:flex-end;margin-bottom:6px;">
+          <button class="del" id="btnClearTray" style="display:none;padding:4px 10px;min-height:28px;font-size:11.5px;" onclick="clearTray()">Clear All</button>
+        </div>
 
-      <div style="display:flex;align-items:center;gap:6px;margin-bottom:8px;flex-wrap:nowrap;">
-        <input type="date" id="d" style="position:fixed;opacity:0;pointer-events:none;width:1px;height:1px;" onchange="updateBuilderDateDisplay(0)">
-        <div id="builderDateSwipeBar" style="flex:1.35;min-width:0;display:flex;align-items:center;justify-content:space-between;background:var(--panel2);border:1px solid var(--border);border-radius:10px;padding:3px 5px;height:40px;touch-action:pan-y;user-select:none;">
-          <button type="button" class="sm-btn" onclick="shiftBuilderDate(-1)" style="padding:3px 7px;min-height:28px;font-size:12px;">◀</button>
-          <div onclick="openBuilderCalendar(event)" style="flex:1;text-align:center;overflow:hidden;cursor:pointer;padding:0 2px;">
-            <span id="builderDateLbl" style="display:inline-block;color:var(--cyan);font-weight:700;font-size:12px;white-space:nowrap;"></span>
+        <div style="display:flex;align-items:center;gap:6px;margin-bottom:8px;flex-wrap:nowrap;">
+          <input type="date" id="d" style="position:fixed;opacity:0;pointer-events:none;width:1px;height:1px;" onchange="updateBuilderDateDisplay(0)">
+          <div id="builderDateSwipeBar" style="flex:1.35;min-width:0;display:flex;align-items:center;justify-content:space-between;background:var(--panel2);border:1px solid var(--border);border-radius:10px;padding:3px 5px;height:40px;touch-action:pan-y;user-select:none;">
+            <button type="button" class="sm-btn" onclick="shiftBuilderDate(-1)" style="padding:3px 7px;min-height:28px;font-size:12px;">◀</button>
+            <div onclick="openBuilderCalendar(event)" style="flex:1;text-align:center;overflow:hidden;cursor:pointer;padding:0 2px;">
+              <span id="builderDateLbl" style="display:inline-block;color:var(--cyan);font-weight:700;font-size:12px;white-space:nowrap;"></span>
+            </div>
+            <button type="button" class="sm-btn" onclick="shiftBuilderDate(1)" style="padding:3px 7px;min-height:28px;font-size:12px;">▶</button>
           </div>
-          <button type="button" class="sm-btn" onclick="shiftBuilderDate(1)" style="padding:3px 7px;min-height:28px;font-size:12px;">▶</button>
+          <select id="t" style="flex:1;min-width:0;height:40px;min-height:40px;padding:6px 8px;font-size:13px;">
+            <option value="Breakfast">Breakfast</option>
+            <option value="Lunch">Lunch</option>
+            <option value="Dinner">Dinner</option>
+            <option value="Snack">Snack</option>
+            <option value="Exercise">Workout</option>
+          </select>
         </div>
-        <select id="t" style="flex:1;min-width:0;height:40px;min-height:40px;padding:6px 8px;font-size:13px;">
-          <option value="Breakfast">Breakfast</option>
-          <option value="Lunch">Lunch</option>
-          <option value="Dinner">Dinner</option>
-          <option value="Snack">Snack</option>
-          <option value="Exercise">Workout</option>
-        </select>
-      </div>
-      <div style="margin-bottom:8px;">
-        <input id="i" placeholder="Optional Custom Title (e.g. Sunday Omelet)" style="width:100%;">
-      </div>
+        <div style="margin-bottom:8px;">
+          <input id="i" placeholder="Optional Custom Title (e.g. Sunday Omelet)" style="width:100%;">
+        </div>
 
-      <div id="trayList" style="margin-bottom:12px;"></div>
-      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:nowrap;gap:8px;padding-top:10px;border-top:1px solid var(--border);">
-        <div style="font-size:12px;line-height:1.25;min-width:0;">
-          <b>Total (<span id="trayCount">0</span> Items):</b> <span id="buildCal" style="color:var(--cyan);font-weight:800;">0 kcal</span> • <span id="buildProt" style="color:var(--amber);font-weight:800;">0 g</span>
+        <div id="trayList" style="margin-bottom:12px;"></div>
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:nowrap;gap:8px;padding-top:10px;border-top:1px solid var(--border);">
+          <div style="font-size:12px;line-height:1.25;min-width:0;">
+            <b>Total (<span id="trayCount">0</span> Items):</b> <span id="buildCal" style="color:var(--cyan);font-weight:800;">0 kcal</span> • <span id="buildProt" style="color:var(--amber);font-weight:800;">0 g</span>
+          </div>
+          <button class="btn" style="width:auto;flex-shrink:0;padding:8px 18px;min-height:36px;font-size:13px;" onclick="openReceipt()">Done</button>
         </div>
-        <button class="btn" style="width:auto;flex-shrink:0;padding:8px 18px;min-height:36px;font-size:13px;" onclick="openReceipt()">Done</button>
       </div>
     </div>
 
@@ -3312,21 +3361,14 @@ function draw() {
     }
 
     if (rowDate === selectedBuilderDate && (isMealType(x.Type) || x.Type === 'Exercise')) {
-      const card = document.createElement('div');
-      card.style.cssText = 'display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--border);flex-wrap:wrap;';
-      const info = document.createElement('div');
-      const pill = document.createElement('span');
-      pill.className = 'pill ' + (x.Type==='Exercise'?'pill-ex':'pill-food');
-      pill.textContent = catLabel;
-      const bItem = document.createElement('b'); bItem.textContent = ' ' + x.Item;
-      const lipidStr = isMealType(x.Type) ? ' (' + p + 'g prot • Sat ' + sf + 'g / Trans ' + tf + 'g • Chol ' + ch + 'mg)' : '';
-      const txt = document.createTextNode(' — ' + c + ' kcal' + lipidStr);
-      info.append(pill, bItem, txt);
-
-      const btns = document.createElement('div'); btns.style.cssText = 'display:flex;gap:6px;';
-      const bEd = document.createElement('button'); bEd.className = 'sm-btn'; bEd.textContent = 'Edit'; bEd.onclick = () => openEditModal(idx);
-      const bDel = document.createElement('button'); bDel.className = 'del'; bDel.textContent = 'Delete'; bDel.onclick = () => deleteLoggedEntry(idx);
-      btns.append(bEd, bDel); card.append(info, btns); bList.appendChild(card);
+      if (!window._dbDayBuckets) window._dbDayBuckets = {};
+      if (!window._dbDayBuckets[catLabel]) {
+        window._dbDayBuckets[catLabel] = { isEx: x.Type === 'Exercise', cal: 0, prot: 0, chol: 0, items: [] };
+      }
+      window._dbDayBuckets[catLabel].cal += c;
+      window._dbDayBuckets[catLabel].prot += p;
+      window._dbDayBuckets[catLabel].chol += ch;
+      window._dbDayBuckets[catLabel].items.push({ x, idx, c, p, sf, tf, ch });
     }
   });
 
@@ -3345,6 +3387,99 @@ function draw() {
     rightDiv.append(b1, document.createElement('br'), sm1);
     r.append(s1, rightDiv); dMeals.appendChild(r);
   });
+
+  if (window._dbDayBuckets) {
+    if (!window._dbOpenCats) window._dbOpenCats = {};
+    const catOrder = ['Breakfast', 'Lunch', 'Dinner', 'Snack', 'Exercise', 'Workout'];
+    const presentCats = Object.keys(window._dbDayBuckets).sort((a, b) => {
+      const ia = catOrder.indexOf(a), ib = catOrder.indexOf(b);
+      return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib);
+    });
+
+    presentCats.forEach(cat => {
+      const grp = window._dbDayBuckets[cat];
+      const box = document.createElement('div');
+      box.className = 'db-cat-group' + (window._dbOpenCats[cat] ? ' open' : '');
+
+      const hdr = document.createElement('div');
+      hdr.className = 'db-cat-hdr';
+
+      const left = document.createElement('div');
+      left.style.cssText = 'display:flex;align-items:center;gap:6px;';
+      const pill = document.createElement('span');
+      pill.className = 'pill ' + (grp.isEx ? 'pill-ex' : 'pill-food');
+      pill.textContent = cat;
+      const arrow = document.createElement('span');
+      arrow.style.cssText = 'font-size:11px;color:var(--muted);';
+      arrow.textContent = window._dbOpenCats[cat] ? '▴' : '▾';
+      left.append(pill, arrow);
+
+      const right = document.createElement('div');
+      right.style.cssText = 'font-size:12px;color:var(--text);text-align:right;';
+      if (grp.isEx) {
+        right.innerHTML = `<b>${grp.cal.toLocaleString()} kcal</b> burned`;
+      } else {
+        right.innerHTML = `<b>${grp.cal.toLocaleString()} kcal</b> • <b>${grp.chol.toLocaleString()} mg</b> chol • <b>${grp.prot} g</b> prot`;
+      }
+
+      hdr.append(left, right);
+      hdr.onclick = () => {
+        window._dbOpenCats[cat] = !window._dbOpenCats[cat];
+        box.classList.toggle('open', window._dbOpenCats[cat]);
+        arrow.textContent = window._dbOpenCats[cat] ? '▴' : '▾';
+      };
+
+      const body = document.createElement('div');
+      body.className = 'db-cat-body';
+
+      grp.items.forEach(({ x, idx, c, p, sf, tf, ch }) => {
+        const entryDiv = document.createElement('div');
+        entryDiv.className = 'db-entry-block';
+
+        const topRow = document.createElement('div');
+        topRow.style.cssText = 'display:flex;justify-content:space-between;align-items:flex-start;gap:8px;';
+
+        const info = document.createElement('div');
+        info.style.cssText = 'font-size:12.5px;line-height:1.4;flex:1;';
+        const titleSpan = document.createElement('span');
+        titleSpan.textContent = x.Item + ' — ';
+        const numsSpan = document.createElement('span');
+        numsSpan.innerHTML = grp.isEx
+          ? `<b>${c.toLocaleString()} kcal</b>`
+          : `<b>${c.toLocaleString()} kcal</b> • <b>${p} g</b> prot • <b>${ch} mg</b> chol`;
+        info.append(titleSpan, numsSpan);
+
+        if (x.Ingredients && x.Ingredients !== x.Item) {
+          const sub = document.createElement('div');
+          sub.style.cssText = 'font-size:11.5px;color:var(--muted);margin-top:2px;';
+          sub.innerHTML = String(x.Ingredients).replace(/(\d+(?:\.\d+)?\s*(?:kcal|g|mg|ml|oz|tbsp|tsp|cup|slice|piece|tin|can|serving|set|rep|min|lap|mile|km)s?)/gi, '<b>$1</b>');
+          info.appendChild(sub);
+        }
+
+        const btns = document.createElement('div');
+        btns.style.cssText = 'display:flex;gap:6px;flex-shrink:0;';
+        const bEd = document.createElement('button');
+        bEd.type = 'button';
+        bEd.className = 'sm-btn';
+        bEd.textContent = 'Edit';
+        bEd.onclick = (ev) => { ev.stopPropagation(); openEditModal(idx); };
+        const bDel = document.createElement('button');
+        bDel.type = 'button';
+        bDel.className = 'del';
+        bDel.textContent = 'Delete';
+        bDel.onclick = (ev) => { ev.stopPropagation(); deleteLoggedEntry(idx); };
+        btns.append(bEd, bDel);
+
+        topRow.append(info, btns);
+        entryDiv.appendChild(topRow);
+        body.appendChild(entryDiv);
+      });
+
+      box.append(hdr, body);
+      bList.appendChild(box);
+    });
+    window._dbDayBuckets = null;
+  }
 
   if (!hasMeal) dMeals.innerHTML = '<div style="color:var(--muted);font-size:13px;">No meals logged on this date.</div>';
   if (!bList.innerHTML) bList.innerHTML = '<div style="color:var(--muted);font-size:13px;">No meals or workouts logged on this date.</div>';
@@ -4317,6 +4452,10 @@ function clearBuilderSearch() {
         if (tSel && tSel.value !== 'Exercise') tSel.value = 'Exercise';
       }
       origRenderTray.apply(this, arguments);
+      const rollout = document.getElementById('dbTrayRollout');
+      if (rollout) {
+        rollout.classList.toggle('open', Array.isArray(tray) && tray.length > 0);
+      }
     };
   }
 })();
