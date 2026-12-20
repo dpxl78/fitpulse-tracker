@@ -2876,9 +2876,9 @@ function draw() {
 
   const totBurn = periodBmr + ex, net = eat - totBurn;
   const intakeRatioPct = totBurn > 0 ? Math.round((eat / totBurn) * 100) : 0;
-  const ringFillPct = Math.min(100, intakeRatioPct);
-  const ringColor = intakeRatioPct > 100 ? 'var(--rose)' : 'var(--emerald)';
-  document.getElementById('pieEnergy').style.background = totBurn > 0 ? 'conic-gradient(' + ringColor + ' 0% ' + ringFillPct + '%, #243044 ' + ringFillPct + '% 100%)' : '#243044';
+  const totalVol = eat + totBurn;
+  const eatSlicePct = totalVol > 0 ? Math.round((eat / totalVol) * 100) : 0;
+  document.getElementById('pieEnergy').style.background = totalVol > 0 ? 'conic-gradient(var(--rose) 0% ' + eatSlicePct + '%, var(--emerald) ' + eatSlicePct + '% 100%)' : '#243044';
   document.getElementById('pieEnergyPct').textContent = intakeRatioPct + '%';
   document.getElementById('legEat').textContent = eat.toLocaleString() + ' kcal';
   document.getElementById('legBurn').textContent = totBurn.toLocaleString() + ' kcal';
