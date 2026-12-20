@@ -2234,24 +2234,25 @@ function updateMissingProfileBanner() {
   banner.classList.toggle('hidden', !shouldShow);
 
   const bannerH = shouldShow ? Math.ceil(banner.offsetHeight || 38) : 0;
+  const topDrop = bannerH + 12;
   const topbar = document.querySelector('.topbar');
   if (topbar) {
-    topbar.style.setProperty('top', bannerH + 'px', 'important');
+    topbar.style.setProperty('top', topDrop + 'px', 'important');
   }
   const topbarH = topbar ? Math.ceil(topbar.offsetHeight || 56) : 56;
   const stickyCtrl = document.getElementById('stickyDashControls');
   if (stickyCtrl) {
-    stickyCtrl.style.setProperty('top', (bannerH + topbarH + 8) + 'px', 'important');
-    stickyCtrl.style.setProperty('padding-top', '10px', 'important');
+    stickyCtrl.style.setProperty('top', (topDrop + topbarH + 6) + 'px', 'important');
+    stickyCtrl.style.setProperty('padding-top', '8px', 'important');
     stickyCtrl.style.setProperty('padding-bottom', '8px', 'important');
   }
   const wrap = document.querySelector('.wrap');
   if (wrap) {
-    wrap.style.setProperty('padding-top', (bannerH + 12) + 'px', 'important');
+    wrap.style.setProperty('padding-top', (topDrop + 8) + 'px', 'important');
   }
   ['vRep', 'vSet', 'vInfo'].forEach(id => {
     const view = document.getElementById(id);
-    if (view) view.style.setProperty('padding-top', (bannerH + 10) + 'px', 'important');
+    if (view) view.style.setProperty('padding-top', (topDrop + 8) + 'px', 'important');
   });
 }
 window.addEventListener('resize', updateMissingProfileBanner, { passive: true });
