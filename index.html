@@ -1637,6 +1637,18 @@ input[type="number"] {
   <button type="button" onclick="openOnboardingProfileModal()" style="background:#ffffff;color:#be123c !important;border:none;border-radius:8px;padding:5px 10px;min-height:28px;font-size:11.5px;font-weight:800;flex-shrink:0;cursor:pointer;">Set Up</button>
 </div>
 
+<div id="loginGateModal" class="fp-center-modal hidden">
+  <div class="fp-center-sheet" style="text-align:center;border-color:var(--cyan);padding:22px 18px;">
+    <div style="font-size:22px;font-weight:900;color:var(--cyan);margin-bottom:6px;">⚡︎ FitPulse Tracker</div>
+    <p style="font-size:13px;color:var(--muted);line-height:1.45;margin:0 0 16px;">
+      Sign in with your Google account to sync your personal health database, calorie burn, and body profile.
+    </p>
+    <button type="button" onclick="signInWithGoogle('select_account')" style="width:100%;padding:12px 16px;border-radius:12px;border:none;background:#ffffff;color:#0f172a;font-size:14.5px;font-weight:800;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;box-shadow:0 6px 18px rgba(0,0,0,0.35);">
+      🔵 Sign in with Google
+    </button>
+  </div>
+</div>
+
 <div id="onboardingProfileModal" class="fp-center-modal hidden" onclick="if(event.target===this) dismissOnboardingProfileModal()">
   <div class="fp-center-sheet" style="position:relative;overflow:hidden;">
     <div id="onboardingSuccessOverlay" style="position:absolute;inset:0;z-index:25;background:rgba(15,23,42,0.94);backdrop-filter:blur(8px);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;opacity:0;pointer-events:none;transition:opacity 0.25s ease;">
@@ -2053,9 +2065,11 @@ function isProfileComplete(p = userProfile) {
 function updateMissingProfileBanner() {
   const banner = document.getElementById('missingProfileBanner');
   if (!banner) return;
-  // Kept visible unconditionally during testing so top bar layout can be verified
-  banner.classList.remove('hidden');
-  const bannerH = Math.ceil(banner.offsetHeight || 38);
+  const isSignedIn = Boolean(googleAccessToken || localStorage.getItem('fpKeepSignedIn') === '1');
+  const shouldShow = isSignedIn && !isProfileComplete();
+  banner.classList.toggle('hidden', !shouldShow);
+
+  const bannerH = shouldShow ? Math.ceil(banner.offsetHeight || 38) : 0;
   const topbar = document.querySelector('.topbar');
   if (topbar) {
     topbar.style.setProperty('top', bannerH + 'px', 'important');
@@ -4936,7 +4950,7 @@ function renderDeletionState() {
   }
 }
 
-const ACCOUNT_FLOWS_SANDBOX_ONLY = true;
+const ACCOUNT_FLOWS_SANDBOX_ONLY = false;
 
 function playDeleteCheckAnimation(onComplete) {
   const overlay = document.getElementById('deleteSuccessOverlay');
@@ -5007,22 +5021,23 @@ async function executeScheduledAccountDeletion() {
     } catch (e) {}
   }
 
-  userProfile = { sex: '', age: '', height: '', startWt: '' };
-  localStorage.removeItem('fpUserProfile');
-  localStorage.removeItem('sheetUrl');
-  closeDeleteAccountModal();
-  if (typeof signOutGoogle === 'function') signOutGoogle();
-  applyProfileToUI();
-  alert('Your account has been scheduled for deletion in 30 days and signed out.');
+  playDeleteCheckAnimation(() => {
+    userProfile = { sex: '', age: '', height: '', startWt: '' };
+    localStorage.removeItem('fpUserProfile');
+    localStorage.removeItem('sheetUrl');
+    closeDeleteAccountModal();
+    if (typeof signOutGoogle === 'function') signOutGoogle();
+    applyProfileToUI();
+  });
 }
 
 async function purgeExpiredAccountAndPermissions(sheetIdToTrash) {
   if (ACCOUNT_FLOWS_SANDBOX_ONLY) return;
   if (googleAccessToken && sheetIdToTrash) {
     try {
-      await gFetch(G_API + '/drive/v3/files/' + sheetIdToTrash, {
-        method: 'PATCH',
-        body: JSON.stringify({ trashed: true })
+      await fetch(G_API + '/drive/v3/files/' + sheetIdToTrash, {
+        method: 'DELETE',
+        headers: { 'Authorization': 'Bearer ' + googleAccessToken }
       });
     } catch (e) {}
   }
@@ -5032,7 +5047,7 @@ async function purgeExpiredAccountAndPermissions(sheetIdToTrash) {
   userProfile = { sex: '', age: '', height: '', startWt: '' };
   if (typeof signOutGoogle === 'function') signOutGoogle();
   applyProfileToUI();
-  alert('30 days have passed. Your account data and permissions have been permanently removed.');
+  alert('30 days have passed. Your account data and Google permissions have been permanently removed.');
 }
 
 let pendingDeletedSheetId = '';
@@ -5260,7 +5275,7 @@ function toggleProfileUnitMode() {
 }
 syncProfileUnitLabels();
 
-const ONBOARDING_TEST_PREVIEW_ONLY = true;
+const ONBOARDING_TEST_PREVIEW_ONLY = false;
 
 async function submitOnboardingProfile() {
   formatHeightInput('onbHeight');
@@ -5373,8 +5388,34 @@ if (typeof origSyncForDeletionCheck === 'function') {
     if (lbl) lbl.textContent = notif ? 'On' : 'Off';
   }
 
-  // Show onboarding profile modal on every open for testing (will switch to !isProfileComplete() once finalized)
-  setTimeout(() => openOnboardingProfileModal(), 350);
+  function syncStartupAuthGate() {
+    const isSignedIn = Boolean(googleAccessToken || localStorage.getItem('fpKeepSignedIn') === '1');
+    const loginModal = document.getElementById('loginGateModal');
+    if (loginModal) loginModal.classList.toggle('hidden', isSignedIn);
+    updateMissingProfileBanner();
+  }
+
+  const origUpdateAuthForGate = window.updateAuthUI;
+  if (typeof origUpdateAuthForGate === 'function') {
+    window.updateAuthUI = function() {
+      origUpdateAuthForGate.apply(this, arguments);
+      syncStartupAuthGate();
+    };
+  }
+
+  const origSyncForOnboarding = window.sync;
+  if (typeof origSyncForOnboarding === 'function') {
+    window.sync = async function() {
+      await origSyncForOnboarding.apply(this, arguments);
+      syncStartupAuthGate();
+      if ((googleAccessToken || localStorage.getItem('fpKeepSignedIn') === '1') && !isProfileComplete()) {
+        const recOpen = !document.getElementById('accountRecoveryModal')?.classList.contains('hidden');
+        if (!recOpen) openOnboardingProfileModal();
+      }
+    };
+  }
+
+  syncStartupAuthGate();
 })();
 function playBuilderCheckAnimation(labelText = 'Logged to Daily!') {
   const overlay = document.getElementById('builderSuccessOverlay');
