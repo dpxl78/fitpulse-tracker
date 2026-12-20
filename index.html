@@ -2844,8 +2844,16 @@ function renderExtraCharts() {
     }
   });
 
+  if (Object.keys(byDate).length === 0) {
+    const baseDt = new Date((todayStr || new Date().toISOString().slice(0, 10)) + 'T12:00:00');
+    for (let i = 4; i >= 0; i--) {
+      const d = new Date(baseDt);
+      d.setDate(d.getDate() - i);
+      const iso = d.toISOString().slice(0, 10);
+      byDate[iso] = { eat: 0, ex: 0, prot: 0, sat: 0, trans: 0, chol: 0 };
+    }
+  }
   const allDates = Object.keys(byDate).sort();
-  if (!allDates.length) return;
 
   // Build grouped data linked directly to the main top period switcher (per)
   const groupedMap = {};
