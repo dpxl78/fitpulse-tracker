@@ -1201,6 +1201,38 @@ input[type="number"] {
 #btnStartDeleteFlow {
   font-weight: 700 !important;
 }
+body.light-mode #navDropdown,
+body.light-mode .nav {
+  background: rgba(255, 255, 255, 0.98) !important;
+  border: 1px solid #cbd5e1 !important;
+  box-shadow: 0 12px 28px rgba(15, 23, 42, 0.14) !important;
+}
+body.light-mode #navDropdown button,
+body.light-mode .nav button {
+  color: #0f172a !important;
+}
+body.light-mode #navDropdown button.active,
+body.light-mode .nav button.active {
+  background: #0284c7 !important;
+  color: #ffffff !important;
+}
+body.light-mode #builderModalSheet .card,
+body.light-mode #builderCalWrap,
+body.light-mode #builderCalendarGrid,
+body.light-mode #builderModalSheet [style*="background:#0b1120"],
+body.light-mode #builderModalSheet [style*="background: #0b1120"],
+body.light-mode #builderModalSheet [style*="background:#0f172a"],
+body.light-mode #builderModalSheet [style*="background: #0f172a"] {
+  background: #f8fafc !important;
+  color: #0f172a !important;
+  border-color: #cbd5e1 !important;
+}
+body.light-mode #builderCalendarGrid > div,
+body.light-mode #builderCalendarGrid button {
+  background: #ffffff !important;
+  color: #0f172a !important;
+  border-color: #d5dfec !important;
+}
 </style>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#06b6d4">
@@ -2335,7 +2367,7 @@ async function signInWithGoogle(promptMode = 'select_account', isSilent = false)
   const savedHint = userEmail || localStorage.getItem('fpUserEmail') || '';
   const clientConfig = {
     client_id: GOOGLE_CLIENT_ID,
-    scope: G_API + '/auth/drive.file',
+    scope: G_API + '/auth/drive.file ' + G_API + '/auth/userinfo.profile',
     callback: async (resp) => {
       if (resp.error) {
         if (!isSilent) {
@@ -2352,6 +2384,7 @@ async function signInWithGoogle(promptMode = 'select_account', isSilent = false)
         userSpreadsheetId = '';
         localStorage.removeItem('fpSheetId');
         await fetchGoogleUserEmail();
+        await refreshGoogleAvatarPhoto();
         document.getElementById('st').textContent = 'Signed in as ' + (userEmail || 'Google User') + '! Checking FitPulse_Tracker_Database...';
         await ensureUserSpreadsheet();
       } else {
@@ -2449,7 +2482,7 @@ function resumeAndSyncOnReload() {
 async function refreshGoogleAvatarPhoto() {
   if (!googleAccessToken) return;
   try {
-    const res = await fetch('https://googleapis.com', {
+    const res = await fetch(G_API + '/oauth2/v3/userinfo', {
       headers: { 'Authorization': 'Bearer ' + googleAccessToken }
     });
     if (!res.ok) return;
