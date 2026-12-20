@@ -767,14 +767,16 @@ input, textarea {
 }
 
 /* Protein Line Draw & Synchronized Dot Fade+Zoom Animation */
-.prot-dot-node {
+.prot-dot-node circle,
+.prot-dot-node text {
   opacity: 0;
   transform-box: fill-box;
   transform-origin: center;
-  transform: scale(0.25);
-  transition: opacity 0.26s ease-out, transform 0.32s cubic-bezier(0.22, 1.45, 0.36, 1);
+  transform: scale(0.2);
+  transition: opacity 0.24s ease-out, transform 0.3s cubic-bezier(0.22, 1.45, 0.36, 1);
 }
-.prot-dot-node.revealed {
+.prot-dot-node.revealed circle,
+.prot-dot-node.revealed text {
   opacity: 1;
   transform: scale(1);
 }
@@ -2974,7 +2976,8 @@ function renderExtraCharts() {
       const tipStr = '<b>' + row.label + (per !== 'daily' ? ' (' + row.activeDays + 'd)' : '') + '</b><br>Protein: <b>' + row.prot + 'g</b><br>Intake: ' + row.eat.toLocaleString() + ' kcal<br>Burned: -' + burn.toLocaleString() + ' kcal<br><b>' + netLbl + '</b><br>Sat/Trans: ' + row.sat + 'g / ' + row.trans + 'g • Chol: ' + row.chol + 'mg';
       const safeTip = tipStr.replace(/"/g, '&quot;');
       const shortX = per === 'daily' ? k.slice(5) : row.label.replace(/\s*\(\d+\)/, '').slice(0, 8);
-      const startCls = (prevProtKeys.length > 0 && prevProtKeys.includes(k)) ? 'prot-dot-node revealed' : 'prot-dot-node';
+      const isLineTabOpen = !lineBox.classList.contains('hidden');
+      const startCls = (isLineTabOpen && prevProtKeys.length > 0 && prevProtKeys.includes(k)) ? 'prot-dot-node revealed' : 'prot-dot-node';
 
       dots += '<g class="' + startCls + '" data-key="' + k + '" data-tip="' + safeTip + '" style="cursor:pointer;">' +
               '<circle cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="16" fill="transparent"/>' +
@@ -2995,11 +2998,12 @@ function renderExtraCharts() {
         dots + labels +
       '</svg>';
 
-    window.lastProtVisibleKeys = visibleKeys.slice();
+    const isLineVisible = !lineBox.classList.contains('hidden');
+    window.lastProtVisibleKeys = isLineVisible ? visibleKeys.slice() : [];
     const poly = lineBox.querySelector('#protMainLine');
     const dotEls = Array.from(lineBox.querySelectorAll('.prot-dot-node'));
 
-    if (poly && typeof poly.getTotalLength === 'function') {
+    if (isLineVisible && poly && typeof poly.getTotalLength === 'function') {
       const totalLen = poly.getTotalLength() || 0;
       const hasOverlap = prevProtKeys.length > 0 && coords.some(c => c.isExisting) && coords.some(c => !c.isExisting);
 
@@ -3019,7 +3023,7 @@ function renderExtraCharts() {
       }
 
       const startOffset = hasOverlap ? Math.max(0, totalLen - existingLen) : totalLen;
-      const animDur = hasOverlap ? 720 : 1350;
+      const animDur = hasOverlap ? 520 : 900;
 
       poly.style.strokeDasharray = totalLen.toFixed(1);
       poly.style.strokeDashoffset = startOffset.toFixed(1);
