@@ -780,6 +780,10 @@ input, textarea {
   opacity: 1;
   transform: scale(1);
 }
+.prot-slide-track {
+  will-change: transform;
+  transition: transform 0.36s cubic-bezier(0.22, 1, 0.36, 1);
+}
 /* Lock Chart Selector Bar Height So Divider Line Sits Below Buttons Without Moving */
 .chart-mode-bar {
   min-height: 58px !important;
@@ -2987,6 +2991,29 @@ function renderExtraCharts() {
       labels += '<text x="' + x.toFixed(1) + '" y="' + (h - 8) + '" text-anchor="middle" font-size="10" fill="var(--muted)">' + shortX + '</text>';
     });
 
+    const isLineVisible = !lineBox.classList.contains('hidden');
+    const hasOverlap = isLineVisible && prevProtKeys.length > 0 && coords.some(c => c.isExisting) && coords.some(c => !c.isExisting);
+
+    // Build separate existing polyline + newly revealed connecting segments when shifting dates
+    let extraSegsSvg = '';
+    let basePts = pts;
+
+    if (hasOverlap && coords.length > 1) {
+      const existingCoords = coords.filter(c => c.isExisting);
+      basePts = existingCoords.map(c => c.x.toFixed(1) + ',' + c.y.toFixed(1));
+
+      for (let i = 0; i < coords.length; i++) {
+        if (!coords[i].isExisting) {
+          // Connect from nearest existing neighbor to the newly revealed point
+          const neighbor = (i > 0 && coords[i - 1].isExisting) ? coords[i - 1] : coords[i + 1];
+          if (neighbor) {
+            const segLen = Math.hypot(coords[i].x - neighbor.x, coords[i].y - neighbor.y);
+            extraSegsSvg += `<line class="prot-new-seg" data-dot-idx="${i}" x1="${neighbor.x.toFixed(1)}" y1="${neighbor.y.toFixed(1)}" x2="${coords[i].x.toFixed(1)}" y2="${coords[i].y.toFixed(1)}" stroke="var(--amber)" stroke-width="3" stroke-linecap="round" style="stroke-dasharray:${segLen.toFixed(1)};stroke-dashoffset:${segLen.toFixed(1)};"/>`;
+          }
+        }
+      }
+    }
+
     lineBox.innerHTML =
       '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;flex-wrap:wrap;gap:6px;">' +
         '<b style="font-size:13px;">📈 Protein Line (' + per.charAt(0).toUpperCase() + per.slice(1) + ')</b>' +
@@ -2994,39 +3021,56 @@ function renderExtraCharts() {
       '</div>' +
       '<svg viewBox="0 0 ' + w + ' ' + h + '" style="width:100%;height:auto;overflow:visible;">' +
         '<line x1="' + padL + '" y1="' + goalY.toFixed(1) + '" x2="' + (w - padR) + '" y2="' + goalY.toFixed(1) + '" stroke="var(--emerald)" stroke-width="1.5" stroke-dasharray="5,4"/>' +
-        '<polyline id="protMainLine" fill="none" stroke="var(--amber)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" points="' + pts.join(' ') + '"/>' +
-        dots + labels +
+        '<g class="prot-slide-track">' +
+          '<polyline id="protMainLine" fill="none" stroke="var(--amber)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" points="' + basePts.join(' ') + '"/>' +
+          extraSegsSvg +
+          dots + labels +
+        '</g>' +
       '</svg>';
 
-    const isLineVisible = !lineBox.classList.contains('hidden');
     window.lastProtVisibleKeys = isLineVisible ? visibleKeys.slice() : [];
     const poly = lineBox.querySelector('#protMainLine');
     const dotEls = Array.from(lineBox.querySelectorAll('.prot-dot-node'));
+    const track = lineBox.querySelector('.prot-slide-track');
+    const newSegs = Array.from(lineBox.querySelectorAll('.prot-new-seg'));
 
-    if (isLineVisible && poly && typeof poly.getTotalLength === 'function') {
+    if (isLineVisible && hasOverlap && track) {
+      // Slide existing points across by the exact slot step, then draw the line to the newly revealed dot(s)
+      const firstNewIdx = coords.findIndex(c => !c.isExisting);
+      const dxStep = coords.length > 1 ? (coords[1].x - coords[0].x) : 40;
+      const shiftStartPx = firstNewIdx === 0 ? -dxStep : dxStep;
+
+      track.style.transition = 'none';
+      track.style.transform = `translate3d(${shiftStartPx.toFixed(1)}px, 0, 0)`;
+
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          track.style.transition = 'transform 0.34s cubic-bezier(0.22, 1, 0.36, 1)';
+          track.style.transform = 'translate3d(0, 0, 0)';
+
+          setTimeout(() => {
+            newSegs.forEach(seg => {
+              seg.style.transition = 'stroke-dashoffset 0.38s cubic-bezier(0.22, 1, 0.36, 1)';
+              seg.style.strokeDashoffset = '0';
+              const targetIdx = Number(seg.getAttribute('data-dot-idx'));
+              setTimeout(() => {
+                if (dotEls[targetIdx]) dotEls[targetIdx].classList.add('revealed');
+              }, 340);
+            });
+          }, 260);
+        });
+      });
+    } else if (isLineVisible && poly && typeof poly.getTotalLength === 'function') {
       const totalLen = poly.getTotalLength() || 0;
-      const hasOverlap = prevProtKeys.length > 0 && coords.some(c => c.isExisting) && coords.some(c => !c.isExisting);
-
-      // Compute exact cumulative path length at every dot index
       const cumLens = Array.of(0);
       for (let i = 1; i < coords.length; i++) {
         const seg = Math.hypot(coords[i].x - coords[i - 1].x, coords[i].y - coords[i - 1].y);
         cumLens.push(cumLens[i - 1] + seg);
       }
 
-      let existingLen = 0;
-      if (hasOverlap) {
-        for (let i = 1; i < coords.length; i++) {
-          const seg = cumLens[i] - cumLens[i - 1];
-          if (coords[i - 1].isExisting && coords[i].isExisting) existingLen += seg;
-        }
-      }
-
-      const startOffset = hasOverlap ? Math.max(0, totalLen - existingLen) : totalLen;
-      const animDur = hasOverlap ? 520 : 900;
-
+      const animDur = 900;
       poly.style.strokeDasharray = totalLen.toFixed(1);
-      poly.style.strokeDashoffset = startOffset.toFixed(1);
+      poly.style.strokeDashoffset = totalLen.toFixed(1);
 
       requestAnimationFrame(() => {
         requestAnimationFrame(() => {
@@ -3034,10 +3078,7 @@ function renderExtraCharts() {
           poly.style.strokeDashoffset = '0';
 
           dotEls.forEach((g, idx) => {
-            if (hasOverlap && coords[idx] && coords[idx].isExisting) return;
-            const distFromStart = Math.max(0, (cumLens[idx] || 0) - existingLen);
-            const spanLen = Math.max(1, startOffset);
-            const progress = Math.min(1, distFromStart / spanLen);
+            const progress = totalLen > 0 ? Math.min(1, (cumLens[idx] || 0) / totalLen) : (idx / Math.max(1, dotEls.length - 1));
             const exactArrivalMs = Math.round(progress * animDur);
             setTimeout(() => g.classList.add('revealed'), exactArrivalMs);
           });
