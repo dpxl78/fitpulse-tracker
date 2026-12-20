@@ -3463,27 +3463,57 @@ function draw() {
       const body = document.createElement('div');
       body.className = 'db-cat-body';
 
-      grp.items.forEach(({ x, idx, c, p, sf, tf, ch }) => {
+      grp.items.forEach(({ x, idx, c, p, sf, tf, ch }, entryIdx) => {
         const entryDiv = document.createElement('div');
         entryDiv.className = 'db-entry-block';
 
         const topRow = document.createElement('div');
-        topRow.style.cssText = 'display:flex;justify-content:space-between;align-items:flex-start;gap:8px;';
+        topRow.style.cssText = 'display:flex;justify-content:space-between;align-items:center;gap:8px;';
 
-        const info = document.createElement('div');
-        info.style.cssText = 'font-size:12.5px;line-height:1.4;flex:1;';
-        const titleSpan = document.createElement('span');
-        titleSpan.textContent = x.Item + ' — ';
+        const headerInfo = document.createElement('div');
+        headerInfo.style.cssText = 'font-size:13px;line-height:1.3;flex:1;min-width:0;';
+        const entryLabel = grp.isEx ? `Workout ${entryIdx + 1}` : `Meal ${entryIdx + 1}`;
+        const labelSpan = document.createElement('span');
+        labelSpan.style.cssText = 'color:var(--text);font-weight:600;';
+        labelSpan.textContent = entryLabel + ' — ';
+
         const numsSpan = document.createElement('span');
+        numsSpan.style.cssText = 'font-size:12px;color:var(--muted);';
         numsSpan.innerHTML = grp.isEx
           ? `<b>${c.toLocaleString()} kcal</b>`
           : `<b>${c.toLocaleString()} kcal</b> • <b>${p} g</b> prot • <b>${ch} mg</b> chol`;
-        info.append(titleSpan, numsSpan);
+        headerInfo.append(labelSpan, numsSpan);
 
-        if (x.Ingredients && x.Ingredients !== x.Item) {
+        const btns = document.createElement('div');
+        btns.style.cssText = 'display:flex;gap:6px;flex-shrink:0;';
+
+        const bEd = document.createElement('button');
+        bEd.type = 'button';
+        bEd.className = 'sm-btn';
+        bEd.title = 'Edit';
+        bEd.setAttribute('aria-label', 'Edit');
+        bEd.style.cssText = 'width:30px;height:30px;min-height:30px;padding:0;display:inline-flex;align-items:center;justify-content:center;';
+        bEd.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>';
+        bEd.onclick = (ev) => { ev.stopPropagation(); openEditModal(idx); };
+
+        const bDel = document.createElement('button');
+        bDel.type = 'button';
+        bDel.className = 'del';
+        bDel.title = 'Delete';
+        bDel.setAttribute('aria-label', 'Delete');
+        bDel.style.cssText = 'width:30px;height:30px;min-height:30px;padding:0;display:inline-flex;align-items:center;justify-content:center;';
+        bDel.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>';
+        bDel.onclick = (ev) => { ev.stopPropagation(); deleteLoggedEntry(idx); };
+
+        btns.append(bEd, bDel);
+        topRow.append(headerInfo, btns);
+        entryDiv.appendChild(topRow);
+
+        const rawLinesSource = (x.Ingredients && x.Ingredients.trim()) ? x.Ingredients : x.Item;
+        if (rawLinesSource) {
           const sub = document.createElement('div');
-          sub.style.cssText = 'margin-top:4px;display:flex;flex-direction:column;gap:2px;';
-          const parts = String(x.Ingredients)
+          sub.style.cssText = 'margin-top:5px;display:flex;flex-direction:column;gap:3px;';
+          const parts = String(rawLinesSource)
             .split(/\),\s*/)
             .map((s, idxPart, arrParts) => (idxPart < arrParts.length - 1 && !s.endsWith(')')) ? s + ')' : s.trim())
             .filter(Boolean);
@@ -3494,25 +3524,9 @@ function draw() {
             lineEl.innerHTML = escaped.replace(/(\d+(?:\.\d+)?\s*(?:kcal|g|mg|ml|oz|tbsp|tsp|cup|slice|piece|tin|can|serving|set|rep|min|lap|mile|km)s?)/gi, '<b>$1</b>');
             sub.appendChild(lineEl);
           });
-          info.appendChild(sub);
+          entryDiv.appendChild(sub);
         }
 
-        const btns = document.createElement('div');
-        btns.style.cssText = 'display:flex;gap:6px;flex-shrink:0;';
-        const bEd = document.createElement('button');
-        bEd.type = 'button';
-        bEd.className = 'sm-btn';
-        bEd.textContent = 'Edit';
-        bEd.onclick = (ev) => { ev.stopPropagation(); openEditModal(idx); };
-        const bDel = document.createElement('button');
-        bDel.type = 'button';
-        bDel.className = 'del';
-        bDel.textContent = 'Delete';
-        bDel.onclick = (ev) => { ev.stopPropagation(); deleteLoggedEntry(idx); };
-        btns.append(bEd, bDel);
-
-        topRow.append(info, btns);
-        entryDiv.appendChild(topRow);
         body.appendChild(entryDiv);
       });
 
