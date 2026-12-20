@@ -778,10 +778,11 @@ input, textarea {
   opacity: 1;
   transform: scale(1);
 }
-/* Lock Chart Selector Bar Height So Divider Line Never Shifts on Selection */
+/* Lock Chart Selector Bar Height So Divider Line Sits Below Buttons Without Moving */
 .chart-mode-bar {
-  min-height: 46px !important;
-  height: 46px !important;
+  min-height: 58px !important;
+  height: 58px !important;
+  padding-bottom: 10px !important;
   box-sizing: border-box !important;
   align-items: center !important;
 }
@@ -3003,7 +3004,7 @@ function renderExtraCharts() {
       const hasOverlap = prevProtKeys.length > 0 && coords.some(c => c.isExisting) && coords.some(c => !c.isExisting);
 
       // Compute exact cumulative path length at every dot index
-      const cumLens =;
+      const cumLens = Array.of(0);
       for (let i = 1; i < coords.length; i++) {
         const seg = Math.hypot(coords[i].x - coords[i - 1].x, coords[i].y - coords[i - 1].y);
         cumLens.push(cumLens[i - 1] + seg);
