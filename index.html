@@ -846,7 +846,7 @@ html, body, body * {
   max-height: 215px;
   overflow-y: auto;
   opacity: 1;
-  padding: 8px 12px 12px;
+  padding: 8px 16px 12px 12px;
   border-top-color: var(--border);
   scroll-behavior: smooth;
   overscroll-behavior: contain;
@@ -3578,12 +3578,6 @@ function draw() {
         body.appendChild(entryDiv);
       });
 
-      if ((grp.totalLines || 0) > 8) {
-        const catHint = document.createElement('div');
-        catHint.style.cssText = 'font-size:10.5px;color:var(--cyan);opacity:0.85;margin-top:8px;padding-top:6px;border-top:1px dashed var(--border);text-align:center;';
-        catHint.textContent = `↕ Scroll inside ${cat} to view all ${grp.totalLines} items`;
-        body.appendChild(catHint);
-      }
       box.append(hdr, body);
       bList.appendChild(box);
     });
