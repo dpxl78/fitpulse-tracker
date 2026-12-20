@@ -544,8 +544,11 @@ svg, #vDash svg, #pieView, #lineView, #barView, #lipidView, .chart-box, #vDash .
 .fp-switch input:checked + .fp-slider::before {
   transform: translateX(20px);
 }
-/* Keep Receipt Modal (#rcModal) Above Daily Builder + 0.5s Checkmark Overlay */
-#rcModal {
+/* Keep All Sub-Modals (Receipt, Edit, Alerts) Above Daily Builder (#builderModalBackdrop = 1500) */
+#rcModal,
+#editModal,
+#edModal,
+[id*="Modal"]:not(#builderModalBackdrop):not(#builderModalSheet):not(#builderModalHeader) {
   z-index: 3000 !important;
 }
 #builderModalSheet {
