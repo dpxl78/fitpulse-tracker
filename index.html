@@ -585,6 +585,29 @@ body, input, select, textarea, button, h1, h2, h3, h4, span, div {
   font-family: 'Barlow', -apple-system, BlinkMacSystemFont, sans-serif !important;
   font-variant-numeric: tabular-nums;
 }
+/* Compact Dimmed Inline Search History Words */
+#res .hist-pill,
+#res button[onclick*="useSearchHistory"],
+#res .search-hist-btn {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  color: var(--muted) !important;
+  opacity: 0.72;
+  font-size: 12px !important;
+  font-weight: 500 !important;
+  padding: 2px 6px !important;
+  min-height: 22px !important;
+  display: inline-flex !important;
+  align-items: center;
+  text-decoration: underline dotted rgba(148, 163, 184, 0.45);
+  cursor: pointer;
+}
+#res .hist-pill:hover,
+#res button[onclick*="useSearchHistory"]:hover {
+  opacity: 1;
+  color: var(--cyan) !important;
+}
 </style>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#06b6d4">
@@ -1041,7 +1064,7 @@ body, input, select, textarea, button, h1, h2, h3, h4, span, div {
       </div>
     </div>
     <div class="row"><div class="col"><input id="edItem" placeholder="Title"></div></div>
-    <div class="row"><div class="col"><input id="edIng" placeholder="Full Details"></div></div>
+    <div class="row"><div class="col"><div id="editItemsManager" style="margin:8px 0;"></div><input id="edIng"placeholder="Full Details"></div></div>
     <div class="row"><div class="col"><input type="number" id="edCal" placeholder="Calories"></div><div class="col"><input type="number" id="edProt" placeholder="Protein (g)"></div></div>
     <div class="row"><div class="col"><input type="number" step="0.1" id="edSat" placeholder="Sat Fat (g)"></div><div class="col"><input type="number" step="0.1" id="edTrans" placeholder="Trans Fat (g)"></div><div class="col"><input type="number" id="edChol" placeholder="Cholesterol (mg)"></div></div>
     <button class="btn" onclick="saveEditedEntry()">Save Changes</button>
@@ -1661,6 +1684,128 @@ async function saveWeighIn() {
   }
 }
 
+let editParsedParts = [];
+
+function parseLoggedIngredients(ingStr, fallbackItem, itemObj) {
+  if (!ingStr || !ingStr.trim()) {
+    return [{
+      raw: fallbackItem || 'Logged Item',
+      label: fallbackItem || 'Logged Item',
+      cal: Number(itemObj.Calories) || 0,
+      prot: Number(itemObj.Protein) || 0,
+      sat: Number(itemObj.SatFat) || 0,
+      trans: Number(itemObj.TransFat) || 0,
+      chol: Number(itemObj.Cholesterol) || 0
+    }];
+  }
+  const chunks = ingStr.split(/\),\s*/).map((s, i, arr) => (i < arr.length - 1 && !s.endsWith(')')) ? s + ')' : s.trim()).filter(Boolean);
+  return chunks.map(chunk => {
+    const mLabel = chunk.match(/^(.*?)\s*\((\d+(?:\.\d+)?)\s*kcal/i);
+    const mProt = chunk.match(/(\d+(?:\.\d+)?)\s*g\s*P/i);
+    const mSat = chunk.match(/(\d+(?:\.\d+)?)\s*g\s*Sat/i);
+    const mTrans = chunk.match(/(\d+(?:\.\d+)?)\s*g\s*Trans/i);
+    const mChol = chunk.match(/(\d+(?:\.\d+)?)\s*mg\s*Chol/i);
+    return {
+      raw: chunk,
+      label: mLabel ? mLabel[1].trim() : chunk.replace(/\s*\(.*\)$/, '').trim(),
+      cal: mLabel ? Math.round(Number(mLabel[2])) : 0,
+      prot: mProt ? Math.round(Number(mProt[1])) : 0,
+      sat: mSat ? Number(mSat[1]) : 0,
+      trans: mTrans ? Number(mTrans[1]) : 0,
+      chol: mChol ? Math.round(Number(mChol[1])) : 0
+    };
+  });
+}
+
+function syncEditFieldsFromParts() {
+  let cal = 0, prot = 0, sat = 0, trans = 0, chol = 0;
+  const labels = [], raws = [];
+  editParsedParts.forEach(p => {
+    cal += p.cal;
+    prot += p.prot;
+    sat = +(sat + p.sat).toFixed(1);
+    trans = +(trans + p.trans).toFixed(1);
+    chol += p.chol;
+    labels.push(p.label);
+    raws.push(p.raw);
+  });
+  document.getElementById('edItem').value = labels.join(' + ');
+  document.getElementById('edIng').value = raws.join(', ');
+  document.getElementById('edCal').value = cal;
+  document.getElementById('edProt').value = prot;
+  document.getElementById('edSat').value = sat;
+  document.getElementById('edTrans').value = trans;
+  document.getElementById('edChol').value = chol;
+}
+
+function renderEditItemsManager() {
+  const box = document.getElementById('editItemsManager');
+  if (!box) return;
+  const isWorkout = document.getElementById('edType').value === 'Exercise';
+  let html = '<div style="background:var(--panel2);border:1px solid var(--border);border-radius:10px;padding:8px;">';
+  html += '<div style="font-size:11.5px;font-weight:700;color:var(--cyan);margin-bottom:6px;">Items in Entry (Tap ✕ to Remove or Search to Add)</div>';
+
+  editParsedParts.forEach((p, i) => {
+    html += `<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;padding:4px 0;border-bottom:1px dashed var(--border);font-size:12px;">
+      <span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${p.label}</span>
+      <span style="display:inline-flex;align-items:center;gap:6px;flex-shrink:0;">
+        <b style="color:var(--muted);">${p.cal} kcal</b>
+        <button type="button" class="del" onclick="removeEditParsedItem(${i})" style="padding:1px 6px;min-height:20px;font-size:11px;">✕</button>
+      </span>
+    </div>`;
+  });
+
+  html += `<div style="position:relative;margin-top:8px;">
+    <input id="edQuickAddQ" placeholder="Search DB to add item..." oninput="filterEditQuickAdd()" style="width:100%;padding:6px 10px;font-size:12px;min-height:32px;">
+    <div id="edQuickAddRes" style="display:none;max-height:130px;overflow-y:auto;background:#0b1120;border:1px solid var(--border);border-radius:8px;margin-top:4px;"></div>
+  </div></div>`;
+  box.innerHTML = html;
+}
+
+function removeEditParsedItem(i) {
+  editParsedParts.splice(i, 1);
+  syncEditFieldsFromParts();
+  renderEditItemsManager();
+}
+
+function filterEditQuickAdd() {
+  const inp = document.getElementById('edQuickAddQ');
+  const res = document.getElementById('edQuickAddRes');
+  if (!inp || !res || typeof ings === 'undefined') return;
+  const term = inp.value.trim().toLowerCase();
+  if (!term) { res.style.display = 'none'; res.innerHTML = ''; return; }
+  const matches = ings.filter(x => (x.name || '').toLowerCase().includes(term)).slice(0, 8);
+  if (!matches.length) {
+    res.innerHTML = '<div style="padding:6px 8px;font-size:11.5px;color:var(--muted);">No DB match — add via Daily Builder or edit totals below.</div>';
+    res.style.display = 'block';
+    return;
+  }
+  res.innerHTML = '';
+  matches.forEach(m => {
+    const row = document.createElement('div');
+    row.style.cssText = 'display:flex;justify-content:space-between;align-items:center;padding:6px 8px;border-bottom:1px solid var(--border);font-size:12px;cursor:pointer;';
+    row.innerHTML = `<span>${m.name} (${m.qty || 1} ${m.unit || 'serving'})</span><b style="color:var(--emerald);">+ ${m.cal || 0} kcal</b>`;
+    row.onclick = () => {
+      const isEx = m.type === 'Exercise';
+      const lbl = (m.qty || 1) + ' ' + (m.unit || 'serving') + ' ' + m.name;
+      const lipidNote = !isEx ? `, ${m.prot || 0}g P, ${m.satFat || 0}g Sat, ${m.transFat || 0}g Trans, ${m.chol || 0}mg Chol` : '';
+      editParsedParts.push({
+        raw: `${lbl} (${m.cal || 0} kcal${lipidNote})`,
+        label: lbl,
+        cal: Math.round(Number(m.cal) || 0),
+        prot: Math.round(Number(m.prot) || 0),
+        sat: Number(m.satFat) || 0,
+        trans: Number(m.transFat) || 0,
+        chol: Math.round(Number(m.chol) || 0)
+      });
+      syncEditFieldsFromParts();
+      renderEditItemsManager();
+    };
+    res.appendChild(row);
+  });
+  res.style.display = 'block';
+}
+
 function openEditModal(idx) {
   editingIdx = idx;
   const item = logs[idx];
@@ -1674,6 +1819,8 @@ function openEditModal(idx) {
   document.getElementById('edSat').value = item.SatFat || 0;
   document.getElementById('edTrans').value = item.TransFat || 0;
   document.getElementById('edChol').value = item.Cholesterol || 0;
+  editParsedParts = parseLoggedIngredients(item.Ingredients || '', item.Item, item);
+  renderEditItemsManager();
   document.getElementById('editModal').classList.remove('hidden');
 }
 
@@ -1892,6 +2039,16 @@ function renderTray() {
   document.getElementById('buildProt').textContent = totProt + 'g prot • Sat ' + totSat + 'g | Trans ' + totTrans + 'g | Chol ' + totChol + 'mg';
 }
 
+function removeReceiptItem(idx) {
+  tray.splice(idx, 1);
+  renderTray();
+  if (!tray.length) {
+    closeReceipt();
+    return;
+  }
+  openReceipt();
+}
+
 function openReceipt() {
   if (!tray.length) return alert('Add at least one item first.');
   const selVal = document.getElementById('t').value;
@@ -1904,7 +2061,7 @@ function openReceipt() {
   let totCal = 0, totProt = 0, totSat = 0, totTrans = 0, totChol = 0, names = [], details = [];
   const linesBox = document.getElementById('rcLines'); linesBox.innerHTML = '';
 
-  tray.forEach(m => {
+  tray.forEach((m, idx) => {
     const calc = getItemCalc(m);
     totCal += calc.cal; totProt += calc.prot; totSat += calc.sat; totTrans += calc.trans; totChol += calc.chol;
     const label = m.qty + ' ' + m.unit + (m.qty > 1 && !['g','ml','oz','tbsp','tsp'].includes(m.unit) ? 's' : '') + ' ' + m.name;
@@ -1912,11 +2069,38 @@ function openReceipt() {
     const lipidNote = !isWorkout ? ', ' + calc.prot + 'g P, ' + calc.sat + 'g Sat, ' + calc.trans + 'g Trans, ' + calc.chol + 'mg Chol' : '';
     details.push(label + ' (' + calc.cal + ' kcal' + lipidNote + ')');
 
-    const line = document.createElement('div'); line.className = 'rc-line';
-    const lSpan = document.createElement('span'); lSpan.textContent = label;
-    const rSpan = document.createElement('b'); rSpan.textContent = calc.cal + ' kcal' + (!isWorkout ? ' • ' + calc.prot + 'g P • ' + calc.sat + 'g Sat' : '');
-    line.append(lSpan, rSpan); linesBox.appendChild(line);
+    const line = document.createElement('div');
+    line.className = 'rc-line';
+    line.style.cssText = 'display:flex;justify-content:space-between;align-items:center;gap:8px;';
+    const lSpan = document.createElement('span');
+    lSpan.style.flex = '1';
+    lSpan.textContent = label;
+    const rightWrap = document.createElement('span');
+    rightWrap.style.cssText = 'display:inline-flex;align-items:center;gap:6px;flex-shrink:0;';
+    const rSpan = document.createElement('b');
+    rSpan.textContent = calc.cal + ' kcal' + (!isWorkout ? ' • ' + calc.prot + 'g P' : '');
+    const rmBtn = document.createElement('button');
+    rmBtn.type = 'button';
+    rmBtn.className = 'del';
+    rmBtn.textContent = '✕';
+    rmBtn.title = 'Remove item';
+    rmBtn.style.cssText = 'padding:2px 6px;min-height:22px;font-size:11px;';
+    rmBtn.onclick = () => removeReceiptItem(idx);
+    rightWrap.append(rSpan, rmBtn);
+    line.append(lSpan, rightWrap);
+    linesBox.appendChild(line);
   });
+
+  const addMoreRow = document.createElement('div');
+  addMoreRow.style.cssText = 'margin-top:8px;text-align:right;';
+  const addMoreBtn = document.createElement('button');
+  addMoreBtn.type = 'button';
+  addMoreBtn.className = 'sm-btn';
+  addMoreBtn.style.cssText = 'font-size:11.5px;padding:4px 10px;color:var(--cyan);border-color:var(--cyan);';
+  addMoreBtn.textContent = '+ Add More Items';
+  addMoreBtn.onclick = () => closeReceipt();
+  addMoreRow.appendChild(addMoreBtn);
+  linesBox.appendChild(addMoreRow);
 
   const finalTitle = customTitle || names.join(' + ');
   pendingReceipt = {
@@ -3720,7 +3904,7 @@ function clearBuilderSearch() {
   const link = document.createElement('link');
   link.id = 'fpBarlowFont';
   link.rel = 'stylesheet';
-  link.href = ['https://fonts.', 'https://googleapis.com'].join('');
+  link.href = 'https://' + 'fonts' + '.' + 'googleapis' + '.com/css2?family=Barlow:wght@400;500;600;700;800&display=swap';
   document.head.appendChild(link);
 })();
 </script>
