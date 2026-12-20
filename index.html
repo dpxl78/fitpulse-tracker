@@ -1040,6 +1040,62 @@ body.light-mode #fpChartFloatingTip {
   box-shadow: 0 4px 12px rgba(244, 63, 94, 0.5);
   z-index: 2;
 }
+/* Field Label Breathing Room, Hide Native Number Arrows & Left/Right −/+ Steppers */
+label {
+  display: block;
+  margin-bottom: 5px;
+}
+input[type="number"]::-webkit-inner-spin-button,
+input[type="number"]::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+input[type="number"] {
+  -moz-appearance: textfield;
+}
+.fp-stepper-wrap {
+  display: flex;
+  align-items: center;
+  background: var(--panel2);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  overflow: hidden;
+  height: 42px;
+}
+.fp-stepper-wrap:focus-within {
+  border-color: var(--cyan);
+  box-shadow: 0 0 0 2px rgba(6, 182, 212, 0.25);
+}
+.fp-stepper-btn {
+  width: 36px;
+  height: 100%;
+  min-height: 40px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--cyan);
+  font-size: 18px;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.fp-stepper-btn:active {
+  background: rgba(6, 182, 212, 0.14);
+}
+.fp-stepper-wrap input {
+  flex: 1;
+  min-width: 0;
+  border: none !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  text-align: center;
+  font-weight: 700;
+  padding: 6px 2px !important;
+  height: 100%;
+}
 </style>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#06b6d4">
@@ -1399,7 +1455,10 @@ body.light-mode #fpChartFloatingTip {
           </div>
 
           <div class="card" style="margin-top:10px;">
-            <h3 style="margin-top:0;">Personal Body Profile (Mifflin-St Jeor BMR &amp; Protein)</h3>
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;">
+              <h3 style="margin:0;">Personal Body Profile (Mifflin-St Jeor BMR &amp; Protein)</h3>
+              <button type="button" id="profUnitBtn" class="sm-btn" onclick="toggleProfileUnitMode()" style="font-size:11px;padding:5px 9px;min-height:28px;flex-shrink:0;">Imperial ⇄ Metric</button>
+            </div>
             <p style="font-size:13px;color:var(--muted);margin-top:0;">Your resting burn and <code>0.8 g/lb</code> protein goal auto-adjust from these settings.</p>
             <div class="row">
               <div class="col">
@@ -1412,17 +1471,29 @@ body.light-mode #fpChartFloatingTip {
               </div>
               <div class="col">
                 <label style="font-size:12px;color:var(--muted);">Age (Years)</label>
-                <input type="number" id="profAge" placeholder="Enter age" min="15" max="100">
+                <div class="fp-stepper-wrap">
+                  <button type="button" class="fp-stepper-btn" onclick="stepProfileAge('profAge', -1)">−</button>
+                  <input type="number" id="profAge" placeholder="Age" min="15" max="100">
+                  <button type="button" class="fp-stepper-btn" onclick="stepProfileAge('profAge', 1)">+</button>
+                </div>
               </div>
             </div>
             <div class="row">
               <div class="col">
-                <label style="font-size:12px;color:var(--muted);">Height (Inches, e.g. 74 = 6'2")</label>
-                <input type="number" id="profHeight" placeholder="Enter height (in)" min="48" max="90">
+                <label id="profHeightLbl" style="font-size:12px;color:var(--muted);">Height (Ft &amp; In)</label>
+                <div class="fp-stepper-wrap">
+                  <button type="button" class="fp-stepper-btn" onclick="stepProfileHeight('profHeight', -1)">−</button>
+                  <input type="text" id="profHeight" placeholder="e.g. 6' 2&quot;" onblur="formatHeightInput('profHeight')" onkeydown="if(event.key==='Enter'){event.preventDefault();formatHeightInput('profHeight');}">
+                  <button type="button" class="fp-stepper-btn" onclick="stepProfileHeight('profHeight', 1)">+</button>
+                </div>
               </div>
               <div class="col">
-                <label style="font-size:12px;color:var(--muted);">Starting Weight (lbs)</label>
-                <input type="number" id="profStartWt" placeholder="Enter weight (lbs)" min="70" max="700">
+                <label id="profWeightLbl" style="font-size:12px;color:var(--muted);">Starting Weight (lbs)</label>
+                <div class="fp-stepper-wrap">
+                  <button type="button" class="fp-stepper-btn" onclick="stepProfileWeight('profStartWt', -1)">−</button>
+                  <input type="number" step="0.5" id="profStartWt" placeholder="e.g. 185" min="30" max="700">
+                  <button type="button" class="fp-stepper-btn" onclick="stepProfileWeight('profStartWt', 1)">+</button>
+                </div>
               </div>
             </div>
             <button type="button" class="btn" style="margin-top:10px;" onclick="saveUserProfile()">Save Profile to My Sheet</button>
@@ -1577,10 +1648,11 @@ body.light-mode #fpChartFloatingTip {
       <div style="font-size:13px;font-weight:600;color:var(--muted);">Lets track!</div>
     </div>
 
-    <div style="margin-bottom:12px;">
-      <b style="font-size:17px;color:var(--cyan);">Build your Personal Body Profile</b>
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:14px;">
+      <b style="font-size:16.5px;color:var(--cyan);">Build your Personal Body Profile</b>
+      <button type="button" id="onbUnitBtn" class="sm-btn" onclick="toggleProfileUnitMode()" style="font-size:11px;padding:5px 9px;min-height:28px;flex-shrink:0;">Imperial ⇄ Metric</button>
     </div>
-    <div class="row" style="margin-bottom:8px;">
+    <div class="row" style="margin-bottom:10px;">
       <div class="col">
         <label style="font-size:11.5px;color:var(--muted);">Biological Sex</label>
         <select id="onbSex">
@@ -1591,17 +1663,29 @@ body.light-mode #fpChartFloatingTip {
       </div>
       <div class="col">
         <label style="font-size:11.5px;color:var(--muted);">Age (Years)</label>
-        <input type="number" id="onbAge" placeholder="Age" min="15" max="100">
+        <div class="fp-stepper-wrap">
+          <button type="button" class="fp-stepper-btn" onclick="stepProfileAge('onbAge', -1)">−</button>
+          <input type="number" id="onbAge" placeholder="Age" min="15" max="100">
+          <button type="button" class="fp-stepper-btn" onclick="stepProfileAge('onbAge', 1)">+</button>
+        </div>
       </div>
     </div>
-    <div class="row" style="margin-bottom:12px;">
+    <div class="row" style="margin-bottom:14px;">
       <div class="col">
-        <label style="font-size:11.5px;color:var(--muted);">Height (Inches)</label>
-        <input type="number" id="onbHeight" placeholder="e.g. 70" min="48" max="90">
+        <label id="onbHeightLbl" style="font-size:11.5px;color:var(--muted);">Height (Ft &amp; In)</label>
+        <div class="fp-stepper-wrap">
+          <button type="button" class="fp-stepper-btn" onclick="stepProfileHeight('onbHeight', -1)">−</button>
+          <input type="text" id="onbHeight" placeholder="e.g. 6' 2&quot;" onblur="formatHeightInput('onbHeight')" onkeydown="if(event.key==='Enter'){event.preventDefault();formatHeightInput('onbHeight');}">
+          <button type="button" class="fp-stepper-btn" onclick="stepProfileHeight('onbHeight', 1)">+</button>
+        </div>
       </div>
       <div class="col">
-        <label style="font-size:11.5px;color:var(--muted);">Current Weight (lbs)</label>
-        <input type="number" id="onbWeight" placeholder="e.g. 185" min="70" max="700">
+        <label id="onbWeightLbl" style="font-size:11.5px;color:var(--muted);">Current Weight (lbs)</label>
+        <div class="fp-stepper-wrap">
+          <button type="button" class="fp-stepper-btn" onclick="stepProfileWeight('onbWeight', -1)">−</button>
+          <input type="number" step="0.5" id="onbWeight" placeholder="e.g. 185" min="30" max="700">
+          <button type="button" class="fp-stepper-btn" onclick="stepProfileWeight('onbWeight', 1)">+</button>
+        </div>
       </div>
     </div>
     <button type="button" class="btn" style="width:100%;justify-content:center;" onclick="submitOnboardingProfile()">Save Personal Body Profile</button>
@@ -5042,13 +5126,149 @@ function dismissOnboardingProfileModal() {
   }
 }
 
+let profileUnitSystem = localStorage.getItem('fitPrefUnit') || 'imperial';
+
+function formatInchesToFeetStr(totalIn) {
+  const clamped = Math.max(48, Math.min(90, Math.round(Number(totalIn) || 70)));
+  const ft = Math.floor(clamped / 12);
+  const inch = clamped % 12;
+  return `${ft}' ${inch}"`;
+}
+
+function parseHeightToInches(rawVal) {
+  const str = String(rawVal || '').trim();
+  if (!str) return 0;
+
+  if (profileUnitSystem === 'metric') {
+    const cm = parseFloat(str.replace(/[^\d.]/g, ''));
+    if (!cm || isNaN(cm)) return 0;
+    return Math.round(cm / 2.54);
+  }
+
+  // Match separators: 6'2, 6' 2", 6,2, 6.2, 6-2, 6 2
+  const sepMatch = str.match(/^(\d)\s*['’,.\-\s]\s*(\d{1,2})\s*["”]?$/);
+  if (sepMatch) {
+    const ft = parseInt(sepMatch[1], 10);
+    const inch = Math.min(11, parseInt(sepMatch[2], 10));
+    return ft * 12 + inch;
+  }
+
+  // Match compact 2-digit feet+inches like "62" -> 6' 2" (when first digit is 4..7 and second is 0..9)
+  if (/^[4-7]\d$/.test(str)) {
+    const ft = parseInt(str[0], 10);
+    const inch = parseInt(str[1], 10);
+    return ft * 12 + inch;
+  }
+
+  // Otherwise treat as direct total inches (e.g. 74 -> 6' 2")
+  const num = parseFloat(str.replace(/[^\d.]/g, ''));
+  return num && !isNaN(num) ? Math.round(num) : 0;
+}
+
+function formatHeightInput(inputId) {
+  const inp = document.getElementById(inputId);
+  if (!inp || !inp.value.trim()) return;
+  if (profileUnitSystem === 'metric') {
+    const cm = Math.round(parseFloat(inp.value.replace(/[^\d.]/g, '')) || 0);
+    if (cm > 0) inp.value = cm + ' cm';
+  } else {
+    const inches = parseHeightToInches(inp.value);
+    if (inches > 0) inp.value = formatInchesToFeetStr(inches);
+  }
+}
+
+function stepProfileAge(inputId, delta) {
+  const inp = document.getElementById(inputId);
+  if (!inp) return;
+  const cur = parseInt(inp.value, 10) || 25;
+  inp.value = Math.max(15, Math.min(100, cur + delta));
+}
+
+function stepProfileHeight(inputId, delta) {
+  const inp = document.getElementById(inputId);
+  if (!inp) return;
+  if (profileUnitSystem === 'metric') {
+    const curCm = Math.round(parseFloat(String(inp.value).replace(/[^\d.]/g, '')) || 175);
+    const nextCm = Math.max(120, Math.min(230, curCm + delta));
+    inp.value = nextCm + ' cm';
+  } else {
+    const curIn = parseHeightToInches(inp.value) || 68;
+    const nextIn = Math.max(48, Math.min(90, curIn + delta));
+    inp.value = formatInchesToFeetStr(nextIn);
+  }
+}
+
+function stepProfileWeight(inputId, delta) {
+  const inp = document.getElementById(inputId);
+  if (!inp) return;
+  if (profileUnitSystem === 'metric') {
+    const curKg = parseFloat(inp.value) || 80;
+    inp.value = Math.max(30, Math.min(320, +(curKg + delta * 0.5).toFixed(1)));
+  } else {
+    const curLbs = parseFloat(inp.value) || 175;
+    inp.value = Math.max(70, Math.min(700, +(curLbs + delta).toFixed(1)));
+  }
+}
+
+function syncProfileUnitLabels() {
+  const isMet = profileUnitSystem === 'metric';
+  ['onbHeightLbl', 'profHeightLbl'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.textContent = isMet ? 'Height (cm)' : 'Height (Ft & In)';
+  });
+  ['onbWeightLbl', 'profWeightLbl'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.textContent = isMet ? 'Current Weight (kg)' : 'Current Weight (lbs)';
+  });
+  ['onbHeight', 'profHeight'].forEach(id => {
+    const inp = document.getElementById(id);
+    if (inp) inp.placeholder = isMet ? 'e.g. 180 cm' : `e.g. 6' 2"`;
+  });
+  ['onbWeight', 'profStartWt'].forEach(id => {
+    const inp = document.getElementById(id);
+    if (inp) inp.placeholder = isMet ? 'e.g. 82' : 'e.g. 185';
+  });
+  ['onbUnitBtn', 'profUnitBtn'].forEach(id => {
+    const btn = document.getElementById(id);
+    if (btn) btn.textContent = isMet ? 'Metric (cm / kg)' : 'Imperial (ft / lbs)';
+  });
+}
+
+function toggleProfileUnitMode() {
+  const wasMetric = profileUnitSystem === 'metric';
+  const pairs = [['onbHeight', 'onbWeight'], ['profHeight', 'profStartWt']];
+
+  pairs.forEach(([hId, wId]) => {
+    const hInp = document.getElementById(hId);
+    const wInp = document.getElementById(wId);
+    if (hInp && hInp.value.trim()) {
+      const inches = parseHeightToInches(hInp.value);
+      if (inches > 0) {
+        hInp.value = wasMetric ? formatInchesToFeetStr(inches) : Math.round(inches * 2.54) + ' cm';
+      }
+    }
+    if (wInp && wInp.value.trim()) {
+      const wVal = parseFloat(wInp.value);
+      if (!isNaN(wVal) && wVal > 0) {
+        wInp.value = wasMetric ? +(wVal * 2.20462).toFixed(1) : +(wVal / 2.20462).toFixed(1);
+      }
+    }
+  });
+
+  profileUnitSystem = wasMetric ? 'imperial' : 'metric';
+  syncProfileUnitLabels();
+}
+syncProfileUnitLabels();
+
 const ONBOARDING_TEST_PREVIEW_ONLY = true;
 
 async function submitOnboardingProfile() {
+  formatHeightInput('onbHeight');
   const sex = document.getElementById('onbSex')?.value || '';
   const age = Number(document.getElementById('onbAge')?.value) || 0;
-  const height = Number(document.getElementById('onbHeight')?.value) || 0;
-  const weight = Number(document.getElementById('onbWeight')?.value) || 0;
+  const height = parseHeightToInches(document.getElementById('onbHeight')?.value);
+  const rawWt = Number(document.getElementById('onbWeight')?.value) || 0;
+  const weight = profileUnitSystem === 'metric' ? +(rawWt * 2.20462).toFixed(1) : rawWt;
 
   if (!sex || age < 15 || height < 48 || weight < 70) {
     alert('Please fill out your sex, age, height, and current weight for accurate tracking.');
