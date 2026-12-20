@@ -1120,7 +1120,241 @@ input[type="number"] {
   stroke-dashoffset: 18;
   animation: fpConfettiRays 0.65s ease-out 0.12s forwards;
 }
-</style>
+/* Mobile Single-Column Accordion Settings (Thin Hierarchy + Hairline Dividers) */
+#vSet,
+#vSet *:not(#btnStartDeleteFlow) {
+  font-weight: 400 !important;
+}
+#vSet h3 {
+  font-weight: 300 !important;
+  font-size: 16px !important;
+  letter-spacing: 0.3px;
+}
+.set-acc-section {
+  border-bottom: 1px solid var(--border);
+  padding: 2px 0;
+}
+.set-acc-hdr {
+  width: 100%;
+  background: transparent !important;
+  border: none !important;
+  padding: 14px 2px !important;
+  min-height: 44px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  cursor: pointer;
+  color: var(--text) !important;
+  font-size: 13px !important;
+  font-weight: 300 !important;
+  letter-spacing: 2.2px;
+  text-transform: uppercase;
+  text-align: left;
+  transition: color 0.25s ease;
+}
+.set-acc-section.open .set-acc-hdr {
+  color: var(--cyan) !important;
+}
+.set-acc-chevron {
+  font-size: 11px;
+  color: var(--muted);
+  transition: transform 0.34s cubic-bezier(0.22, 1, 0.36, 1), color 0.25s ease;
+}
+.set-acc-section.open .set-acc-chevron {
+  transform: rotate(180deg);
+  color: var(--cyan);
+}
+.set-acc-body {
+  overflow: hidden;
+  max-height: 0px;
+  opacity: 0;
+  padding: 0 2px 0 14px;
+  transform: translateY(-4px);
+  transition: max-height 0.4s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.3s ease, padding 0.3s ease, transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.set-acc-section.open .set-acc-body {
+  max-height: 1100px;
+  opacity: 1;
+  padding: 2px 2px 16px 14px;
+  transform: translateY(0);
+}
+.set-flat-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 0;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.14);
+}
+.set-flat-row:last-child {
+  border-bottom: none;
+}
+.set-flat-title {
+  font-size: 12.5px;
+  color: var(--text);
+}
+.set-flat-sub {
+  font-size: 10.5px;
+  color: var(--muted);
+  margin-top: 2px;
+}
+#btnStartDeleteFlow {
+  font-weight: 700 !important;
+}
+<div id="vSet" class="hidden">
+    <div style="display:flex;justify-content:space-between;align-items:center;padding-bottom:10px;border-bottom:1px solid var(--border);margin-bottom:4px;">
+      <h3 style="margin:0;">Settings</h3>
+      <button type="button" class="sm-btn" onclick="go('dash')" style="font-size:11.5px;padding:5px 10px;min-height:30px;">← Dashboard</button>
+    </div>
+
+    <!-- GENERAL ACCORDION -->
+    <div id="setAccGeneral" class="set-acc-section open">
+      <button type="button" class="set-acc-hdr" onclick="toggleSettingsAccordion('general')">
+        <span>GENERAL</span>
+        <span class="set-acc-chevron">▾</span>
+      </button>
+
+      <div id="setPanelGeneral" class="set-acc-body">
+        <div class="set-flat-row">
+          <div>
+            <div class="set-flat-title">Appearance</div>
+            <div id="themeModeLbl" class="set-flat-sub">Dark Mode</div>
+          </div>
+          <label class="fp-switch" title="Dark / Light Mode">
+            <input type="checkbox" id="togThemeMode" checked onchange="handleThemeToggle(this)">
+            <span class="fp-slider"></span>
+          </label>
+        </div>
+
+        <div class="set-flat-row" style="padding-left:12px;">
+          <div>
+            <div class="set-flat-title" style="font-size:12px;">Sync to device setting</div>
+            <div id="themeSyncLbl" class="set-flat-sub">Off (Manual theme saved on device)</div>
+          </div>
+          <label class="fp-switch" title="Sync Appearance to Device Setting">
+            <input type="checkbox" id="togThemeSync" onchange="handleThemeSyncToggle(this)">
+            <span class="fp-slider"></span>
+          </label>
+        </div>
+
+        <div class="set-flat-row">
+          <div>
+            <div class="set-flat-title">Sound Effects</div>
+            <div id="soundStateLbl" class="set-flat-sub">Off (Setup later)</div>
+          </div>
+          <label class="fp-switch" title="Sound On / Off">
+            <input type="checkbox" id="togSound" onchange="saveGeneralPref('fitPrefSound', this.checked, 'soundStateLbl', 'On (Setup later)', 'Off (Setup later)')">
+            <span class="fp-slider"></span>
+          </label>
+        </div>
+
+        <div class="set-flat-row">
+          <div>
+            <div class="set-flat-title">Measurements</div>
+            <div id="unitStateLbl" class="set-flat-sub">Imperial (lbs / oz)</div>
+          </div>
+          <button type="button" id="btnUnitToggle" class="sm-btn" onclick="toggleMeasurementUnit()" style="font-size:11px;padding:5px 9px;min-height:28px;">Imperial ⇄ Metric</button>
+        </div>
+
+        <div class="set-flat-row">
+          <div>
+            <div class="set-flat-title">Notifications</div>
+            <div id="notifStateLbl" class="set-flat-sub">Off</div>
+          </div>
+          <label class="fp-switch" title="Notifications">
+            <input type="checkbox" id="togNotif" onchange="handleNotifToggle(this)">
+            <span class="fp-slider"></span>
+          </label>
+        </div>
+      </div>
+    </div>
+
+    <!-- ACCOUNT ACCORDION -->
+    <div id="setAccAccount" class="set-acc-section">
+      <button type="button" class="set-acc-hdr" onclick="toggleSettingsAccordion('accounts')">
+        <span>ACCOUNT</span>
+        <span class="set-acc-chevron">▾</span>
+      </button>
+
+      <div id="setPanelAccounts" class="set-acc-body">
+        <div style="padding:8px 0 12px;border-bottom:1px solid rgba(148,163,184,0.14);">
+          <div class="set-flat-title" style="margin-bottom:2px;">Google Account &amp; Sync</div>
+          <div class="set-flat-sub" style="margin-bottom:10px;">Sync logs with your private FitPulse_Tracker_Database sheet in Google Drive.</div>
+
+          <div style="display:flex;flex-direction:column;gap:8px;">
+            <button type="button" class="btn" style="background:var(--emerald);color:#042f2e;font-size:12.5px;padding:9px;" onclick="sync()">↻ Sync Database Now</button>
+            <button type="button" id="googleAuthBtn" class="btn" style="background:#ffffff;color:#0f172a;font-size:12.5px;padding:9px;display:flex;align-items:center;justify-content:center;gap:8px;" onclick="signInWithGoogle('select_account')">◉ Sign in with Google</button>
+            <div id="accountActionsRow" class="hidden" style="display:flex;gap:8px;">
+              <button type="button" class="sm-btn" style="flex:1;justify-content:center;font-size:11.5px;" onclick="signInWithGoogle('select_account')">↻ Switch Account</button>
+              <button type="button" class="del" style="flex:1;justify-content:center;font-size:11.5px;" onclick="signOutGoogle()">Sign Out</button>
+            </div>
+          </div>
+          <small id="st" style="color:var(--emerald);display:block;margin-top:6px;font-size:11px;">Ready.</small>
+        </div>
+
+        <div style="padding:12px 0;border-bottom:1px solid rgba(148,163,184,0.14);">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:4px;">
+            <div class="set-flat-title">Personal Body Profile (Mifflin-St Jeor BMR &amp; Protein)</div>
+            <button type="button" id="profUnitBtn" class="sm-btn" onclick="toggleProfileUnitMode()" style="font-size:10.5px;padding:4px 8px;min-height:26px;flex-shrink:0;">Imperial ⇄ Metric</button>
+          </div>
+          <div class="set-flat-sub" style="margin-bottom:10px;">Your resting burn and 0.8 g/lb protein goal auto-adjust from these settings.</div>
+
+          <div class="row" style="margin-bottom:8px;">
+            <div class="col">
+              <label style="font-size:11px;color:var(--muted);">Biological Sex</label>
+              <select id="profSex" style="font-size:12.5px;">
+                <option value="">Select sex...</option>
+                <option value="Male">Male</option>
+                <option value="Female">Female</option>
+              </select>
+            </div>
+            <div class="col">
+              <label style="font-size:11px;color:var(--muted);">Age (Years)</label>
+              <div class="fp-stepper-wrap">
+                <button type="button" class="fp-stepper-btn" onclick="stepProfileAge('profAge', -1)">−</button>
+                <input type="number" id="profAge" placeholder="Age" min="15" max="100" style="font-size:12.5px;">
+                <button type="button" class="fp-stepper-btn" onclick="stepProfileAge('profAge', 1)">+</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="row" style="margin-bottom:10px;">
+            <div class="col">
+              <label id="profHeightLbl" style="font-size:11px;color:var(--muted);">Height (Ft &amp; In)</label>
+              <div class="fp-stepper-wrap">
+                <button type="button" class="fp-stepper-btn" onclick="stepProfileHeight('profHeight', -1)">−</button>
+                <input type="text" id="profHeight" placeholder="e.g. 6' 2&quot;" style="font-size:12.5px;" onblur="formatHeightInput('profHeight')" onkeydown="if(event.key==='Enter'){event.preventDefault();formatHeightInput('profHeight');}">
+                <button type="button" class="fp-stepper-btn" onclick="stepProfileHeight('profHeight', 1)">+</button>
+              </div>
+            </div>
+            <div class="col">
+              <label id="profWeightLbl" style="font-size:11px;color:var(--muted);">Starting Weight (lbs)</label>
+              <div class="fp-stepper-wrap">
+                <button type="button" class="fp-stepper-btn" onclick="stepProfileWeight('profStartWt', -1)">−</button>
+                <input type="number" step="0.5" id="profStartWt" placeholder="e.g. 185" min="30" max="700" style="font-size:12.5px;">
+                <button type="button" class="fp-stepper-btn" onclick="stepProfileWeight('profStartWt', 1)">+</button>
+              </div>
+            </div>
+          </div>
+
+          <button type="button" class="btn" style="font-size:12.5px;padding:9px;" onclick="saveUserProfile()">Save Profile to My Sheet</button>
+        </div>
+
+        <div style="padding-top:12px;display:flex;justify-content:flex-end;">
+          <button type="button" id="btnStartDeleteFlow" class="del" style="width:auto;padding:7px 14px;font-size:12px;" onclick="openDeleteAccountModal()">Delete Account</button>
+        </div>
+      </div>
+    </div>
+
+    <details style="margin-top:12px;">
+      <summary style="font-size:11px;color:var(--muted);cursor:pointer;">Advanced: Shared AI Proxy / Legacy Apps Script URL</summary>
+      <div style="padding:8px 0;">
+        <input id="url" placeholder="Paste your Google Apps Script /exec URL here..." style="font-size:12px;">
+        <button type="button" class="sm-btn" style="margin-top:8px;font-size:11px;" onclick="syncLegacyAppsScript()">Sync Legacy URL</button>
+      </div>
+    </details>
+  </div>
+</div>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#06b6d4">
 </head>
@@ -4907,15 +5141,26 @@ function openBuilderCalendar(e) {
   }
 })();
 function switchSettingsTab(tab) {
-  const isGen = tab === 'general';
-  const genPanel = document.getElementById('setPanelGeneral');
-  const accPanel = document.getElementById('setPanelAccounts');
-  const genBtn = document.getElementById('setTabGeneral');
-  const accBtn = document.getElementById('setTabAccounts');
-  if (genPanel) genPanel.classList.toggle('hidden', !isGen);
-  if (accPanel) accPanel.classList.toggle('hidden', isGen);
-  if (genBtn) genBtn.classList.toggle('active', isGen);
-  if (accBtn) accBtn.classList.toggle('active', !isGen);
+  const genSec = document.getElementById('setAccGeneral');
+  const accSec = document.getElementById('setAccAccount');
+  if (!genSec || !accSec) return;
+  if (tab === 'general') {
+    genSec.classList.add('open');
+    accSec.classList.remove('open');
+  } else if (tab === 'accounts') {
+    accSec.classList.add('open');
+    genSec.classList.remove('open');
+  } else {
+    genSec.classList.remove('open');
+    accSec.classList.remove('open');
+  }
+}
+
+function toggleSettingsAccordion(tab) {
+  const target = document.getElementById(tab === 'general' ? 'setAccGeneral' : 'setAccAccount');
+  if (!target) return;
+  const wasOpen = target.classList.contains('open');
+  switchSettingsTab(wasOpen ? 'none' : tab);
 }
 
 function getDevicePrefersDark() {
