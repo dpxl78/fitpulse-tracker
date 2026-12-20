@@ -953,14 +953,14 @@ body.light-mode #fpChartFloatingTip {
   color: #0f172a !important;
   box-shadow: 0 10px 25px rgba(15, 23, 42, 0.16) !important;
 }
-/* Persistent Missing-Profile Top Warning Banner (Very Top Above Everything) */
+/* Persistent Missing-Profile Top Warning Banner (Above Every Page & Every Modal) */
 #missingProfileBanner {
   position: fixed;
   top: 0;
   left: 0;
   right: 0;
   width: 100%;
-  z-index: 980;
+  z-index: 9999 !important;
   background: linear-gradient(90deg, rgba(225, 29, 72, 0.98), rgba(190, 18, 60, 0.98));
   color: #ffffff !important;
   padding: 7px 14px;
@@ -1428,33 +1428,8 @@ body.light-mode #fpChartFloatingTip {
             <button type="button" class="btn" style="margin-top:10px;" onclick="saveUserProfile()">Save Profile to My Sheet</button>
           </div>
 
-          <div style="margin-top:10px;">
-            <div style="display:flex;justify-content:flex-end;">
-              <button type="button" id="btnStartDeleteFlow" class="del" style="width:auto;padding:7px 14px;font-size:12px;" onclick="openDeleteStage1()">Delete Account</button>
-            </div>
-
-            <div id="deleteStage1Box" class="card hidden" style="border-color:rgba(244,63,94,0.4);margin-top:8px;">
-              <p style="font-size:12.5px;color:var(--muted);line-height:1.45;margin:0 0 10px;">
-                Deleting your account starts a <b>30-day cycle</b>. On day 30, all personal logs, profile data, and Google permissions connected to your email will be permanently removed. You will be signed out and disconnected from sync immediately, but you can sign back in within 30 days to restore everything.
-              </p>
-              <div style="font-size:13.5px;font-weight:700;color:var(--text);margin-bottom:10px;">Are you sure you want to delete your account?</div>
-              <div style="display:flex;gap:8px;">
-                <button type="button" class="del" style="flex:1;justify-content:center;padding:9px;" onclick="openDeleteStage2()">Yes</button>
-                <button type="button" class="sm-btn" style="flex:1;justify-content:center;padding:9px;" onclick="resetDeleteFlow()">No</button>
-              </div>
-            </div>
-
-            <div id="deleteStage2Box" class="card hidden" style="border-color:rgba(244,63,94,0.4);margin-top:8px;">
-              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
-                <span style="font-size:12px;font-weight:700;color:var(--rose);">Final Confirmation</span>
-                <button type="button" class="sm-btn" style="padding:3px 8px;min-height:24px;font-size:11px;" onclick="resetDeleteFlow()">Cancel</button>
-              </div>
-              <div id="deleteSliderTrack" class="fp-slide-del-track">
-                <div id="deleteSliderFill" class="fp-slide-del-fill"></div>
-                <div id="deleteSliderThumb" class="fp-slide-del-thumb">❯❯</div>
-                <span id="deleteSliderLabel" style="font-size:12.5px;font-weight:700;color:var(--rose);pointer-events:none;">To delete account, slide</span>
-              </div>
-            </div>
+          <div style="margin-top:12px;display:flex;justify-content:flex-end;">
+            <button type="button" id="btnStartDeleteFlow" class="del" style="width:auto;padding:7px 14px;font-size:12px;" onclick="openDeleteAccountModal()">Delete Account</button>
           </div>
         </div>
 
@@ -1633,7 +1608,46 @@ body.light-mode #fpChartFloatingTip {
   </div>
 </div>
 
-<div id="accountRecoveryModal" class="fp-center-modal hidden">
+<div id="deleteAccountModal" class="fp-center-modal hidden" onclick="if(event.target===this) closeDeleteAccountModal()">
+  <div class="fp-center-sheet" style="border-color:var(--rose);">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+      <b style="font-size:16px;color:var(--rose);">Delete Account</b>
+      <button type="button" class="sm-btn" onclick="closeDeleteAccountModal()" style="padding:4px 10px;min-height:28px;font-size:12px;">✕ Close</button>
+    </div>
+
+    <div id="deleteModalStage1">
+      <p style="font-size:12.5px;color:var(--muted);line-height:1.45;margin:0 0 12px;">
+        Deleting your account starts a <b>30-day cycle</b>. On day 30, all personal logs, profile data, and Google permissions connected to your email will be permanently removed. You will be signed out and disconnected from sync immediately, but you can sign back in within 30 days to restore everything.
+      </p>
+      <div style="font-size:13.5px;font-weight:700;color:var(--text);margin-bottom:12px;">Are you sure you want to delete your account?</div>
+      <div style="display:flex;gap:10px;">
+        <button type="button" class="del" style="flex:1;justify-content:center;padding:10px;" onclick="advanceDeleteToSlider()">Yes</button>
+        <button type="button" class="sm-btn" style="flex:1;justify-content:center;padding:10px;" onclick="closeDeleteAccountModal()">No</button>
+      </div>
+    </div>
+
+    <div id="deleteModalStage2" class="hidden">
+      <p style="font-size:12.5px;color:var(--muted);line-height:1.4;margin:0 0 12px;">
+        Slide all the way to the right to schedule your account for deletion in <b>30 days</b>.
+      </p>
+      <div id="deleteSliderTrack" class="fp-slide-del-track">
+        <div id="deleteSliderFill" class="fp-slide-del-fill"></div>
+        <div id="deleteSliderThumb" class="fp-slide-del-thumb">❯❯</div>
+        <span id="deleteSliderLabel" style="font-size:12.5px;font-weight:700;color:var(--rose);pointer-events:none;">To delete account, slide</span>
+      </div>
+    </div>
+
+    <div id="deleteModalStage3" class="hidden" style="text-align:center;padding:8px 0;">
+      <div style="font-size:15px;font-weight:800;color:var(--rose);margin-bottom:6px;">30-Day Deletion Preview Triggered</div>
+      <p style="font-size:12.5px;color:var(--muted);line-height:1.45;margin:0 0 12px;">
+        In live mode, your account is now signed out, sync is disconnected, and permanent removal runs on day 30. (Sandbox active — your account was not altered.)
+      </p>
+      <button type="button" class="sm-btn" style="width:100%;justify-content:center;" onclick="closeDeleteAccountModal()">Done</button>
+    </div>
+  </div>
+</div>
+
+<div id="accountRecoveryModal" class="fp-center-modal hidden" onclick="if(event.target===this) this.classList.add('hidden')">
   <div class="fp-center-sheet" style="border-color:var(--rose);">
     <h3 style="margin:0 0 8px;font-size:16px;color:var(--rose);">Account Scheduled for Deletion</h3>
     <p id="recoveryModalMsg" style="font-size:13px;color:var(--text);line-height:1.45;margin:0 0 14px;"></p>
@@ -4839,22 +4853,24 @@ function renderDeletionState() {
   }
 }
 
-function openDeleteStage1() {
-  document.getElementById('btnStartDeleteFlow')?.classList.add('hidden');
-  document.getElementById('deleteStage1Box')?.classList.remove('hidden');
-  document.getElementById('deleteStage2Box')?.classList.add('hidden');
+const ACCOUNT_FLOWS_SANDBOX_ONLY = true;
+
+function openDeleteAccountModal() {
+  document.getElementById('deleteModalStage1')?.classList.remove('hidden');
+  document.getElementById('deleteModalStage2')?.classList.add('hidden');
+  document.getElementById('deleteModalStage3')?.classList.add('hidden');
+  resetDeleteSliderThumb();
+  document.getElementById('deleteAccountModal')?.classList.remove('hidden');
 }
 
-function openDeleteStage2() {
-  document.getElementById('deleteStage1Box')?.classList.add('hidden');
-  document.getElementById('deleteStage2Box')?.classList.remove('hidden');
+function advanceDeleteToSlider() {
+  document.getElementById('deleteModalStage1')?.classList.add('hidden');
+  document.getElementById('deleteModalStage2')?.classList.remove('hidden');
   resetDeleteSliderThumb();
 }
 
-function resetDeleteFlow() {
-  document.getElementById('btnStartDeleteFlow')?.classList.remove('hidden');
-  document.getElementById('deleteStage1Box')?.classList.add('hidden');
-  document.getElementById('deleteStage2Box')?.classList.add('hidden');
+function closeDeleteAccountModal() {
+  document.getElementById('deleteAccountModal')?.classList.add('hidden');
   resetDeleteSliderThumb();
 }
 
@@ -4866,6 +4882,13 @@ function resetDeleteSliderThumb() {
 }
 
 async function executeScheduledAccountDeletion() {
+  if (ACCOUNT_FLOWS_SANDBOX_ONLY) {
+    document.getElementById('deleteModalStage2')?.classList.add('hidden');
+    document.getElementById('deleteModalStage3')?.classList.remove('hidden');
+    resetDeleteSliderThumb();
+    return;
+  }
+
   const emailKey = (userEmail || localStorage.getItem('fpUserEmail') || 'default').toLowerCase();
   const deletedAt = Date.now();
   localStorage.setItem('fitDeleteScheduledAt_' + emailKey, String(deletedAt));
@@ -4882,13 +4905,14 @@ async function executeScheduledAccountDeletion() {
   userProfile = { sex: '', age: '', height: '', startWt: '' };
   localStorage.removeItem('fpUserProfile');
   localStorage.removeItem('sheetUrl');
-  resetDeleteFlow();
+  closeDeleteAccountModal();
   if (typeof signOutGoogle === 'function') signOutGoogle();
   applyProfileToUI();
   alert('Your account has been scheduled for deletion in 30 days and signed out.');
 }
 
 async function purgeExpiredAccountAndPermissions(sheetIdToTrash) {
+  if (ACCOUNT_FLOWS_SANDBOX_ONLY) return;
   if (googleAccessToken && sheetIdToTrash) {
     try {
       await gFetch(G_API + '/drive/v3/files/' + sheetIdToTrash, {
@@ -4912,6 +4936,10 @@ let pendingDeletedEmailKey = '';
 async function confirmRestoreAccount(shouldRestore) {
   const modal = document.getElementById('accountRecoveryModal');
   if (modal) modal.classList.add('hidden');
+
+  if (ACCOUNT_FLOWS_SANDBOX_ONLY) {
+    return;
+  }
 
   if (!shouldRestore) {
     if (typeof signOutGoogle === 'function') signOutGoogle();
@@ -4973,16 +5001,24 @@ async function confirmRestoreAccount(shouldRestore) {
 function openOnboardingProfileModal() {
   const modal = document.getElementById('onboardingProfileModal');
   if (!modal) return;
-  if (document.getElementById('onbSex')) document.getElementById('onbSex').value = userProfile.sex || '';
-  if (document.getElementById('onbAge')) document.getElementById('onbAge').value = userProfile.age || '';
-  if (document.getElementById('onbHeight')) document.getElementById('onbHeight').value = userProfile.height || '';
-  if (document.getElementById('onbWeight')) document.getElementById('onbWeight').value = userProfile.startWt || '';
+  if (document.getElementById('onbSex')) document.getElementById('onbSex').value = '';
+  if (document.getElementById('onbAge')) document.getElementById('onbAge').value = '';
+  if (document.getElementById('onbHeight')) document.getElementById('onbHeight').value = '';
+  if (document.getElementById('onbWeight')) document.getElementById('onbWeight').value = '';
   modal.classList.remove('hidden');
 }
 
 function dismissOnboardingProfileModal() {
   document.getElementById('onboardingProfileModal')?.classList.add('hidden');
   updateMissingProfileBanner();
+
+  if (ACCOUNT_FLOWS_SANDBOX_ONLY) {
+    const msgEl = document.getElementById('recoveryModalMsg');
+    if (msgEl) {
+      msgEl.innerHTML = `This account was deleted and will be permanently removed in <b>28 days</b>. Do you want to restore your account?`;
+    }
+    document.getElementById('accountRecoveryModal')?.classList.remove('hidden');
+  }
 }
 
 const ONBOARDING_TEST_PREVIEW_ONLY = true;
