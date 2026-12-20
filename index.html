@@ -660,11 +660,38 @@ svg, #vDash svg, #pieView, #lineView, #barView, #lipidView, .chart-box, #vDash .
   line-height: 1.15em;
   text-align: center;
 }
-/* Burn Chart Smooth Bar Fill & All-Dates Calendar Modal */
+/* Burn Chart Smooth Bar Fill, Accordion Collapse & All-Dates Calendar Modal */
 .burn-bar-fill {
   height: 100%;
   width: 0%;
   transition: width 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+}
+#burnExtraWrap {
+  overflow: hidden;
+  max-height: 0px;
+  opacity: 0;
+  transition: max-height 0.34s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.26s ease;
+}
+#burnExtraWrap.open {
+  max-height: 620px;
+  opacity: 1;
+}
+.burn-chevron-btn {
+  background: transparent;
+  border: none;
+  color: var(--cyan);
+  font-size: 16px;
+  font-weight: 800;
+  line-height: 1;
+  padding: 4px 16px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.25s ease, opacity 0.2s ease;
+}
+.burn-chevron-btn:active {
+  transform: scale(0.92);
 }
 #burnAllDatesModal {
   position: fixed;
@@ -2917,23 +2944,20 @@ function renderExtraCharts() {
   }
 
   if (barBox) {
-    if (typeof window.burnDaysShown !== 'number') window.burnDaysShown = 5;
+    if (typeof window.burnExpanded !== 'boolean') window.burnExpanded = false;
     const revKeys = allKeys.slice().reverse();
-    const shownKeys = revKeys.slice(0, window.burnDaysShown);
-    const maxKcal = Math.max(3000, ...shownKeys.map(k => Math.max(groupedMap[k].eat, groupedMap[k].bmr + groupedMap[k].ex)));
+    const firstFive = revKeys.slice(0, 5);
+    const nextFive = revKeys.slice(5, 10);
+    const maxKcal = Math.max(3000, ...revKeys.slice(0, 10).map(k => Math.max(groupedMap[k].eat, groupedMap[k].bmr + groupedMap[k].ex)));
 
-    let rowsHtml = '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;flex-wrap:wrap;gap:6px;">' +
-      '<b style="font-size:13px;">▥ Intake vs. Burn (<span style="color:var(--rose);">■</span> Eaten • <span style="color:var(--emerald);">■</span> Burn)</b>' +
-    '</div>';
-
-    shownKeys.forEach(k => {
+    const buildBurnRowHtml = (k) => {
       const row = groupedMap[k];
       const eatVal = row.eat;
       const burnVal = row.bmr + row.ex;
       const eatPct = Math.min(100, Math.round((eatVal / maxKcal) * 100));
       const burnPct = Math.min(100, Math.round((burnVal / maxKcal) * 100));
       const diff = eatVal - burnVal;
-      rowsHtml +=
+      return (
         '<div style="margin-bottom:10px;padding-bottom:8px;border-bottom:1px dashed var(--border);">' +
           '<div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px;">' +
             '<b>' + row.label + (per !== 'daily' ? ' (' + row.activeDays + 'd)' : '') + '</b>' +
@@ -2949,13 +2973,32 @@ function renderExtraCharts() {
             '<div style="flex:1;background:var(--border);height:10px;border-radius:6px;overflow:hidden;"><div class="burn-bar-fill" data-target-w="' + burnPct + '%" style="background:var(--emerald);"></div></div>' +
             '<span style="width:68px;text-align:right;font-size:11px;font-weight:700;">' + burnVal.toLocaleString() + '</span>' +
           '</div>' +
-        '</div>';
-    });
+        '</div>'
+      );
+    };
 
-    if (window.burnDaysShown < 10 && revKeys.length > 5) {
-      rowsHtml += '<button type="button" class="sm-btn" onclick="expandBurnMoreDays()" style="width:100%;justify-content:center;padding:8px;margin-top:2px;">More</button>';
-    } else {
-      rowsHtml += '<button type="button" class="sm-btn" onclick="openBurnCalendarModal()" style="width:100%;justify-content:center;padding:8px;margin-top:2px;color:var(--cyan);border-color:var(--cyan);">See All Dates</button>';
+    let rowsHtml = '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;flex-wrap:wrap;gap:6px;">' +
+      '<b style="font-size:13px;">▥ Intake vs. Burn (<span style="color:var(--rose);">■</span> Eaten • <span style="color:var(--emerald);">■</span> Burn)</b>' +
+    '</div>';
+
+    firstFive.forEach(k => { rowsHtml += buildBurnRowHtml(k); });
+
+    if (nextFive.length > 0) {
+      rowsHtml += '<div id="burnExtraWrap" class="' + (window.burnExpanded ? 'open' : '') + '">';
+      nextFive.forEach(k => { rowsHtml += buildBurnRowHtml(k); });
+      rowsHtml += '<div style="text-align:center;padding:4px 0 2px;">' +
+        '<span onclick="openBurnCalendarModal()" style="font-size:12px;font-weight:700;color:var(--cyan);cursor:pointer;text-decoration:underline;">See All Dates</span>' +
+      '</div></div>';
+
+      rowsHtml += '<div style="text-align:center;margin-top:2px;">' +
+        '<button type="button" id="burnChevronBtn" class="burn-chevron-btn" onclick="toggleBurnExpand(event)" title="Show more or fewer dates">' +
+          (window.burnExpanded ? '︽' : '︾') +
+        '</button>' +
+      '</div>';
+    } else if (revKeys.length > 0) {
+      rowsHtml += '<div style="text-align:center;padding:4px 0 2px;">' +
+        '<span onclick="openBurnCalendarModal()" style="font-size:12px;font-weight:700;color:var(--cyan);cursor:pointer;text-decoration:underline;">See All Dates</span>' +
+      '</div>';
     }
 
     barBox.innerHTML = rowsHtml;
@@ -4309,10 +4352,44 @@ function clearBuilderSearch() {
 let burnCalYear = new Date().getFullYear();
 let burnCalMonth = new Date().getMonth();
 
-function expandBurnMoreDays() {
-  window.burnDaysShown = 10;
-  if (typeof renderExtraCharts === 'function') renderExtraCharts();
+function collapseBurnToFive() {
+  window.burnExpanded = false;
+  const wrap = document.getElementById('burnExtraWrap');
+  const chev = document.getElementById('burnChevronBtn');
+  if (wrap) wrap.classList.remove('open');
+  if (chev) chev.textContent = '︾';
 }
+
+function toggleBurnExpand(e) {
+  if (e) e.stopPropagation();
+  window.burnExpanded = !window.burnExpanded;
+  const wrap = document.getElementById('burnExtraWrap');
+  const chev = document.getElementById('burnChevronBtn');
+  if (wrap) {
+    wrap.classList.toggle('open', window.burnExpanded);
+    if (window.burnExpanded) {
+      wrap.querySelectorAll('.burn-bar-fill').forEach(bar => {
+        bar.style.width = '0%';
+        requestAnimationFrame(() => {
+          requestAnimationFrame(() => {
+            bar.style.width = bar.getAttribute('data-target-w') || '0%';
+          });
+        });
+      });
+    }
+  }
+  if (chev) chev.textContent = window.burnExpanded ? '︽' : '︾';
+}
+
+document.addEventListener('pointerdown', (e) => {
+  if (!window.burnExpanded) return;
+  const barBox = document.getElementById('viewBarChart');
+  const calModal = document.getElementById('burnAllDatesModal');
+  if (calModal && calModal.classList.contains('open')) return;
+  if (barBox && !barBox.contains(e.target)) {
+    collapseBurnToFive();
+  }
+});
 
 function buildBurnOdoNumber(numVal, delayMs = 0) {
   const str = Math.round(numVal).toLocaleString();
@@ -4444,6 +4521,7 @@ function renderBurnCalendarGrid(slideStep = 0) {
 function openBurnCalendarModal() {
   const modal = document.getElementById('burnAllDatesModal');
   if (!modal) return;
+  collapseBurnToFive();
   const activeIso = ((document.getElementById('chartDate') || {}).value) || (typeof todayStr !== 'undefined' ? todayStr : '');
   if (activeIso && activeIso.includes('-')) {
     const p = activeIso.split('-').map(Number);
