@@ -2512,7 +2512,6 @@ if (typeof origSyncForAvatar === 'function') {
 }
 
 function resumeAndSyncOnReload() {
-  if (typeof draw === 'function') draw();
   if (localStorage.getItem('fpKeepSignedIn') !== '1') return;
 
   if (isTokenLikelyValid()) {
