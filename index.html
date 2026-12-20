@@ -2241,11 +2241,13 @@ function updateMissingProfileBanner() {
   const topbarH = topbar ? Math.ceil(topbar.offsetHeight || 56) : 56;
   const stickyCtrl = document.getElementById('stickyDashControls');
   if (stickyCtrl) {
-    stickyCtrl.style.setProperty('top', (bannerH + topbarH) + 'px', 'important');
+    stickyCtrl.style.setProperty('top', (bannerH + topbarH + 8) + 'px', 'important');
+    stickyCtrl.style.setProperty('padding-top', '10px', 'important');
+    stickyCtrl.style.setProperty('padding-bottom', '8px', 'important');
   }
   const wrap = document.querySelector('.wrap');
   if (wrap) {
-    wrap.style.setProperty('padding-top', (bannerH + topbarH + 12) + 'px', 'important');
+    wrap.style.setProperty('padding-top', (bannerH + 12) + 'px', 'important');
   }
   ['vRep', 'vSet', 'vInfo'].forEach(id => {
     const view = document.getElementById(id);
