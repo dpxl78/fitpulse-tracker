@@ -1,9 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <link rel="preconnect" href="https://googleapis.com">
-  <link rel="preconnect" href="https://gstatic.com" crossorigin>
-  <link href="https://googleapis.com" rel="stylesheet">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>⚡︎ FitPulse Tracker</title>
@@ -3717,6 +3714,14 @@ function clearBuilderSearch() {
       origRenderTray.apply(this, arguments);
     };
   }
+})();
+(function loadBarlowFont() {
+  if (document.getElementById('fpBarlowFont')) return;
+  const link = document.createElement('link');
+  link.id = 'fpBarlowFont';
+  link.rel = 'stylesheet';
+  link.href = ['https://fonts.', 'https://googleapis.com'].join('');
+  document.head.appendChild(link);
 })();
 </script>
 </body>
