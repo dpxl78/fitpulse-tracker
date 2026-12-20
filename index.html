@@ -544,6 +544,39 @@ svg, #vDash svg, #pieView, #lineView, #barView, #lipidView, .chart-box, #vDash .
 .fp-switch input:checked + .fp-slider::before {
   transform: translateX(20px);
 }
+/* Keep Receipt Modal (#rcModal) Above Daily Builder + 0.5s Checkmark Overlay */
+#rcModal {
+  z-index: 3000 !important;
+}
+#builderModalSheet {
+  position: relative;
+}
+#builderSuccessOverlay {
+  position: absolute;
+  inset: 0;
+  z-index: 60;
+  background: rgba(9, 13, 22, 0.88);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border-radius: 18px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.5s ease-in-out;
+}
+#builderSuccessOverlay.show {
+  opacity: 1;
+}
+@keyframes fpDrawCheck {
+  to { stroke-dashoffset: 0; }
+}
+#builderSuccessOverlay.show .fp-check-stroke {
+  animation: fpDrawCheck 0.42s cubic-bezier(0.22, 1, 0.36, 1) 0.08s forwards;
+}
 </style>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#06b6d4">
@@ -556,7 +589,7 @@ svg, #vDash svg, #pieView, #lineView, #barView, #lipidView, .chart-box, #vDash .
       <span style="font-size:12px;color:var(--cyan);font-weight:600;letter-spacing:0.3px;">Stay healthy</span>
     </div>
     <div style="display:flex;gap:5px;align-items:center;flex-shrink:0;">
-      <button type="button" id="topAddBtn" class="sm-btn" onclick="openBuilderModal()" title="Log Meal or Workout" style="width:38px;height:38px;min-height:38px;padding:0;display:inline-flex;align-items:center;justify-content:center;background:var(--cyan);color:#090d16;border-color:var(--cyan);">
+      <button type="button" id="topAddBtn" class="sm-btn" onclick="openBuilderModal()" title="Daily Builder" style="width:38px;height:38px;min-height:38px;padding:0;display:inline-flex;align-items:center;justify-content:center;background:var(--cyan);color:#090d16;border-color:var(--cyan);">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" style="display:block;"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
       </button>
       <button type="button" id="topSyncBtn" class="sm-btn" onclick="handleTopSync()" title="Refresh data without leaving page" style="width:38px;height:38px;min-height:38px;padding:0;display:inline-flex;align-items:center;justify-content:center;">
@@ -567,7 +600,7 @@ svg, #vDash svg, #pieView, #lineView, #barView, #lipidView, .chart-box, #vDash .
 
     <div id="navDropdown" class="nav">
       <button type="button" id="bDash" class="active" onclick="selectMenuTab('dash')">◈ Dashboard</button>
-      <button type="button" id="bAdd" onclick="selectMenuTab('add')">＋ Meal &amp; Workout Builder</button>
+      <button type="button" id="bAdd" onclick="selectMenuTab('add')">＋ Daily Builder</button>
       <button type="button" id="bRep" onclick="selectMenuTab('rep')">▤ Full Report (<span id="cnt">0</span>)</button>
       <button type="button" id="bSet" onclick="selectMenuTab('set')">⚙ Settings</button>
     </div>
@@ -683,8 +716,16 @@ svg, #vDash svg, #pieView, #lineView, #barView, #lipidView, .chart-box, #vDash .
 
   <div id="builderModalBackdrop" onclick="if(event.target===this) closeBuilderModal()">
     <div id="builderModalSheet">
+      <div id="builderSuccessOverlay" aria-hidden="true">
+        <div style="width:68px;height:68px;border-radius:50%;background:rgba(16,185,129,0.16);border:2px solid var(--emerald);display:flex;align-items:center;justify-content:center;box-shadow:0 0 24px rgba(16,185,129,0.35);">
+          <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="var(--emerald)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+            <polyline class="fp-check-stroke" points="20 6 9 17 4 12" style="stroke-dasharray:26;stroke-dashoffset:26;"/>
+          </svg>
+        </div>
+        <div id="builderSuccessTitle" style="font-size:16px;font-weight:800;color:var(--emerald);">Logged to Daily!</div>
+      </div>
       <div id="builderModalHeader" style="display:flex;justify-content:space-between;align-items:center;padding-bottom:10px;margin-bottom:6px;position:sticky;top:-12px;background:transparent;z-index:20;padding-top:4px;">
-        <b style="font-size:15px;color:var(--cyan);">＋ Meal &amp; Workout Builder</b>
+        <b style="font-size:15px;color:var(--cyan);">＋ Daily Builder</b>
         <button type="button" class="sm-btn" onclick="closeBuilderModal()" style="padding:5px 11px;font-size:13px;">✕ Close</button>
       </div>
       <div id="vAdd">
@@ -3615,3 +3656,4 @@ function cancelAccountDeletion() {
 </script>
 </body>
 </html>
+
