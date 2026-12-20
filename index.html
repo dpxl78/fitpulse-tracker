@@ -829,10 +829,21 @@ html, body, body * {
   transition: max-height 0.34s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.24s ease, padding 0.24s ease;
 }
 .db-cat-group.open .db-cat-body {
-  max-height: 760px;
+  max-height: 215px;
+  overflow-y: auto;
   opacity: 1;
-  padding: 8px 12px 10px;
+  padding: 8px 12px 12px;
   border-top-color: var(--border);
+  scroll-behavior: smooth;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+.db-cat-group.open .db-cat-body::-webkit-scrollbar {
+  width: 4px;
+}
+.db-cat-group.open .db-cat-body::-webkit-scrollbar-thumb {
+  background: rgba(6, 182, 212, 0.45);
+  border-radius: 4px;
 }
 .db-ing-line {
   display: block;
@@ -846,24 +857,6 @@ html, body, body * {
   display: flex;
   flex-direction: column;
   gap: 3px;
-}
-.db-ing-scroll.is-capped {
-  max-height: 178px;
-  overflow-y: auto;
-  padding-right: 4px;
-  padding-bottom: 14px;
-  scroll-behavior: smooth;
-  overscroll-behavior: contain;
-  -webkit-overflow-scrolling: touch;
-  -webkit-mask-image: linear-gradient(to bottom, black 0%, black 84%, transparent 100%);
-  mask-image: linear-gradient(to bottom, black 0%, black 84%, transparent 100%);
-}
-.db-ing-scroll.is-capped::-webkit-scrollbar {
-  width: 4px;
-}
-.db-ing-scroll.is-capped::-webkit-scrollbar-thumb {
-  background: rgba(6, 182, 212, 0.45);
-  border-radius: 4px;
 }
 .db-entry-block {
   padding: 8px 0;
@@ -3540,8 +3533,9 @@ function draw() {
             .map((s, idxPart, arrParts) => (idxPart < arrParts.length - 1 && !s.endsWith(')')) ? s + ')' : s.trim())
             .filter(Boolean);
 
+          grp.totalLines = (grp.totalLines || 0) + parts.length;
           const sub = document.createElement('div');
-          sub.className = 'db-ing-scroll' + (parts.length > 8 ? ' is-capped' : '');
+          sub.className = 'db-ing-scroll';
 
           parts.forEach(lineTxt => {
             const lineEl = document.createElement('div');
@@ -3551,18 +3545,17 @@ function draw() {
             sub.appendChild(lineEl);
           });
           entryDiv.appendChild(sub);
-
-          if (parts.length > 8) {
-            const scrollHint = document.createElement('div');
-            scrollHint.style.cssText = 'font-size:10.5px;color:var(--cyan);opacity:0.8;margin-top:3px;text-align:right;';
-            scrollHint.textContent = `↕ Scroll to view all ${parts.length} items`;
-            entryDiv.appendChild(scrollHint);
-          }
         }
 
         body.appendChild(entryDiv);
       });
 
+      if ((grp.totalLines || 0) > 8) {
+        const catHint = document.createElement('div');
+        catHint.style.cssText = 'font-size:10.5px;color:var(--cyan);opacity:0.85;margin-top:8px;padding-top:6px;border-top:1px dashed var(--border);text-align:center;';
+        catHint.textContent = `↕ Scroll inside ${cat} to view all ${grp.totalLines} items`;
+        body.appendChild(catHint);
+      }
       box.append(hdr, body);
       bList.appendChild(box);
     });
