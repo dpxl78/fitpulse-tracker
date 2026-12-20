@@ -634,6 +634,32 @@ svg, #vDash svg, #pieView, #lineView, #barView, #lipidView, .chart-box, #vDash .
   transform: scale(1.05);
   display: inline-block;
 }
+/* 0.5s Slot-Machine Digit Odometer for KPI Cards */
+.fp-odo-wrap {
+  display: inline-flex;
+  align-items: baseline;
+  overflow: hidden;
+  vertical-align: bottom;
+}
+.fp-odo-col {
+  display: inline-block;
+  height: 1.15em;
+  line-height: 1.15em;
+  overflow: hidden;
+  vertical-align: bottom;
+}
+.fp-odo-strip {
+  display: flex;
+  flex-direction: column;
+  will-change: transform;
+  transition: transform 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.fp-odo-strip span {
+  display: block;
+  height: 1.15em;
+  line-height: 1.15em;
+  text-align: center;
+}
 </style>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#06b6d4">
@@ -4047,6 +4073,98 @@ function clearBuilderSearch() {
   new MutationObserver(syncHistoryUI).observe(res, { childList: true, subtree: true });
   const st = document.getElementById('aiStatus');
   if (st) new MutationObserver(syncHistoryUI).observe(st, { childList: true, characterData: true, subtree: true });
+})();
+(function initKpiSlotOdometer() {
+  const kpiIds = ['sEat', 'sBurn', 'sNet', 'sProt', 'sLipid', 'sChol', 'sWt'];
+  const prevValues = {};
+
+  function buildDigitDrum(targetDigit, direction = 1) {
+    const col = document.createElement('span');
+    col.className = 'fp-odo-col';
+    const strip = document.createElement('span');
+    strip.className = 'fp-odo-strip';
+
+    const targetNum = Number(targetDigit);
+    const seq = [];
+    for (let step = 0; step <= 6; step++) {
+      const d = (targetNum - (6 - step) * direction + 100) % 10;
+      seq.push(d);
+    }
+
+    seq.forEach(d => {
+      const cell = document.createElement('span');
+      cell.textContent = String(d);
+      strip.appendChild(cell);
+    });
+
+    strip.style.transform = 'translateY(0%)';
+    col.appendChild(strip);
+
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        const endPct = -((seq.length - 1) / seq.length) * 100;
+        strip.style.transform = `translateY(${endPct.toFixed(4)}%)`;
+      });
+    });
+
+    return col;
+  }
+
+  function animateTextNumbers(el, rawText, dir) {
+    const parts = rawText.split(/(-?\d[\d,.]*)/g);
+    el.innerHTML = '';
+
+    parts.forEach(part => {
+      if (!part) return;
+      if (/^-?\d[\d,.]*$/.test(part)) {
+        const wrap = document.createElement('span');
+        wrap.className = 'fp-odo-wrap';
+        for (const ch of part) {
+          if (/\d/.test(ch)) {
+            wrap.appendChild(buildDigitDrum(ch, dir));
+          } else {
+            const sym = document.createElement('span');
+            sym.textContent = ch;
+            wrap.appendChild(sym);
+          }
+        }
+        el.appendChild(wrap);
+      } else {
+        el.appendChild(document.createTextNode(part));
+      }
+    });
+  }
+
+  function runKpiOdometer() {
+    kpiIds.forEach(id => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      const currentText = (el.textContent || '').trim();
+      if (!currentText) return;
+
+      if (prevValues[id] === undefined) {
+        prevValues[id] = currentText;
+        return;
+      }
+      if (prevValues[id] === currentText) return;
+
+      const oldNum = parseFloat(prevValues[id].replace(/,/g, '')) || 0;
+      const newNum = parseFloat(currentText.replace(/,/g, '')) || 0;
+      const dir = newNum >= oldNum ? 1 : -1;
+      prevValues[id] = currentText;
+
+      animateTextNumbers(el, currentText, dir);
+    });
+  }
+
+  const origDraw = window.draw;
+  if (typeof origDraw === 'function') {
+    window.draw = function() {
+      origDraw.apply(this, arguments);
+      runKpiOdometer();
+    };
+  }
+  setTimeout(runKpiOdometer, 300);
 })();
 </script>
 </body>
