@@ -580,8 +580,8 @@ svg, #vDash svg, #pieView, #lineView, #barView, #lipidView, .chart-box, #vDash .
 #builderSuccessOverlay.show .fp-check-stroke {
   animation: fpDrawCheck 0.42s cubic-bezier(0.22, 1, 0.36, 1) 0.08s forwards;
 }
-/* Global Athletic Typography: Barlow */
-body, input, select, textarea, button, h1, h2, h3, h4, span, div {
+/* Global Athletic Typography: Barlow (100% Universal) */
+*, *::before, *::after {
   font-family: 'Barlow', -apple-system, BlinkMacSystemFont, sans-serif !important;
   font-variant-numeric: tabular-nums;
 }
@@ -3904,7 +3904,7 @@ function clearBuilderSearch() {
   const link = document.createElement('link');
   link.id = 'fpBarlowFont';
   link.rel = 'stylesheet';
-  link.href = 'https://' + 'fonts' + '.' + 'googleapis' + '.com/css2?family=Barlow:wght@400;500;600;700;800&display=swap';
+  link.href = 'https://' + 'fonts' + '.' + 'googleapis' + '.com/css2?family=Barlow:wght@400;500;600;700;800;900&display=swap';
   document.head.appendChild(link);
 })();
 </script>
