@@ -755,6 +755,29 @@ svg, #vDash svg, #pieView, #lineView, #barView, #lipidView, .chart-box, #vDash .
   line-height: 1.12;
   margin-top: 2px;
 }
+/* Disable App-Wide Accidental Text Highlighting (Keep Inputs Selectable) */
+html, body, body * {
+  -webkit-user-select: none !important;
+  user-select: none !important;
+  -webkit-touch-callout: none !important;
+}
+input, textarea {
+  -webkit-user-select: text !important;
+  user-select: text !important;
+}
+
+/* Protein Line Draw & Synchronized Dot Fade+Zoom Animation */
+.prot-dot-node {
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: center;
+  transform: scale(0.25);
+  transition: opacity 0.26s ease-out, transform 0.32s cubic-bezier(0.22, 1.45, 0.36, 1);
+}
+.prot-dot-node.revealed {
+  opacity: 1;
+  transform: scale(1);
+}
 </style>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#06b6d4">
@@ -867,6 +890,10 @@ svg, #vDash svg, #pieView, #lineView, #barView, #lipidView, .chart-box, #vDash .
       <div id="viewBarChart" class="hidden" style="background:var(--panel2);border:1px solid var(--border);border-radius:14px;padding:14px;margin-top:10px;"></div>
       <div id="viewLipidChart" class="hidden" style="background:var(--panel2);border:1px solid var(--border);border-radius:14px;padding:14px;margin-top:10px;"></div>
 
+      <div style="display:flex;justify-content:space-between;align-items:center;margin:12px 2px 6px;">
+        <span style="font-size:11.5px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:0.4px;">Period Summary</span>
+        <span onclick="openBurnCalendarModal()" style="font-size:12.5px;font-weight:800;color:var(--cyan);cursor:pointer;padding:2px 6px;">See All</span>
+      </div>
       <div class="kpi-grid">
         <div class="kpi" style="border-color:var(--rose);"><small>Calories Eaten</small><b id="sEat">0 kcal</b></div>
         <div class="kpi" style="border-color:var(--emerald);"><small>Exercise + Auto Burn</small><b id="sBurn" style="color:var(--emerald);">0 kcal</b></div>
@@ -2914,6 +2941,7 @@ function renderExtraCharts() {
   const lipidBox = document.getElementById('viewLipidChart');
 
   if (lineBox) {
+    const prevProtKeys = window.lastProtVisibleKeys || [];
     const avgPeriodDays = Math.max(1, Math.round(visibleKeys.reduce((s, k) => s + groupedMap[k].activeDays, 0) / visibleKeys.length));
     const periodGoalProt = goalProt * avgPeriodDays;
     const maxP = Math.max(periodGoalProt + 20, ...visibleKeys.map(k => groupedMap[k].prot));
@@ -2922,6 +2950,7 @@ function renderExtraCharts() {
     const goalY = padT + plotH - ((periodGoalProt / maxP) * plotH);
 
     let pts = [], dots = '', labels = '';
+    const coords = [];
     visibleKeys.forEach((k, idx) => {
       const x = padL + (visibleKeys.length === 1 ? plotW / 2 : (idx / (visibleKeys.length - 1)) * plotW);
       const row = groupedMap[k];
@@ -2932,12 +2961,14 @@ function renderExtraCharts() {
         : '<span style="color:#fb7185;">Surplus: +' + diff.toLocaleString() + ' kcal</span>';
       const y = padT + plotH - ((row.prot / maxP) * plotH);
       pts.push(x.toFixed(1) + ',' + y.toFixed(1));
+      coords.push({ key: k, x, y, isExisting: prevProtKeys.includes(k) });
 
       const tipStr = '<b>' + row.label + (per !== 'daily' ? ' (' + row.activeDays + 'd)' : '') + '</b><br>Protein: <b>' + row.prot + 'g</b><br>Intake: ' + row.eat.toLocaleString() + ' kcal<br>Burned: -' + burn.toLocaleString() + ' kcal<br><b>' + netLbl + '</b><br>Sat/Trans: ' + row.sat + 'g / ' + row.trans + 'g • Chol: ' + row.chol + 'mg';
       const safeTip = tipStr.replace(/"/g, '&quot;');
       const shortX = per === 'daily' ? k.slice(5) : row.label.replace(/\s*\(\d+\)/, '').slice(0, 8);
+      const startCls = (prevProtKeys.length > 0 && prevProtKeys.includes(k)) ? 'prot-dot-node revealed' : 'prot-dot-node';
 
-      dots += '<g data-tip="' + safeTip + '" style="cursor:pointer;">' +
+      dots += '<g class="' + startCls + '" data-key="' + k + '" data-tip="' + safeTip + '" style="cursor:pointer;">' +
               '<circle cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="16" fill="transparent"/>' +
               '<circle cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="6" fill="var(--amber)" stroke="#fff" stroke-width="2"/>' +
               '<text x="' + x.toFixed(1) + '" y="' + (y - 10).toFixed(1) + '" text-anchor="middle" font-size="10" font-weight="800" fill="var(--text)">' + row.prot + 'g</text>' +
@@ -2952,10 +2983,50 @@ function renderExtraCharts() {
       '</div>' +
       '<svg viewBox="0 0 ' + w + ' ' + h + '" style="width:100%;height:auto;overflow:visible;">' +
         '<line x1="' + padL + '" y1="' + goalY.toFixed(1) + '" x2="' + (w - padR) + '" y2="' + goalY.toFixed(1) + '" stroke="var(--emerald)" stroke-width="1.5" stroke-dasharray="5,4"/>' +
-        '<polyline fill="none" stroke="var(--amber)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" points="' + pts.join(' ') + '"/>' +
+        '<polyline id="protMainLine" fill="none" stroke="var(--amber)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" points="' + pts.join(' ') + '"/>' +
         dots + labels +
       '</svg>';
-    applySlide(lineBox);
+
+    window.lastProtVisibleKeys = visibleKeys.slice();
+    const poly = lineBox.querySelector('#protMainLine');
+    const dotEls = Array.from(lineBox.querySelectorAll('.prot-dot-node'));
+
+    if (poly && typeof poly.getTotalLength === 'function') {
+      const totalLen = poly.getTotalLength() || 0;
+      const hasOverlap = prevProtKeys.length > 0 && coords.some(c => c.isExisting) && coords.some(c => !c.isExisting);
+
+      let startOffset = totalLen;
+      let animDur = 820;
+
+      if (hasOverlap) {
+        let existingLen = 0;
+        for (let i = 1; i < coords.length; i++) {
+          const seg = Math.hypot(coords[i].x - coords[i - 1].x, coords[i].y - coords[i - 1].y);
+          if (coords[i - 1].isExisting && coords[i].isExisting) existingLen += seg;
+        }
+        startOffset = Math.max(0, totalLen - existingLen);
+        animDur = 480;
+      }
+
+      poly.style.strokeDasharray = totalLen.toFixed(1);
+      poly.style.strokeDashoffset = startOffset.toFixed(1);
+
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          poly.style.transition = `stroke-dashoffset ${animDur}ms cubic-bezier(0.22, 1, 0.36, 1)`;
+          poly.style.strokeDashoffset = '0';
+
+          const newlyAdded = dotEls.filter((_, idx) => !coords[idx] || !coords[idx].isExisting || !hasOverlap);
+          newlyAdded.forEach((g, idx) => {
+            const ratio = newlyAdded.length <= 1 ? 0.35 : (idx / (newlyAdded.length - 1));
+            const delay = Math.round(ratio * (animDur * 0.85));
+            setTimeout(() => g.classList.add('revealed'), delay);
+          });
+        });
+      });
+    } else {
+      dotEls.forEach(g => g.classList.add('revealed'));
+    }
   }
 
   if (barBox) {
@@ -3001,9 +3072,7 @@ function renderExtraCharts() {
     if (nextFive.length > 0) {
       rowsHtml += '<div id="burnExtraWrap" class="' + (window.burnExpanded ? 'open' : '') + '">';
       nextFive.forEach(k => { rowsHtml += buildBurnRowHtml(k); });
-      rowsHtml += '<div style="text-align:center;padding:4px 0 6px;">' +
-        '<span onclick="openBurnCalendarModal()" style="font-size:12px;font-weight:700;color:var(--cyan);cursor:pointer;text-decoration:underline;">See All Dates</span>' +
-      '</div></div>';
+      rowsHtml += '</div>';
 
       rowsHtml += '<div style="text-align:center;margin-top:2px;">' +
         '<button type="button" id="burnChevronBtn" class="burn-chevron-btn" onclick="toggleBurnExpand(event)" style="display:inline-flex;align-items:center;gap:6px;font-size:12.5px;">' +
