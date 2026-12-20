@@ -2953,7 +2953,7 @@ function renderExtraCharts() {
     });
 
     if (window.burnDaysShown < 10 && revKeys.length > 5) {
-      rowsHtml += '<button type="button" class="sm-btn" onclick="expandBurnMoreDays()" style="width:100%;justify-content:center;padding:8px;margin-top:2px;">More (+5 Days)</button>';
+      rowsHtml += '<button type="button" class="sm-btn" onclick="expandBurnMoreDays()" style="width:100%;justify-content:center;padding:8px;margin-top:2px;">More</button>';
     } else {
       rowsHtml += '<button type="button" class="sm-btn" onclick="openBurnCalendarModal()" style="width:100%;justify-content:center;padding:8px;margin-top:2px;color:var(--cyan);border-color:var(--cyan);">See All Dates</button>';
     }
@@ -4314,7 +4314,7 @@ function expandBurnMoreDays() {
   if (typeof renderExtraCharts === 'function') renderExtraCharts();
 }
 
-function buildBurnOdoNumber(numVal) {
+function buildBurnOdoNumber(numVal, delayMs = 0) {
   const str = Math.round(numVal).toLocaleString();
   const wrap = document.createElement('span');
   wrap.className = 'fp-odo-wrap';
@@ -4338,12 +4338,12 @@ function buildBurnOdoNumber(numVal) {
       col.appendChild(strip);
       wrap.appendChild(col);
 
-      requestAnimationFrame(() => {
+      setTimeout(() => {
         requestAnimationFrame(() => {
           const endPct = -(6 / 7) * 100;
           strip.style.transform = `translateY(${endPct.toFixed(4)}%)`;
         });
-      });
+      }, delayMs);
     } else {
       const sym = document.createElement('span');
       sym.textContent = ch;
@@ -4419,13 +4419,14 @@ function renderBurnCalendarGrid(slideStep = 0) {
       const nums = document.createElement('div');
       nums.className = 'burn-cal-nums';
 
+      const dayDelay = Math.floor(Math.random() * 340);
       const burnLine = document.createElement('div');
       burnLine.style.color = 'var(--emerald)';
-      burnLine.appendChild(buildBurnOdoNumber(totBurn));
+      burnLine.appendChild(buildBurnOdoNumber(totBurn, dayDelay));
 
       const eatLine = document.createElement('div');
       eatLine.style.color = 'var(--rose)';
-      eatLine.appendChild(buildBurnOdoNumber(rec.eat));
+      eatLine.appendChild(buildBurnOdoNumber(rec.eat, dayDelay + 55));
 
       nums.append(burnLine, eatLine);
       cell.appendChild(nums);
