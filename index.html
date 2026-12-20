@@ -1608,52 +1608,51 @@ body.light-mode #fpChartFloatingTip {
   </div>
 </div>
 
-<div id="deleteAccountModal" class="fp-center-modal hidden" onclick="if(event.target===this) closeDeleteAccountModal()">
-  <div class="fp-center-sheet" style="border-color:var(--rose);">
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-      <b style="font-size:16px;color:var(--rose);">Delete Account</b>
-      <button type="button" class="sm-btn" onclick="closeDeleteAccountModal()" style="padding:4px 10px;min-height:28px;font-size:12px;">✕ Close</button>
+<div id="deleteAccountModal" class="fp-center-modal hidden">
+  <div class="fp-center-sheet" style="position:relative;overflow:hidden;border-color:var(--rose);text-align:center;">
+    <div id="deleteSuccessOverlay" style="position:absolute;inset:0;z-index:25;background:rgba(15,23,42,0.95);backdrop-filter:blur(8px);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;opacity:0;pointer-events:none;transition:opacity 0.25s ease;">
+      <svg width="64" height="64" viewBox="0 0 64 64" fill="none">
+        <circle cx="32" cy="32" r="28" stroke="#f43f5e" stroke-width="3.5" fill="rgba(244,63,94,0.16)"/>
+        <path class="fp-check-stroke" d="M20 33.5L28.5 42L45 24" stroke="#f43f5e" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      <div style="font-size:18px;font-weight:800;color:var(--rose);">Account Deleted</div>
+    </div>
+
+    <div style="margin-bottom:10px;">
+      <b style="font-size:15px;color:var(--muted);text-transform:uppercase;letter-spacing:0.6px;">Delete Account</b>
     </div>
 
     <div id="deleteModalStage1">
-      <p style="font-size:12.5px;color:var(--muted);line-height:1.45;margin:0 0 12px;">
-        Deleting your account starts a <b>30-day cycle</b>. On day 30, all personal logs, profile data, and Google permissions connected to your email will be permanently removed. You will be signed out and disconnected from sync immediately, but you can sign back in within 30 days to restore everything.
-      </p>
-      <div style="font-size:13.5px;font-weight:700;color:var(--text);margin-bottom:12px;">Are you sure you want to delete your account?</div>
-      <div style="display:flex;gap:10px;">
-        <button type="button" class="del" style="flex:1;justify-content:center;padding:10px;" onclick="advanceDeleteToSlider()">Yes</button>
-        <button type="button" class="sm-btn" style="flex:1;justify-content:center;padding:10px;" onclick="closeDeleteAccountModal()">No</button>
+      <div style="font-size:18.5px;font-weight:800;color:var(--rose);line-height:1.35;margin:4px 0 16px;">
+        Your account will be permanently deleted in 30 days. Are you sure?
+      </div>
+      <div style="display:flex;gap:10px;justify-content:center;">
+        <button type="button" class="del" style="flex:1;justify-content:center;padding:11px;font-size:14px;" onclick="advanceDeleteToSlider()">Yes</button>
+        <button type="button" class="sm-btn" style="flex:1;justify-content:center;padding:11px;font-size:14px;" onclick="closeDeleteAccountModal()">No</button>
       </div>
     </div>
 
     <div id="deleteModalStage2" class="hidden">
-      <p style="font-size:12.5px;color:var(--muted);line-height:1.4;margin:0 0 12px;">
-        Slide all the way to the right to schedule your account for deletion in <b>30 days</b>.
-      </p>
-      <div id="deleteSliderTrack" class="fp-slide-del-track">
+      <div style="font-size:16px;font-weight:800;color:var(--rose);line-height:1.35;margin:2px 0 14px;">
+        To delete account, slide
+      </div>
+      <div id="deleteSliderTrack" class="fp-slide-del-track" style="margin:0 auto 12px;">
         <div id="deleteSliderFill" class="fp-slide-del-fill"></div>
         <div id="deleteSliderThumb" class="fp-slide-del-thumb">❯❯</div>
-        <span id="deleteSliderLabel" style="font-size:12.5px;font-weight:700;color:var(--rose);pointer-events:none;">To delete account, slide</span>
+        <span id="deleteSliderLabel" style="font-size:13px;font-weight:700;color:var(--rose);pointer-events:none;">To delete account, slide</span>
       </div>
-    </div>
-
-    <div id="deleteModalStage3" class="hidden" style="text-align:center;padding:8px 0;">
-      <div style="font-size:15px;font-weight:800;color:var(--rose);margin-bottom:6px;">30-Day Deletion Preview Triggered</div>
-      <p style="font-size:12.5px;color:var(--muted);line-height:1.45;margin:0 0 12px;">
-        In live mode, your account is now signed out, sync is disconnected, and permanent removal runs on day 30. (Sandbox active — your account was not altered.)
-      </p>
-      <button type="button" class="sm-btn" style="width:100%;justify-content:center;" onclick="closeDeleteAccountModal()">Done</button>
+      <button type="button" class="sm-btn" style="width:100%;justify-content:center;padding:10px;font-size:13.5px;" onclick="closeDeleteAccountModal()">No</button>
     </div>
   </div>
 </div>
 
-<div id="accountRecoveryModal" class="fp-center-modal hidden" onclick="if(event.target===this) this.classList.add('hidden')">
-  <div class="fp-center-sheet" style="border-color:var(--rose);">
-    <h3 style="margin:0 0 8px;font-size:16px;color:var(--rose);">Account Scheduled for Deletion</h3>
-    <p id="recoveryModalMsg" style="font-size:13px;color:var(--text);line-height:1.45;margin:0 0 14px;"></p>
-    <div style="display:flex;gap:10px;">
-      <button type="button" class="btn" style="flex:1;justify-content:center;background:var(--emerald);color:#042f2e !important;" onclick="confirmRestoreAccount(true)">Yes, Restore</button>
-      <button type="button" class="del" style="flex:1;justify-content:center;" onclick="confirmRestoreAccount(false)">No, Sign Out</button>
+<div id="accountRecoveryModal" class="fp-center-modal hidden">
+  <div class="fp-center-sheet" style="border-color:var(--rose);text-align:center;">
+    <h3 style="margin:0 0 10px;font-size:17px;color:var(--rose);">Account Scheduled for Deletion</h3>
+    <p id="recoveryModalMsg" style="font-size:13.5px;color:var(--text);line-height:1.45;margin:0 0 16px;"></p>
+    <div style="display:flex;gap:10px;justify-content:center;">
+      <button type="button" class="btn" style="flex:1;justify-content:center;background:var(--emerald);color:#042f2e !important;padding:11px;" onclick="confirmRestoreAccount(true)">Yes, Restore</button>
+      <button type="button" class="del" style="flex:1;justify-content:center;padding:11px;" onclick="confirmRestoreAccount(false)">No</button>
     </div>
   </div>
 </div>
@@ -4855,10 +4854,30 @@ function renderDeletionState() {
 
 const ACCOUNT_FLOWS_SANDBOX_ONLY = true;
 
+function playDeleteCheckAnimation(onComplete) {
+  const overlay = document.getElementById('deleteSuccessOverlay');
+  if (!overlay) {
+    if (typeof onComplete === 'function') onComplete();
+    return;
+  }
+  const stroke = overlay.querySelector('.fp-check-stroke');
+  if (stroke) {
+    stroke.style.animation = 'none';
+    void stroke.offsetWidth;
+    stroke.style.animation = '';
+  }
+  overlay.style.opacity = '1';
+  setTimeout(() => {
+    overlay.style.opacity = '0';
+    if (typeof onComplete === 'function') onComplete();
+  }, 1100);
+}
+
 function openDeleteAccountModal() {
   document.getElementById('deleteModalStage1')?.classList.remove('hidden');
   document.getElementById('deleteModalStage2')?.classList.add('hidden');
-  document.getElementById('deleteModalStage3')?.classList.add('hidden');
+  const overlay = document.getElementById('deleteSuccessOverlay');
+  if (overlay) overlay.style.opacity = '0';
   resetDeleteSliderThumb();
   document.getElementById('deleteAccountModal')?.classList.remove('hidden');
 }
@@ -4871,6 +4890,8 @@ function advanceDeleteToSlider() {
 
 function closeDeleteAccountModal() {
   document.getElementById('deleteAccountModal')?.classList.add('hidden');
+  const overlay = document.getElementById('deleteSuccessOverlay');
+  if (overlay) overlay.style.opacity = '0';
   resetDeleteSliderThumb();
 }
 
@@ -4883,9 +4904,9 @@ function resetDeleteSliderThumb() {
 
 async function executeScheduledAccountDeletion() {
   if (ACCOUNT_FLOWS_SANDBOX_ONLY) {
-    document.getElementById('deleteModalStage2')?.classList.add('hidden');
-    document.getElementById('deleteModalStage3')?.classList.remove('hidden');
-    resetDeleteSliderThumb();
+    playDeleteCheckAnimation(() => {
+      closeDeleteAccountModal();
+    });
     return;
   }
 
