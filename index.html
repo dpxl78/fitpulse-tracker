@@ -3069,22 +3069,26 @@ function renderExtraCharts() {
 
       requestAnimationFrame(() => {
         requestAnimationFrame(() => {
-          track.style.transition = 'transform 0.34s cubic-bezier(0.22, 1, 0.36, 1)';
+          track.style.transition = 'transform 0.32s cubic-bezier(0.22, 1, 0.36, 1)';
           track.style.transform = 'translate3d(0, 0, 0)';
 
           setTimeout(() => {
-            const drawDur = 750;
-            chainPoly.style.transition = `stroke-dashoffset ${drawDur}ms linear`;
+            const drawDur = 420;
+            const easedTimeRatio = (dRatio) => {
+              const r = Math.max(0, Math.min(1, dRatio));
+              return r < 0.5 ? Math.sqrt(r / 2) : (1 - Math.sqrt((1 - r) / 2));
+            };
+            chainPoly.style.transition = `stroke-dashoffset ${drawDur}ms ease-in-out`;
             chainPoly.style.strokeDashoffset = '0';
 
             newChainIndices.forEach((dotIdx, stepIdx) => {
               const dist = chainCumLens[stepIdx + 1] || 0;
-              const arrivalMs = Math.round((dist / totalChainDist) * drawDur);
+              const arrivalMs = Math.round(easedTimeRatio(dist / totalChainDist) * drawDur);
               setTimeout(() => {
                 if (dotEls[dotIdx]) dotEls[dotIdx].classList.add('revealed');
               }, arrivalMs);
             });
-          }, 300);
+          }, 260);
         });
       });
     } else if (isLineVisible && poly && typeof poly.getTotalLength === 'function') {
@@ -3095,18 +3099,22 @@ function renderExtraCharts() {
         cumLens.push(cumLens[i - 1] + seg);
       }
 
-      const animDur = 900;
+      const animDur = 850;
+      const easedTimeRatio = (dRatio) => {
+        const r = Math.max(0, Math.min(1, dRatio));
+        return r < 0.5 ? Math.sqrt(r / 2) : (1 - Math.sqrt((1 - r) / 2));
+      };
       poly.style.strokeDasharray = totalLen.toFixed(1);
       poly.style.strokeDashoffset = totalLen.toFixed(1);
 
       requestAnimationFrame(() => {
         requestAnimationFrame(() => {
-          poly.style.transition = `stroke-dashoffset ${animDur}ms linear`;
+          poly.style.transition = `stroke-dashoffset ${animDur}ms ease-in-out`;
           poly.style.strokeDashoffset = '0';
 
           dotEls.forEach((g, idx) => {
-            const progress = totalLen > 0 ? Math.min(1, (cumLens[idx] || 0) / totalLen) : (idx / Math.max(1, dotEls.length - 1));
-            const exactArrivalMs = Math.round(progress * animDur);
+            const dRatio = totalLen > 0 ? Math.min(1, (cumLens[idx] || 0) / totalLen) : (idx / Math.max(1, dotEls.length - 1));
+            const exactArrivalMs = Math.round(easedTimeRatio(dRatio) * animDur);
             setTimeout(() => g.classList.add('revealed'), exactArrivalMs);
           });
         });
