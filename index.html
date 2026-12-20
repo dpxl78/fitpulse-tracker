@@ -1138,6 +1138,9 @@ input[type="number"] {
       <button type="button" id="topSyncBtn" class="sm-btn" onclick="handleTopSync()" title="Refresh data without leaving page" style="width:38px;height:38px;min-height:38px;padding:0;display:inline-flex;align-items:center;justify-content:center;">
         <svg class="sync-svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" style="display:block;"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg>
       </button>
+      <button type="button" id="topAvatarBtn" class="sm-btn" onclick="openAccountsFromAvatar()" title="Account Settings" aria-label="Account Settings" style="width:38px;height:38px;min-height:38px;padding:0;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:14px;font-weight:800;color:var(--cyan);">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="display:block;"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+      </button>
       <button type="button" id="menuToggleBtn" class="sm-btn" onclick="toggleNavMenu(event)" aria-label="Menu" style="width:38px;height:38px;min-height:38px;padding:0;display:inline-flex;align-items:center;justify-content:center;font-size:18px;line-height:1;">☰</button>
     </div>
 
@@ -2293,6 +2296,19 @@ window.updateAuthUI = function() {
   const btn = document.getElementById('googleAuthBtn');
   const row = document.getElementById('accountActionsRow');
   const savedEmail = userEmail || localStorage.getItem('fpUserEmail') || '';
+  const avBtn = document.getElementById('topAvatarBtn');
+  if (avBtn) {
+    if (localStorage.getItem('fpKeepSignedIn') === '1' && savedEmail) {
+      avBtn.textContent = savedEmail.trim().charAt(0).toUpperCase();
+      avBtn.style.borderColor = 'var(--emerald)';
+      avBtn.style.color = 'var(--emerald)';
+    } else {
+      avBtn.innerHTML = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="display:block;"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>';
+      avBtn.style.borderColor = '';
+      avBtn.style.color = 'var(--cyan)';
+    }
+  }
+
   if (btn && row && localStorage.getItem('fpKeepSignedIn') === '1' && savedEmail) {
     btn.innerHTML = '<span style="color:#10b981;font-size:14px;line-height:1;margin-right:4px;">●</span>' + savedEmail;
     btn.style.background = 'var(--panel2)';
@@ -5499,6 +5515,29 @@ if (typeof origSyncForDeletionCheck === 'function') {
       if (typeof closeBurnCalendarModal === 'function') closeBurnCalendarModal();
       if (typeof go === 'function') go('dash');
       syncStartupAuthGate();
+    };
+  }
+
+  let skipDefaultGeneralTab = false;
+  window.openAccountsFromAvatar = function() {
+    skipDefaultGeneralTab = true;
+    if (typeof go === 'function') go('set');
+    if (typeof switchSettingsTab === 'function') switchSettingsTab('accounts');
+    skipDefaultGeneralTab = false;
+  };
+
+  const origGoForDefaults = window.go;
+  if (typeof origGoForDefaults === 'function') {
+    window.go = function(screen) {
+      origGoForDefaults.apply(this, arguments);
+      if (screen === 'set' && !skipDefaultGeneralTab && typeof switchSettingsTab === 'function') {
+        switchSettingsTab('general');
+      } else if (screen === 'dash') {
+        if (typeof setChartView === 'function') setChartView('pie');
+        document.querySelectorAll('.chart-mode-bar button').forEach(b => {
+          b.classList.toggle('is-selected', b.id === 'cBtnPie');
+        });
+      }
     };
   }
 
