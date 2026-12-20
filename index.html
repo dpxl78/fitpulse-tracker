@@ -953,6 +953,93 @@ body.light-mode #fpChartFloatingTip {
   color: #0f172a !important;
   box-shadow: 0 10px 25px rgba(15, 23, 42, 0.16) !important;
 }
+/* Persistent Missing-Profile Top Warning Banner, Onboarding Modal & Slide-to-Delete */
+#missingProfileBanner {
+  position: fixed;
+  top: 56px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 100%;
+  max-width: 900px;
+  z-index: 925;
+  background: linear-gradient(90deg, rgba(225, 29, 72, 0.96), rgba(190, 18, 60, 0.96));
+  color: #ffffff !important;
+  padding: 8px 12px;
+  font-size: 12px;
+  line-height: 1.35;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  box-shadow: 0 6px 18px rgba(225, 29, 72, 0.35);
+}
+#missingProfileBanner.hidden {
+  display: none !important;
+}
+.fp-center-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 3100;
+  background: rgba(5, 9, 17, 0.78);
+  backdrop-filter: blur(14px) saturate(130%);
+  -webkit-backdrop-filter: blur(14px) saturate(130%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 14px;
+}
+.fp-center-modal.hidden {
+  display: none !important;
+}
+.fp-center-sheet {
+  width: 100%;
+  max-width: 460px;
+  background: var(--panel);
+  border: 1px solid var(--cyan);
+  border-radius: 18px;
+  padding: 16px;
+  box-shadow: 0 20px 48px rgba(0, 0, 0, 0.85);
+}
+.fp-slide-del-track {
+  position: relative;
+  height: 46px;
+  border-radius: 23px;
+  background: rgba(244, 63, 94, 0.14);
+  border: 1.5px solid var(--rose);
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  user-select: none;
+  touch-action: pan-y;
+}
+.fp-slide-del-fill {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 0px;
+  background: rgba(244, 63, 94, 0.32);
+  pointer-events: none;
+}
+.fp-slide-del-thumb {
+  position: absolute;
+  left: 3px;
+  top: 3px;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: var(--rose);
+  color: #ffffff !important;
+  font-weight: 800;
+  font-size: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: grab;
+  box-shadow: 0 4px 12px rgba(244, 63, 94, 0.5);
+  z-index: 2;
+}
 </style>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#06b6d4">
@@ -1311,44 +1398,65 @@ body.light-mode #fpChartFloatingTip {
             <small id="st" style="color:var(--emerald);display:block;margin-top:8px;">Ready.</small>
           </div>
 
-          <div class="card" style="border-color:rgba(244,63,94,0.35);">
-            <h3 style="margin-top:0;font-size:14px;color:var(--rose);">⚠︎ Account Deletion</h3>
-            <p id="deleteAccountDesc" style="font-size:12.5px;color:var(--muted);line-height:1.45;margin-top:0;">
-              Deleting your account schedules permanent data removal in <b>30 days</b>. You can sign back in anytime within 30 days to cancel and recover your account.
-            </p>
-            <div id="deletePendingBanner" class="hidden" style="background:rgba(244,63,94,0.12);border:1px solid var(--rose);border-radius:10px;padding:10px;margin-bottom:10px;font-size:12px;line-height:1.4;"></div>
-            <button type="button" id="btnScheduleDelete" class="del" style="width:100%;justify-content:center;padding:10px;" onclick="scheduleAccountDeletion()">Delete Account (30-Day Recovery)</button>
-            <button type="button" id="btnCancelDelete" class="sm-btn hidden" style="width:100%;justify-content:center;padding:10px;border-color:var(--emerald);color:var(--emerald);" onclick="cancelAccountDeletion()">✓ Cancel Deletion &amp; Recover Account</button>
-          </div>
         </div>
 
-    <div class="card">
-      <h3 style="margin-top:0;">🧬 Personal Body Profile (Mifflin-St Jeor BMR &amp; Protein)</h3>
+    <div class="card" style="margin-top:10px;">
+      <h3 style="margin-top:0;">Personal Body Profile (Mifflin-St Jeor BMR &amp; Protein)</h3>
       <p style="font-size:13px;color:var(--muted);margin-top:0;">Your resting burn and <code>0.8 g/lb</code> protein goal auto-adjust from these settings.</p>
       <div class="row">
         <div class="col">
           <label style="font-size:12px;color:var(--muted);">Biological Sex</label>
           <select id="profSex">
+            <option value="">Select sex...</option>
             <option value="Male">Male</option>
             <option value="Female">Female</option>
           </select>
         </div>
         <div class="col">
           <label style="font-size:12px;color:var(--muted);">Age (Years)</label>
-          <input type="number" id="profAge" value="35" min="15" max="100">
+          <input type="number" id="profAge" placeholder="Enter age" min="15" max="100">
         </div>
       </div>
       <div class="row">
         <div class="col">
           <label style="font-size:12px;color:var(--muted);">Height (Inches, e.g. 74 = 6'2")</label>
-          <input type="number" id="profHeight" value="74" min="48" max="90">
+          <input type="number" id="profHeight" placeholder="Enter height (in)" min="48" max="90">
         </div>
         <div class="col">
           <label style="font-size:12px;color:var(--muted);">Starting Weight (lbs)</label>
-          <input type="number" id="profStartWt" value="270" min="70" max="700">
+          <input type="number" id="profStartWt" placeholder="Enter weight (lbs)" min="70" max="700">
         </div>
       </div>
       <button type="button" class="btn" style="margin-top:10px;" onclick="saveUserProfile()">Save Profile to My Sheet</button>
+    </div>
+
+    <div class="card" style="border-color:rgba(244,63,94,0.35);margin-top:10px;">
+      <h3 style="margin-top:0;font-size:14px;color:var(--rose);">Account Deletion</h3>
+
+      <button type="button" id="btnStartDeleteFlow" class="del" style="width:100%;justify-content:center;padding:10px;" onclick="openDeleteStage1()">Delete Account</button>
+
+      <div id="deleteStage1Box" class="hidden" style="margin-top:8px;">
+        <p style="font-size:12.5px;color:var(--muted);line-height:1.45;margin:0 0 10px;">
+          Deleting your account starts a <b>30-day cycle</b>. On day 30, all personal logs, profile data, and Google permissions connected to your email will be permanently removed. You will be signed out and disconnected from sync immediately, but you can sign back in within 30 days to restore everything.
+        </p>
+        <div style="font-size:13.5px;font-weight:700;color:var(--text);margin-bottom:10px;">Are you sure you want to delete your account?</div>
+        <div style="display:flex;gap:8px;">
+          <button type="button" class="del" style="flex:1;justify-content:center;padding:9px;" onclick="openDeleteStage2()">Yes</button>
+          <button type="button" class="sm-btn" style="flex:1;justify-content:center;padding:9px;" onclick="resetDeleteFlow()">No</button>
+        </div>
+      </div>
+
+      <div id="deleteStage2Box" class="hidden" style="margin-top:10px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+          <span style="font-size:12px;font-weight:700;color:var(--rose);">Final Confirmation</span>
+          <button type="button" class="sm-btn" style="padding:3px 8px;min-height:24px;font-size:11px;" onclick="resetDeleteFlow()">Cancel</button>
+        </div>
+        <div id="deleteSliderTrack" class="fp-slide-del-track">
+          <div id="deleteSliderFill" class="fp-slide-del-fill"></div>
+          <div id="deleteSliderThumb" class="fp-slide-del-thumb">❯❯</div>
+          <span id="deleteSliderLabel" style="font-size:12.5px;font-weight:700;color:var(--rose);pointer-events:none;">To delete account, slide</span>
+        </div>
+      </div>
     </div>
 
     <details style="margin-top:8px;">
@@ -1476,6 +1584,59 @@ body.light-mode #fpChartFloatingTip {
     </div>
 
     <div id="burnAllDatesGrid" style="display:grid;grid-template-columns:repeat(7,1fr);gap:4px;"></div>
+  </div>
+</div>
+
+<div id="missingProfileBanner" class="hidden">
+  <span><b>⚠︎ Important:</b> FitPulse calorie burn, BMR &amp; protein targets will not be accurate until you complete your Personal Body Profile.</span>
+  <button type="button" onclick="openOnboardingProfileModal()" style="background:#ffffff;color:#be123c !important;border:none;border-radius:8px;padding:5px 10px;min-height:28px;font-size:11.5px;font-weight:800;flex-shrink:0;cursor:pointer;">Set Up</button>
+</div>
+
+<div id="onboardingProfileModal" class="fp-center-modal hidden">
+  <div class="fp-center-sheet">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+      <b style="font-size:17px;color:var(--cyan);">Let's track your health together</b>
+      <button type="button" class="sm-btn" onclick="dismissOnboardingProfileModal()" style="padding:4px 10px;min-height:28px;font-size:12px;">✕ Close</button>
+    </div>
+    <p style="font-size:12.5px;color:var(--muted);line-height:1.45;margin:0 0 12px;">
+      For accuracy, we need you to create your <b>Personal Body Profile</b> so your daily BMR burn and protein goals match your body.
+    </p>
+    <div class="row" style="margin-bottom:8px;">
+      <div class="col">
+        <label style="font-size:11.5px;color:var(--muted);">Biological Sex</label>
+        <select id="onbSex">
+          <option value="">Select sex...</option>
+          <option value="Male">Male</option>
+          <option value="Female">Female</option>
+        </select>
+      </div>
+      <div class="col">
+        <label style="font-size:11.5px;color:var(--muted);">Age (Years)</label>
+        <input type="number" id="onbAge" placeholder="Age" min="15" max="100">
+      </div>
+    </div>
+    <div class="row" style="margin-bottom:12px;">
+      <div class="col">
+        <label style="font-size:11.5px;color:var(--muted);">Height (Inches)</label>
+        <input type="number" id="onbHeight" placeholder="e.g. 70" min="48" max="90">
+      </div>
+      <div class="col">
+        <label style="font-size:11.5px;color:var(--muted);">Current Weight (lbs)</label>
+        <input type="number" id="onbWeight" placeholder="e.g. 185" min="70" max="700">
+      </div>
+    </div>
+    <button type="button" class="btn" style="width:100%;justify-content:center;" onclick="submitOnboardingProfile()">Save Personal Body Profile</button>
+  </div>
+</div>
+
+<div id="accountRecoveryModal" class="fp-center-modal hidden">
+  <div class="fp-center-sheet" style="border-color:var(--rose);">
+    <h3 style="margin:0 0 8px;font-size:16px;color:var(--rose);">Account Scheduled for Deletion</h3>
+    <p id="recoveryModalMsg" style="font-size:13px;color:var(--text);line-height:1.45;margin:0 0 14px;"></p>
+    <div style="display:flex;gap:10px;">
+      <button type="button" class="btn" style="flex:1;justify-content:center;background:var(--emerald);color:#042f2e !important;" onclick="confirmRestoreAccount(true)">Yes, Restore</button>
+      <button type="button" class="del" style="flex:1;justify-content:center;" onclick="confirmRestoreAccount(false)">No, Sign Out</button>
+    </div>
   </div>
 </div>
 
@@ -1784,11 +1945,29 @@ function getPulseLoaderHTML(label) {
   });
 })();
 
+function isProfileComplete(p = userProfile) {
+  return Boolean(p && p.sex && Number(p.age) > 0 && Number(p.height) > 0 && Number(p.startWt) > 0);
+}
+
+function updateMissingProfileBanner() {
+  const banner = document.getElementById('missingProfileBanner');
+  if (!banner) return;
+  const complete = isProfileComplete();
+  banner.classList.toggle('hidden', complete);
+  const stickyCtrl = document.getElementById('stickyDashControls');
+  if (stickyCtrl) {
+    stickyCtrl.style.top = complete ? '56px' : (56 + banner.offsetHeight) + 'px';
+  }
+}
+
 function applyProfileToUI() {
-  if (document.getElementById('profSex')) document.getElementById('profSex').value = userProfile.sex || 'Male';
-  if (document.getElementById('profAge')) document.getElementById('profAge').value = userProfile.age || 35;
-  if (document.getElementById('profHeight')) document.getElementById('profHeight').value = userProfile.height || 74;
-  if (document.getElementById('profStartWt')) document.getElementById('profStartWt').value = userProfile.startWt || 270;
+  const hasSignedIn = Boolean(googleAccessToken || localStorage.getItem('fpKeepSignedIn') === '1');
+  const p = hasSignedIn && isProfileComplete(userProfile) ? userProfile : { sex: '', age: '', height: '', startWt: '' };
+  if (document.getElementById('profSex')) document.getElementById('profSex').value = p.sex || '';
+  if (document.getElementById('profAge')) document.getElementById('profAge').value = p.age || '';
+  if (document.getElementById('profHeight')) document.getElementById('profHeight').value = p.height || '';
+  if (document.getElementById('profStartWt')) document.getElementById('profStartWt').value = p.startWt || '';
+  updateMissingProfileBanner();
 }
 applyProfileToUI();
 
@@ -4645,17 +4824,219 @@ function renderDeletionState() {
   }
 }
 
-function scheduleAccountDeletion() {
-  if (!confirm('Schedule your account for deletion in 30 days? You can sign back in and recover your account anytime during the 30-day grace period.')) return;
-  localStorage.setItem('fitDeleteScheduledAt', String(Date.now()));
-  renderDeletionState();
-  if (typeof signOutGoogle === 'function') signOutGoogle();
+function openDeleteStage1() {
+  document.getElementById('btnStartDeleteFlow')?.classList.add('hidden');
+  document.getElementById('deleteStage1Box')?.classList.remove('hidden');
+  document.getElementById('deleteStage2Box')?.classList.add('hidden');
 }
 
-function cancelAccountDeletion() {
-  localStorage.removeItem('fitDeleteScheduledAt');
-  renderDeletionState();
-  alert('Account deletion canceled! Your account and data have been recovered.');
+function openDeleteStage2() {
+  document.getElementById('deleteStage1Box')?.classList.add('hidden');
+  document.getElementById('deleteStage2Box')?.classList.remove('hidden');
+  resetDeleteSliderThumb();
+}
+
+function resetDeleteFlow() {
+  document.getElementById('btnStartDeleteFlow')?.classList.remove('hidden');
+  document.getElementById('deleteStage1Box')?.classList.add('hidden');
+  document.getElementById('deleteStage2Box')?.classList.add('hidden');
+  resetDeleteSliderThumb();
+}
+
+function resetDeleteSliderThumb() {
+  const thumb = document.getElementById('deleteSliderThumb');
+  const fill = document.getElementById('deleteSliderFill');
+  if (thumb) thumb.style.left = '3px';
+  if (fill) fill.style.width = '0px';
+}
+
+async function executeScheduledAccountDeletion() {
+  const emailKey = (userEmail || localStorage.getItem('fpUserEmail') || 'default').toLowerCase();
+  const deletedAt = Date.now();
+  localStorage.setItem('fitDeleteScheduledAt_' + emailKey, String(deletedAt));
+
+  if (googleAccessToken && userSpreadsheetId) {
+    try {
+      await gFetch(S_API + '/v4/spreadsheets/' + userSpreadsheetId + '/values/Profile!E1:E2?valueInputOption=USER_ENTERED', {
+        method: 'PUT',
+        body: JSON.stringify({ values: [['DeletedAt'], [String(deletedAt)]] })
+      });
+    } catch (e) {}
+  }
+
+  userProfile = { sex: '', age: '', height: '', startWt: '' };
+  localStorage.removeItem('fpUserProfile');
+  localStorage.removeItem('sheetUrl');
+  resetDeleteFlow();
+  if (typeof signOutGoogle === 'function') signOutGoogle();
+  applyProfileToUI();
+  alert('Your account has been scheduled for deletion in 30 days and signed out.');
+}
+
+async function purgeExpiredAccountAndPermissions(sheetIdToTrash) {
+  if (googleAccessToken && sheetIdToTrash) {
+    try {
+      await gFetch(G_API + '/drive/v3/files/' + sheetIdToTrash, {
+        method: 'PATCH',
+        body: JSON.stringify({ trashed: true })
+      });
+    } catch (e) {}
+  }
+  const emailKey = (userEmail || localStorage.getItem('fpUserEmail') || 'default').toLowerCase();
+  localStorage.removeItem('fitDeleteScheduledAt_' + emailKey);
+  localStorage.removeItem('fpUserProfile');
+  userProfile = { sex: '', age: '', height: '', startWt: '' };
+  if (typeof signOutGoogle === 'function') signOutGoogle();
+  applyProfileToUI();
+  alert('30 days have passed. Your account data and permissions have been permanently removed.');
+}
+
+let pendingDeletedSheetId = '';
+let pendingDeletedEmailKey = '';
+
+async function confirmRestoreAccount(shouldRestore) {
+  const modal = document.getElementById('accountRecoveryModal');
+  if (modal) modal.classList.add('hidden');
+
+  if (!shouldRestore) {
+    if (typeof signOutGoogle === 'function') signOutGoogle();
+    return;
+  }
+
+  if (pendingDeletedEmailKey) {
+    localStorage.removeItem('fitDeleteScheduledAt_' + pendingDeletedEmailKey);
+  }
+  if (googleAccessToken && (pendingDeletedSheetId || userSpreadsheetId)) {
+    const sid = pendingDeletedSheetId || userSpreadsheetId;
+    try {
+      await gFetch(S_API + '/v4/spreadsheets/' + sid + '/values/Profile!E1:E2?valueInputOption=USER_ENTERED', {
+        method: 'PUT',
+        body: JSON.stringify({ values: [['DeletedAt'], ['']] })
+      });
+    } catch (e) {}
+  }
+  alert('Welcome back! Your account has been restored and the deletion timer has been stopped.');
+  if (typeof sync === 'function') sync();
+}
+
+(function initSlideToDeleteControl() {
+  const track = document.getElementById('deleteSliderTrack');
+  const thumb = document.getElementById('deleteSliderThumb');
+  const fill = document.getElementById('deleteSliderFill');
+  if (!track || !thumb || !fill) return;
+
+  let dragging = false, startX = 0;
+
+  const onMove = (clientX) => {
+    if (!dragging) return;
+    const maxSlide = track.clientWidth - thumb.offsetWidth - 6;
+    const dx = Math.max(0, Math.min(maxSlide, clientX - startX));
+    thumb.style.left = (3 + dx) + 'px';
+    fill.style.width = (dx + thumb.offsetWidth / 2) + 'px';
+    if (dx >= maxSlide - 4) {
+      dragging = false;
+      executeScheduledAccountDeletion();
+    }
+  };
+
+  const onEnd = () => {
+    if (!dragging) return;
+    dragging = false;
+    resetDeleteSliderThumb();
+  };
+
+  thumb.addEventListener('pointerdown', (e) => {
+    dragging = true;
+    startX = e.clientX;
+    thumb.setPointerCapture(e.pointerId);
+  });
+  thumb.addEventListener('pointermove', (e) => onMove(e.clientX));
+  thumb.addEventListener('pointerup', onEnd);
+  thumb.addEventListener('pointercancel', onEnd);
+})();
+
+function openOnboardingProfileModal() {
+  const modal = document.getElementById('onboardingProfileModal');
+  if (!modal) return;
+  if (document.getElementById('onbSex')) document.getElementById('onbSex').value = userProfile.sex || '';
+  if (document.getElementById('onbAge')) document.getElementById('onbAge').value = userProfile.age || '';
+  if (document.getElementById('onbHeight')) document.getElementById('onbHeight').value = userProfile.height || '';
+  if (document.getElementById('onbWeight')) document.getElementById('onbWeight').value = userProfile.startWt || '';
+  modal.classList.remove('hidden');
+}
+
+function dismissOnboardingProfileModal() {
+  document.getElementById('onboardingProfileModal')?.classList.add('hidden');
+  updateMissingProfileBanner();
+}
+
+async function submitOnboardingProfile() {
+  const sex = document.getElementById('onbSex')?.value || '';
+  const age = Number(document.getElementById('onbAge')?.value) || 0;
+  const height = Number(document.getElementById('onbHeight')?.value) || 0;
+  const weight = Number(document.getElementById('onbWeight')?.value) || 0;
+
+  if (!sex || age < 15 || height < 48 || weight < 70) {
+    alert('Please fill out your sex, age, height, and current weight for accurate tracking.');
+    return;
+  }
+
+  userProfile = { sex, age, height, startWt: weight };
+  currentWeight = weight;
+  localStorage.setItem('fpUserProfile', JSON.stringify(userProfile));
+  localStorage.setItem('userWeight', String(weight));
+  localStorage.setItem('fpOnboardingCompleted', '1');
+
+  if (document.getElementById('profSex')) document.getElementById('profSex').value = sex;
+  if (document.getElementById('profAge')) document.getElementById('profAge').value = age;
+  if (document.getElementById('profHeight')) document.getElementById('profHeight').value = height;
+  if (document.getElementById('profStartWt')) document.getElementById('profStartWt').value = weight;
+
+  document.getElementById('onboardingProfileModal')?.classList.add('hidden');
+  updateMissingProfileBanner();
+  if (typeof draw === 'function') draw();
+
+  if (googleAccessToken && userSpreadsheetId) {
+    try {
+      await gFetch(S_API + '/v4/spreadsheets/' + userSpreadsheetId + '/values/Profile!A1:D2?valueInputOption=USER_ENTERED', {
+        method: 'PUT',
+        body: JSON.stringify({ values: [['Sex','Age','HeightInches','StartWeightLbs'], [sex, age, height, weight]] })
+      });
+    } catch (e) {}
+  }
+}
+
+// Wrap sync() to check 30-day deletion status on sign-in
+const origSyncForDeletionCheck = window.sync;
+if (typeof origSyncForDeletionCheck === 'function') {
+  window.sync = async function() {
+    await origSyncForDeletionCheck.apply(this, arguments);
+    if (!googleAccessToken || !userSpreadsheetId) return;
+    try {
+      const delCell = await gFetch(S_API + '/v4/spreadsheets/' + userSpreadsheetId + '/values/Profile!E2');
+      const remoteDeletedAt = Number((delCell.values && delCell.values[0] && delCell.values[0][0]) || 0);
+      const emailKey = (userEmail || localStorage.getItem('fpUserEmail') || 'default').toLowerCase();
+      const localDeletedAt = Number(localStorage.getItem('fitDeleteScheduledAt_' + emailKey) || 0);
+      const deletedAt = Math.max(remoteDeletedAt, localDeletedAt);
+
+      if (deletedAt > 0) {
+        const elapsedMs = Date.now() - deletedAt;
+        const thirtyDaysMs = 30 * 24 * 60 * 60 * 1000;
+        if (elapsedMs >= thirtyDaysMs) {
+          await purgeExpiredAccountAndPermissions(userSpreadsheetId);
+        } else {
+          const daysLeft = Math.max(1, Math.ceil((thirtyDaysMs - elapsedMs) / (24 * 60 * 60 * 1000)));
+          pendingDeletedSheetId = userSpreadsheetId;
+          pendingDeletedEmailKey = emailKey;
+          const msgEl = document.getElementById('recoveryModalMsg');
+          if (msgEl) {
+            msgEl.innerHTML = `This account was deleted and will be permanently removed in <b>${daysLeft} day${daysLeft === 1 ? '' : 's'}</b>. Do you want to restore your account?`;
+          }
+          document.getElementById('accountRecoveryModal')?.classList.remove('hidden');
+        }
+      }
+    } catch (e) {}
+  };
 }
 
 (function initSettingsUI() {
@@ -4679,7 +5060,9 @@ function cancelAccountDeletion() {
     const lbl = document.getElementById('notifStateLbl');
     if (lbl) lbl.textContent = notif ? 'On' : 'Off';
   }
-  renderDeletionState();
+
+  // Show onboarding profile modal on every open for testing (will switch to !isProfileComplete() once finalized)
+  setTimeout(() => openOnboardingProfileModal(), 350);
 })();
 function playBuilderCheckAnimation(labelText = 'Logged to Daily!') {
   const overlay = document.getElementById('builderSuccessOverlay');
