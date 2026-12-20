@@ -608,6 +608,24 @@ svg, #vDash svg, #pieView, #lineView, #barView, #lipidView, .chart-box, #vDash .
   opacity: 1;
   color: var(--cyan) !important;
 }
+/* Directional Chart Date-Switch Slide & Smooth Donut Arc Animation */
+@keyframes fpChartSlideFromRight {
+  0% { opacity: 0; transform: translate3d(28px, 0, 0); }
+  100% { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+@keyframes fpChartSlideFromLeft {
+  0% { opacity: 0; transform: translate3d(-28px, 0, 0); }
+  100% { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+.chart-slide-next {
+  animation: fpChartSlideFromRight 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.chart-slide-prev {
+  animation: fpChartSlideFromLeft 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+#viewPieCharts, #lineView, #barView, #lipidView {
+  will-change: transform, opacity;
+}
 </style>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#06b6d4">
@@ -3906,6 +3924,45 @@ function clearBuilderSearch() {
   link.rel = 'stylesheet';
   link.href = 'https://' + 'fonts' + '.' + 'googleapis' + '.com/css2?family=Barlow:wght@400;500;600;700;800;900&display=swap';
   document.head.appendChild(link);
+})();
+function animateActiveChartView(direction = 1) {
+  const containers = [
+    document.getElementById('viewPieCharts'),
+    document.getElementById('pieView'),
+    document.getElementById('lineView'),
+    document.getElementById('barView'),
+    document.getElementById('lipidView')
+  ].filter(el => el && !el.classList.contains('hidden') && el.offsetParent !== null);
+
+  const cls = direction < 0 ? 'chart-slide-prev' : 'chart-slide-next';
+  containers.forEach(el => {
+    el.classList.remove('chart-slide-next', 'chart-slide-prev');
+    void el.offsetWidth;
+    el.classList.add(cls);
+  });
+}
+
+(function initChartDateSlideHook() {
+  let prevDateVal = (document.getElementById('chartDate') || {}).value || '';
+
+  const origShift = window.shiftDashDate;
+  if (typeof origShift === 'function') {
+    window.shiftDashDate = function(step) {
+      origShift.apply(this, arguments);
+      prevDateVal = (document.getElementById('chartDate') || {}).value || prevDateVal;
+      animateActiveChartView(step);
+    };
+  }
+
+  const cd = document.getElementById('chartDate');
+  if (cd) {
+    cd.addEventListener('change', () => {
+      const nextVal = cd.value || '';
+      const dir = (!prevDateVal || nextVal >= prevDateVal) ? 1 : -1;
+      prevDateVal = nextVal;
+      animateActiveChartView(dir);
+    });
+  }
 })();
 </script>
 </body>
