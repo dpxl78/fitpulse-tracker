@@ -1032,14 +1032,14 @@ html, body, body * {
         <div id="builderSuccessTitle" style="font-size:16px;font-weight:800;color:var(--emerald);">Logged to Daily!</div>
       </div>
       <div id="builderModalHeader" style="display:flex;justify-content:space-between;align-items:center;padding-bottom:10px;margin-bottom:6px;position:sticky;top:-12px;background:transparent;z-index:20;padding-top:4px;">
-        <b style="font-size:15px;color:var(--cyan);">＋ Daily Builder</b>
+        <b style="font-size:18.5px;color:var(--cyan);letter-spacing:0.2px;">＋ Daily Builder</b>
         <button type="button" class="sm-btn" onclick="closeBuilderModal()" style="padding:5px 11px;font-size:13px;">✕ Close</button>
       </div>
       <div id="vAdd">
     <div class="card">
       <form action="javascript:void(0)" autocomplete="off" onsubmit="event.preventDefault();searchAI();" style="position:relative;display:flex;align-items:center;margin-bottom:4px;">
         <input id="q" type="text" inputmode="search" name="food_search_query" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" onfocus="showSearchHistory()" onclick="showSearchHistory()" oninput="filterDBLive();toggleQClearBtn();" onkeydown="handleSearchKey(event)" placeholder="Lets build your meal/workout" style="width:100%;padding-right:68px;">
-        <button type="button" id="qClearBtn" onclick="clearBuilderSearch()" title="Clear search" aria-label="Clear search" style="display:none;position:absolute;right:41px;top:50%;transform:translateY(-50%);width:24px;height:24px;min-height:24px;padding:0;border:none;border-radius:50%;background:rgba(148,163,184,0.2);color:var(--muted);font-size:12px;align-items:center;justify-content:center;cursor:pointer;">✕</button>
+        <button type="button" id="qClearBtn" onclick="clearBuilderSearch()" title="Clear search" aria-label="Clear search" style="display:none;position:absolute;right:42px;top:50%;transform:translateY(-50%);z-index:5;width:24px;height:24px;min-height:24px;padding:0;border:none;border-radius:50%;background:rgba(148,163,184,0.24);color:var(--text);font-size:12px;align-items:center;justify-content:center;cursor:pointer;">✕</button>
         <button type="button" onclick="searchAI()" title="Search AI" aria-label="Search AI" style="position:absolute;right:5px;top:50%;transform:translateY(-50%);width:32px;height:32px;min-height:32px;padding:0;border:none;border-radius:8px;background:var(--purple,#8b5cf6);color:#fff;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" style="display:block;"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
         </button>
@@ -4677,6 +4677,7 @@ function clearBuilderSearch() {
       const qVal = (document.getElementById('q') || {}).value || '';
       if (qVal.trim().length > 0) res.removeAttribute('data-showing-history');
       origFilter.apply(this, arguments);
+      if (typeof toggleQClearBtn === 'function') toggleQClearBtn();
     };
   }
 
