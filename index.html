@@ -1325,8 +1325,8 @@ body.light-mode #builderCalendarGrid button {
 <div id="vDash">
     <div class="card">
       <div id="viewPieCharts" class="chart-grid">
-        <div class="chart-box">
-          <div class="donut" id="pieEnergy" onclick="switchDashChartFromPie('bar')" title="View Intake vs. Burn Chart" style="cursor:pointer;"><div class="donut-hole"><span id="pieEnergyPct">0%</span><small style="color:var(--muted);font-size:10px;">Of Burn</small></div></div>
+        <div class="chart-box" onclick="switchDashChartFromPie('bar')" title="View Intake vs. Burn Chart" style="cursor:pointer;">
+          <div class="donut" id="pieEnergy"><div class="donut-hole"><span id="pieEnergyPct">0%</span><small style="color:var(--muted);font-size:10px;">Of Burn</small></div></div>
           <div class="legend">
             <div><span class="dot" style="background:var(--rose);"></span><b>Food Eaten:</b> <span id="legEat">0 kcal</span></div>
             <div><span class="dot" style="background:var(--emerald);"></span><b>Total Burn (BMR+Ex):</b> <span id="legBurn">0 kcal</span></div>
@@ -1334,8 +1334,8 @@ body.light-mode #builderCalendarGrid button {
           </div>
         </div>
 
-        <div class="chart-box">
-          <div class="donut" id="pieProtein" onclick="switchDashChartFromPie('protein')" title="View Protein Line Chart" style="cursor:pointer;"><div class="donut-hole"><span id="pieProtPct">0%</span><small style="color:var(--muted);font-size:10px;">Goal</small></div></div>
+        <div class="chart-box" onclick="switchDashChartFromPie('line')" title="View Protein Line Chart" style="cursor:pointer;">
+          <div class="donut" id="pieProtein"><div class="donut-hole"><span id="pieProtPct">0%</span><small style="color:var(--muted);font-size:10px;">Goal</small></div></div>
           <div class="legend">
             <div><span class="dot" style="background:var(--amber);"></span><b>Protein Eaten:</b> <span id="legProt">0 g</span></div>
             <div><span class="dot" style="background:#334155;"></span><b>Period Target:</b> <span id="legTarget">216 g</span></div>
@@ -5081,7 +5081,7 @@ function toggleSettingsAccordion(tab) {
 
 function switchDashChartFromPie(mode) {
   if (typeof setChartView === 'function') setChartView(mode);
-  const targetBtnId = mode === 'bar' ? 'cBtnBar' : (mode === 'protein' ? 'cBtnProt' : 'cBtnPie');
+  const targetBtnId = mode === 'bar' ? 'cBtnBar' : (mode === 'line' ? 'cBtnLine' : 'cBtnPie');
   document.querySelectorAll('.chart-mode-bar button').forEach(b => {
     b.classList.toggle('is-selected', b.id === targetBtnId);
   });
