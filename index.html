@@ -1547,24 +1547,39 @@ async function signInWithGoogle(promptMode = 'select_account', isSilent = false)
   client.requestAccessToken(reqOpts);
 }
 
-async function ensureFreshGoogleSession(forceRefresh = false) {
-  if (localStorage.getItem('fpKeepSignedIn') !== '1') return;
+function isTokenLikelyValid() {
+  if (!googleAccessToken) return false;
   const issuedAt = Number(localStorage.getItem('fpTokenIssuedAt') || 0);
-  const ageMs = Date.now() - issuedAt;
-  if (forceRefresh || !googleAccessToken || ageMs > 45 * 60 * 1000) {
-    await signInWithGoogle('none', true);
-  }
+  if (!issuedAt) return true;
+  return (Date.now() - issuedAt) < 55 * 60 * 1000;
 }
 
-window.addEventListener('load', () => {
-  if (localStorage.getItem('fpKeepSignedIn') === '1') {
-    setTimeout(() => ensureFreshGoogleSession(true), 600);
+const origUpdateAuthUI = window.updateAuthUI;
+window.updateAuthUI = function() {
+  const btn = document.getElementById('googleAuthBtn');
+  const row = document.getElementById('accountActionsRow');
+  const savedEmail = userEmail || localStorage.getItem('fpUserEmail') || '';
+  if (btn && row && localStorage.getItem('fpKeepSignedIn') === '1' && savedEmail) {
+    btn.innerHTML = '🟢 ' + savedEmail;
+    btn.style.background = 'var(--panel2)';
+    btn.style.color = 'var(--text)';
+    btn.style.border = '1px solid var(--emerald)';
+    row.classList.remove('hidden');
+    return;
   }
-});
-document.addEventListener('visibilitychange', () => {
-  if (!document.hidden) ensureFreshGoogleSession(false);
-});
-setInterval(() => ensureFreshGoogleSession(false), 10 * 60 * 1000);
+  if (typeof origUpdateAuthUI === 'function') origUpdateAuthUI();
+};
+
+const origHandleTopSync = window.handleTopSync;
+if (typeof origHandleTopSync === 'function') {
+  window.handleTopSync = async function() {
+    if (localStorage.getItem('fpKeepSignedIn') === '1' && !isTokenLikelyValid()) {
+      await signInWithGoogle('', false);
+      return;
+    }
+    return origHandleTopSync.apply(this, arguments);
+  };
+}
 updateAuthUI();
 
 async function ensureUserSpreadsheet() {
