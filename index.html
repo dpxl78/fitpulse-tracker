@@ -841,6 +841,30 @@ html, body, body * {
   line-height: 1.45;
   padding: 1px 0;
 }
+.db-ing-scroll {
+  margin-top: 5px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.db-ing-scroll.is-capped {
+  max-height: 178px;
+  overflow-y: auto;
+  padding-right: 4px;
+  padding-bottom: 14px;
+  scroll-behavior: smooth;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  -webkit-mask-image: linear-gradient(to bottom, black 0%, black 84%, transparent 100%);
+  mask-image: linear-gradient(to bottom, black 0%, black 84%, transparent 100%);
+}
+.db-ing-scroll.is-capped::-webkit-scrollbar {
+  width: 4px;
+}
+.db-ing-scroll.is-capped::-webkit-scrollbar-thumb {
+  background: rgba(6, 182, 212, 0.45);
+  border-radius: 4px;
+}
 .db-entry-block {
   padding: 8px 0;
 }
@@ -3511,12 +3535,14 @@ function draw() {
 
         const rawLinesSource = (x.Ingredients && x.Ingredients.trim()) ? x.Ingredients : x.Item;
         if (rawLinesSource) {
-          const sub = document.createElement('div');
-          sub.style.cssText = 'margin-top:5px;display:flex;flex-direction:column;gap:3px;';
           const parts = String(rawLinesSource)
             .split(/\),\s*/)
             .map((s, idxPart, arrParts) => (idxPart < arrParts.length - 1 && !s.endsWith(')')) ? s + ')' : s.trim())
             .filter(Boolean);
+
+          const sub = document.createElement('div');
+          sub.className = 'db-ing-scroll' + (parts.length > 8 ? ' is-capped' : '');
+
           parts.forEach(lineTxt => {
             const lineEl = document.createElement('div');
             lineEl.className = 'db-ing-line';
@@ -3525,6 +3551,13 @@ function draw() {
             sub.appendChild(lineEl);
           });
           entryDiv.appendChild(sub);
+
+          if (parts.length > 8) {
+            const scrollHint = document.createElement('div');
+            scrollHint.style.cssText = 'font-size:10.5px;color:var(--cyan);opacity:0.8;margin-top:3px;text-align:right;';
+            scrollHint.textContent = `↕ Scroll to view all ${parts.length} items`;
+            entryDiv.appendChild(scrollHint);
+          }
         }
 
         body.appendChild(entryDiv);
