@@ -2844,13 +2844,15 @@ function renderExtraCharts() {
     }
   });
 
-  if (Object.keys(byDate).length === 0) {
+  if (Object.keys(byDate).length < 10) {
     const baseDt = new Date((todayStr || new Date().toISOString().slice(0, 10)) + 'T12:00:00');
-    for (let i = 4; i >= 0; i--) {
+    for (let i = 9; i >= 0; i--) {
       const d = new Date(baseDt);
       d.setDate(d.getDate() - i);
       const iso = d.toISOString().slice(0, 10);
-      byDate[iso] = { eat: 0, ex: 0, prot: 0, sat: 0, trans: 0, chol: 0 };
+      if (!byDate[iso]) {
+        byDate[iso] = { eat: 0, ex: 0, prot: 0, sat: 0, trans: 0, chol: 0 };
+      }
     }
   }
   const allDates = Object.keys(byDate).sort();
@@ -2994,18 +2996,14 @@ function renderExtraCharts() {
     if (nextFive.length > 0) {
       rowsHtml += '<div id="burnExtraWrap" class="' + (window.burnExpanded ? 'open' : '') + '">';
       nextFive.forEach(k => { rowsHtml += buildBurnRowHtml(k); });
-      rowsHtml += '<div style="text-align:center;padding:4px 0 2px;">' +
+      rowsHtml += '<div style="text-align:center;padding:4px 0 6px;">' +
         '<span onclick="openBurnCalendarModal()" style="font-size:12px;font-weight:700;color:var(--cyan);cursor:pointer;text-decoration:underline;">See All Dates</span>' +
       '</div></div>';
 
       rowsHtml += '<div style="text-align:center;margin-top:2px;">' +
-        '<button type="button" id="burnChevronBtn" class="burn-chevron-btn" onclick="toggleBurnExpand(event)" title="Show more or fewer dates">' +
-          (window.burnExpanded ? '︽' : '︾') +
+        '<button type="button" id="burnChevronBtn" class="burn-chevron-btn" onclick="toggleBurnExpand(event)" style="display:inline-flex;align-items:center;gap:6px;font-size:12.5px;">' +
+          (window.burnExpanded ? '<span>↟↟</span><span>Less</span><span>↟↟</span>' : '<span>↡↡</span><span>More</span><span>↡↡</span>') +
         '</button>' +
-      '</div>';
-    } else if (revKeys.length > 0) {
-      rowsHtml += '<div style="text-align:center;padding:4px 0 2px;">' +
-        '<span onclick="openBurnCalendarModal()" style="font-size:12px;font-weight:700;color:var(--cyan);cursor:pointer;text-decoration:underline;">See All Dates</span>' +
       '</div>';
     }
 
@@ -4365,7 +4363,7 @@ function collapseBurnToFive() {
   const wrap = document.getElementById('burnExtraWrap');
   const chev = document.getElementById('burnChevronBtn');
   if (wrap) wrap.classList.remove('open');
-  if (chev) chev.textContent = '︾';
+  if (chev) chev.innerHTML = '<span>↡↡</span><span>More</span><span>↡↡</span>';
 }
 
 function toggleBurnExpand(e) {
@@ -4386,7 +4384,11 @@ function toggleBurnExpand(e) {
       });
     }
   }
-  if (chev) chev.textContent = window.burnExpanded ? '︽' : '︾';
+  if (chev) {
+    chev.innerHTML = window.burnExpanded
+      ? '<span>↟↟</span><span>Less</span><span>↟↟</span>'
+      : '<span>↡↡</span><span>More</span><span>↡↡</span>';
+  }
 }
 
 document.addEventListener('pointerdown', (e) => {
