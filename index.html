@@ -1312,11 +1312,81 @@ body.light-mode #calViewerSheet {
   transition: max-height 0.34s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.26s ease, padding 0.28s ease;
 }
 .cv-cat-group.open .cv-cat-body {
-  max-height: 215px;
+  max-height: 240px;
   overflow-y: auto;
   opacity: 1;
   padding: 8px 12px 10px;
   border-top-color: var(--border);
+}
+@keyframes cvDateSlideLeft {
+  0% { opacity: 0; transform: translate3d(16px, 0, 0); }
+  100% { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+@keyframes cvDateSlideRight {
+  0% { opacity: 0; transform: translate3d(-16px, 0, 0); }
+  100% { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+.cv-date-anim-left {
+  animation: cvDateSlideLeft 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+.cv-date-anim-right {
+  animation: cvDateSlideRight 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+/* Pin-line entrance + vertical header slot expansion for newly added categories */
+.cv-cat-group {
+  position: relative;
+  transition: transform 0.36s cubic-bezier(0.25, 0.1, 0.25, 1), margin 0.36s cubic-bezier(0.25, 0.1, 0.25, 1), opacity 0.3s ease;
+}
+.cv-cat-group.cv-slot-enter {
+  max-height: 0px;
+  opacity: 0;
+  margin-bottom: 0px;
+  border-color: transparent;
+  overflow: hidden;
+}
+.cv-cat-group.cv-slot-enter::before {
+  content: "";
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  top: 0;
+  height: 2px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, transparent, var(--cyan), transparent);
+  transform: scaleX(0.08);
+  opacity: 0;
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease;
+}
+.cv-cat-group.cv-slot-pin::before {
+  transform: scaleX(1);
+  opacity: 1;
+}
+.cv-cat-group.cv-slot-expand {
+  max-height: 56px;
+  opacity: 1;
+  margin-bottom: 8px;
+  border-color: var(--border);
+  transition: max-height 0.36s cubic-bezier(0.25, 0.1, 0.25, 1), opacity 0.28s ease 0.08s, margin-bottom 0.34s cubic-bezier(0.25, 0.1, 0.25, 1), border-color 0.25s ease;
+}
+.cv-cat-group.cv-slot-exit {
+  max-height: 0px !important;
+  opacity: 0 !important;
+  margin-bottom: 0px !important;
+  border-color: transparent !important;
+  overflow: hidden !important;
+  transition: max-height 0.32s cubic-bezier(0.25, 0.1, 0.25, 1), opacity 0.22s ease, margin-bottom 0.32s cubic-bezier(0.25, 0.1, 0.25, 1);
+}
+/* Smooth fade + easy-ease height reflow for items inside an already-open tray */
+.cv-items-stage {
+  transition: opacity 0.22s ease-in-out, transform 0.26s cubic-bezier(0.25, 0.1, 0.25, 1);
+}
+.cv-items-stage.cv-fading-out {
+  opacity: 0;
+  transform: translateY(-4px);
+}
+.cv-items-stage.cv-fading-in {
+  opacity: 1;
+  transform: translateY(0);
 }
 </style>
 <link rel="manifest" href="manifest.json">
@@ -4443,12 +4513,51 @@ function shiftCalViewerDate(deltaDays) {
   const nextStr = dt.toISOString().slice(0, 10);
   const maxStr = typeof todayStr !== 'undefined' ? todayStr : new Date().toISOString().slice(0, 10);
   if (nextStr > maxStr) return;
+
   window._calViewerDateStr = nextStr;
-  window._calViewerOpenCats = {};
-  renderCaloriesMealViewerList();
+  // Keep window._calViewerOpenCats intact so open trays stay open until the modal is closed
+  const lblEl = document.getElementById('calViewerDateLbl');
+  if (lblEl) {
+    lblEl.classList.remove('cv-date-anim-left', 'cv-date-anim-right');
+    void lblEl.offsetWidth;
+    lblEl.classList.add(deltaDays > 0 ? 'cv-date-anim-left' : 'cv-date-anim-right');
+  }
+  renderCaloriesMealViewerList(true);
 }
 
-function renderCaloriesMealViewerList() {
+function buildCalViewerItemsFragment(grp, isWorkout, cat) {
+  const stage = document.createElement('div');
+  stage.className = 'cv-items-stage';
+  grp.items.forEach((entry, idx) => {
+    const entryDiv = document.createElement('div');
+    entryDiv.style.cssText = (idx > 0 ? 'margin-top:8px;padding-top:8px;border-top:1px dashed var(--border);' : '');
+
+    const titleRow = document.createElement('div');
+    titleRow.style.cssText = 'display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:12.5px;';
+    const eCal = Number(entry.Calories ?? entry.cal ?? 0);
+    const eProt = Number(entry.Protein ?? entry.prot ?? 0);
+    const eTitle = entry.Item || entry.item || cat;
+    const calTxt = isWorkout ? `-${eCal.toLocaleString()} kcal` : `${eCal.toLocaleString()} kcal • ${eProt}g P`;
+    titleRow.innerHTML = `<b style="color:var(--text);">${eTitle}</b><span style="font-size:11px;color:var(--muted);white-space:nowrap;">${calTxt}</span>`;
+    entryDiv.appendChild(titleRow);
+
+    const rawDetails = String(entry.Ingredients ?? entry.ing ?? '').trim();
+    if (rawDetails && rawDetails !== '—') {
+      const parts = rawDetails.split(/\s*(?:\n|•|\|)\s*/).filter(Boolean);
+      parts.forEach(lineTxt => {
+        const lineEl = document.createElement('div');
+        lineEl.className = 'db-ing-line';
+        const escaped = lineTxt.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        lineEl.innerHTML = escaped.replace(/(\d+(?:\.\d+)?\s*(?:kcal|g|mg|ml|oz|tbsp|tsp|cup|slice|piece|tin|can|serving|set|rep|min|lap|mile|km)s?)/gi, '<b>$1</b>');
+        entryDiv.appendChild(lineEl);
+      });
+    }
+    stage.appendChild(entryDiv);
+  });
+  return stage;
+}
+
+function renderCaloriesMealViewerList(isDateChange = false) {
   const listEl = document.getElementById('calViewerList');
   const lblEl = document.getElementById('calViewerDateLbl');
   const badgeEl = document.getElementById('calViewerTotalBadge');
@@ -4468,24 +4577,20 @@ function renderCaloriesMealViewerList() {
   }
 
   const allLogs = Array.isArray(window.logs) ? window.logs : (typeof logs !== 'undefined' && Array.isArray(logs) ? logs : []);
-  const dayItems = allLogs.filter(x => String(x.Date || x.date || '').slice(0, 10) === targetDate);
+  const dayItems = allLogs.filter(x => {
+    const rawType = x.Type || x.type || '';
+    return rawType !== 'Weigh-In' && String(x.Date || x.date || '').slice(0, 10) === targetDate;
+  });
 
-  const totalEat = dayItems.filter(x => (x.Type || x.type) !== 'Exercise' && (x.Type || x.type) !== 'Weigh-In').reduce((s, x) => s + (Number(x.Calories ?? x.cal) || 0), 0);
+  const totalEat = dayItems.filter(x => (x.Type || x.type) !== 'Exercise').reduce((s, x) => s + (Number(x.Calories ?? x.cal) || 0), 0);
   if (badgeEl) {
     badgeEl.textContent = `Food: ${totalEat.toLocaleString()} kcal`;
-  }
-
-  listEl.innerHTML = '';
-  if (dayItems.length === 0) {
-    listEl.innerHTML = '<div style="text-align:center;color:var(--muted);font-size:12.5px;padding:18px 8px;">No meals or workouts logged on this date.</div>';
-    return;
   }
 
   const order = ['Breakfast', 'Lunch', 'Dinner', 'Snack', 'Workout'];
   const groups = {};
   dayItems.forEach(item => {
     const rawType = item.Type || item.type || 'Snack';
-    if (rawType === 'Weigh-In') return;
     const cat = rawType === 'Exercise' ? 'Workout' : (item.MealType || item.mealType || (order.includes(rawType) ? rawType : 'Snack'));
     if (!groups[cat]) groups[cat] = { items: [], cal: 0, prot: 0 };
     groups[cat].items.push(item);
@@ -4498,67 +4603,123 @@ function renderCaloriesMealViewerList() {
     return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib);
   });
 
-  sortedCats.forEach(cat => {
+  if (!isDateChange) {
+    listEl.innerHTML = '';
+  } else {
+    const emptyMsg = listEl.querySelector('.cv-empty-msg');
+    if (emptyMsg) emptyMsg.remove();
+  }
+
+  if (sortedCats.length === 0) {
+    Array.from(listEl.querySelectorAll('.cv-cat-group')).forEach(el => {
+      el.classList.add('cv-slot-exit');
+      setTimeout(() => el.remove(), 330);
+    });
+    const emptyDiv = document.createElement('div');
+    emptyDiv.className = 'cv-empty-msg cv-items-stage cv-fading-out';
+    emptyDiv.style.cssText = 'text-align:center;color:var(--muted);font-size:12.5px;padding:18px 8px;';
+    emptyDiv.textContent = 'No meals or workouts logged on this date.';
+    listEl.appendChild(emptyDiv);
+    requestAnimationFrame(() => emptyDiv.classList.replace('cv-fading-out', 'cv-fading-in'));
+    return;
+  }
+
+  // 1. Exit any category cards not present on the new date
+  const existingMap = {};
+  Array.from(listEl.querySelectorAll('.cv-cat-group')).forEach(el => {
+    const c = el.getAttribute('data-cat');
+    if (!groups[c]) {
+      el.classList.add('cv-slot-exit');
+      setTimeout(() => el.remove(), 330);
+    } else {
+      existingMap[c] = el;
+    }
+  });
+
+  // 2. Update existing category trays or slot in new category headers in sorted order
+  sortedCats.forEach((cat, idx) => {
     const grp = groups[cat];
     const isWorkout = cat === 'Workout';
     const isOpen = !!window._calViewerOpenCats[cat];
-
-    const box = document.createElement('div');
-    box.className = 'cv-cat-group' + (isOpen ? ' open' : '');
-
-    const hdr = document.createElement('button');
-    hdr.type = 'button';
-    hdr.className = 'cv-cat-hdr';
     const accent = isWorkout ? 'var(--emerald)' : 'var(--cyan)';
     const summary = isWorkout
       ? `-${grp.cal.toLocaleString()} kcal`
       : `${grp.cal.toLocaleString()} kcal • ${grp.prot}g P`;
 
-    hdr.innerHTML =
+    const hdrHtml =
       `<span><span style="color:${accent};margin-right:6px;">${isWorkout ? '⚡︎' : '◈'}</span>${cat} <span style="font-size:11px;color:var(--muted);font-weight:400;">(${grp.items.length})</span></span>` +
       `<span style="display:flex;align-items:center;gap:8px;"><span style="font-size:11.5px;color:${accent};font-weight:600;">${summary}</span><span class="cv-chev" style="font-size:11px;color:var(--muted);">${isOpen ? '▴' : '▾'}</span></span>`;
 
-    hdr.onclick = () => {
-      const nextOpen = !box.classList.contains('open');
-      window._calViewerOpenCats[cat] = nextOpen;
-      box.classList.toggle('open', nextOpen);
-      const ch = hdr.querySelector('.cv-chev');
-      if (ch) ch.textContent = nextOpen ? '▴' : '▾';
-    };
+    if (existingMap[cat]) {
+      const box = existingMap[cat];
+      const hdr = box.querySelector('.cv-cat-hdr');
+      const body = box.querySelector('.cv-cat-body');
+      if (hdr) hdr.innerHTML = hdrHtml;
+      box.classList.toggle('open', isOpen);
 
-    const body = document.createElement('div');
-    body.className = 'cv-cat-body';
-
-    grp.items.forEach((entry, idx) => {
-      const entryDiv = document.createElement('div');
-      entryDiv.style.cssText = (idx > 0 ? 'margin-top:8px;padding-top:8px;border-top:1px dashed var(--border);' : '');
-
-      const titleRow = document.createElement('div');
-      titleRow.style.cssText = 'display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:12.5px;';
-      const eCal = Number(entry.Calories ?? entry.cal ?? 0);
-      const eProt = Number(entry.Protein ?? entry.prot ?? 0);
-      const eTitle = entry.Item || entry.item || cat;
-      const calTxt = isWorkout ? `-${eCal.toLocaleString()} kcal` : `${eCal.toLocaleString()} kcal • ${eProt}g P`;
-      titleRow.innerHTML = `<b style="color:var(--text);">${eTitle}</b><span style="font-size:11px;color:var(--muted);white-space:nowrap;">${calTxt}</span>`;
-      entryDiv.appendChild(titleRow);
-
-      const rawDetails = String(entry.Ingredients ?? entry.ing ?? '').trim();
-      if (rawDetails && rawDetails !== '—') {
-        const parts = rawDetails.split(/\s*(?:\n|•|\|)\s*/).filter(Boolean);
-        parts.forEach(lineTxt => {
-          const lineEl = document.createElement('div');
-          lineEl.className = 'db-ing-line';
-          const escaped = lineTxt.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-          lineEl.innerHTML = escaped.replace(/(\d+(?:\.\d+)?\s*(?:kcal|g|mg|ml|oz|tbsp|tsp|cup|slice|piece|tin|can|serving|set|rep|min|lap|mile|km)s?)/gi, '<b>$1</b>');
-          entryDiv.appendChild(lineEl);
-        });
+      if (body) {
+        const oldStage = body.querySelector('.cv-items-stage');
+        const newStage = buildCalViewerItemsFragment(grp, isWorkout, cat);
+        if (isDateChange && isOpen && oldStage) {
+          oldStage.classList.add('cv-fading-out');
+          setTimeout(() => {
+            body.innerHTML = '';
+            newStage.classList.add('cv-fading-out');
+            body.appendChild(newStage);
+            requestAnimationFrame(() => {
+              requestAnimationFrame(() => {
+                newStage.classList.remove('cv-fading-out');
+                newStage.classList.add('cv-fading-in');
+              });
+            });
+          }, 190);
+        } else {
+          body.innerHTML = '';
+          body.appendChild(newStage);
+        }
       }
+    } else {
+      const box = document.createElement('div');
+      box.className = 'cv-cat-group' + (isOpen ? ' open' : '');
+      box.setAttribute('data-cat', cat);
 
-      body.appendChild(entryDiv);
-    });
+      const hdr = document.createElement('button');
+      hdr.type = 'button';
+      hdr.className = 'cv-cat-hdr';
+      hdr.innerHTML = hdrHtml;
+      hdr.onclick = () => {
+        const nextOpen = !box.classList.contains('open');
+        window._calViewerOpenCats[cat] = nextOpen;
+        box.classList.toggle('open', nextOpen);
+        const ch = hdr.querySelector('.cv-chev');
+        if (ch) ch.textContent = nextOpen ? '▴' : '▾';
+      };
 
-    box.append(hdr, body);
-    listEl.appendChild(box);
+      const body = document.createElement('div');
+      body.className = 'cv-cat-body';
+      body.appendChild(buildCalViewerItemsFragment(grp, isWorkout, cat));
+      box.append(hdr, body);
+
+      // Insert at exact sorted position among active cards
+      const activeNodes = Array.from(listEl.querySelectorAll('.cv-cat-group:not(.cv-slot-exit)'));
+      const refNode = activeNodes[idx] || null;
+
+      if (isDateChange) {
+        box.classList.add('cv-slot-enter');
+        listEl.insertBefore(box, refNode);
+        requestAnimationFrame(() => {
+          box.classList.add('cv-slot-pin');
+          setTimeout(() => {
+            box.classList.add('cv-slot-expand');
+            setTimeout(() => {
+              box.classList.remove('cv-slot-enter', 'cv-slot-pin', 'cv-slot-expand');
+            }, 380);
+          }, 170);
+        });
+      } else {
+        listEl.insertBefore(box, refNode);
+      }
+    }
   });
 }
 
