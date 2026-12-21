@@ -1613,12 +1613,12 @@ body.light-mode #visualCalendarGrid {
         </div>
         <div id="builderSuccessTitle" style="font-size:16px;font-weight:800;color:var(--emerald);">Logged to Daily!</div>
       </div>
-      <div id="builderModalHeader" style="display:flex;justify-content:space-between;align-items:center;padding-bottom:8px;margin-bottom:4px;position:sticky;top:-12px;background:transparent;z-index:20;padding-top:4px;">
-        <span style="display:inline-flex;align-items:center;gap:6px;font-size:18px;font-weight:300;color:var(--cyan);letter-spacing:0.2px;">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="display:block;"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
-          <span>Daily Builder</span>
+      <div id="builderModalHeader" style="display:flex;justify-content:space-between;align-items:center;padding-bottom:8px;margin-bottom:4px;position:sticky;top:-12px;background:var(--panel);z-index:50;padding-top:4px;">
+        <span style="display:inline-flex;align-items:center;gap:7px;font-size:22px !important;font-weight:700 !important;color:var(--cyan);letter-spacing:0.2px;">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" style="display:block;"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          <span style="font-size:22px !important;font-weight:700 !important;">Daily Builder</span>
         </span>
-        <button type="button" id="builderCloseCircleBtn" onclick="closeBuilderModal()" aria-label="Close">✕</button>
+        <button type="button" id="builderCloseCircleBtn" onclick="event.stopPropagation();closeBuilderModal();" aria-label="Close" style="position:relative;z-index:60;cursor:pointer;">✕</button>
       </div>
       <div id="vAdd">
     <div class="card" style="padding:4px 0;">
@@ -7243,46 +7243,58 @@ function onBurnMonthPicked(ymVal) {
 (function polishDailyBuilderV2() {
   const aiSt = document.getElementById('aiStatus');
   if (aiSt) {
-    new MutationObserver(() => {
+    const aiObs = new MutationObserver(() => {
       const txt = aiSt.textContent || '';
       const m = txt.match(/(\d+)\s+(?:database\s+match|DB)/i);
       if (m && !txt.includes('Press Enter for deeper search')) {
+        aiObs.disconnect();
         aiSt.innerHTML = `Showing <b class="fp-digit-bold">${m[1]}</b> database match(es). Press Enter for deeper search`;
+        aiObs.observe(aiSt, { childList: true, characterData: true, subtree: true });
       }
-    }).observe(aiSt, { childList: true, characterData: true, subtree: true });
+    });
+    aiObs.observe(aiSt, { childList: true, characterData: true, subtree: true });
   }
 
   const resBox = document.getElementById('res');
   if (resBox) {
-    new MutationObserver(() => {
-      resBox.querySelectorAll('*').forEach(el => {
-        if (el.children.length === 0 && /^recent\s*searches/i.test((el.textContent || '').trim())) {
-          el.style.display = 'none';
-          if (el.parentElement && el.parentElement !== resBox) {
-            el.parentElement.style.paddingTop = '4px';
+    const resObs = new MutationObserver(() => {
+      resObs.disconnect();
+      try {
+        resBox.querySelectorAll('*').forEach(el => {
+          if (el.children.length === 0 && /^recent\s*searches/i.test((el.textContent || '').trim())) {
+            el.style.display = 'none';
+            if (el.parentElement && el.parentElement !== resBox) {
+              el.parentElement.style.paddingTop = '4px';
+            }
           }
-        }
-      });
-      resBox.querySelectorAll('div, span, b, strong').forEach(el => {
-        if (el.children.length === 0 && el.textContent) {
-          let t = el.textContent.replace(/\[(?:Database|AI[^\]]*)\]\s*/gi, '');
-          if (t !== el.textContent) el.textContent = t;
-          if (!el.closest('button') && /\d/.test(el.textContent) && !el.querySelector('.fp-digit-bold')) {
-            const esc = el.textContent.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-            el.innerHTML = esc.replace(/(\d+(?:\.\d+)?)/g, '<b class="fp-digit-bold">$1</b>');
+        });
+        resBox.querySelectorAll('div, span, b, strong').forEach(el => {
+          if (el.getAttribute('data-v2-polished') === '1') return;
+          if (el.children.length === 0 && el.textContent && !el.classList.contains('fp-digit-bold')) {
+            const raw = el.textContent.replace(/\[(?:Database|AI[^\]]*)\]\s*/gi, '');
+            if (/\d/.test(raw) && !el.closest('button')) {
+              const esc = raw.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+              el.innerHTML = esc.replace(/(\d+(?:\.\d+)?)/g, '<b class="fp-digit-bold">$1</b>');
+            } else if (raw !== el.textContent) {
+              el.textContent = raw;
+            }
+            el.setAttribute('data-v2-polished', '1');
           }
-        }
-      });
-      resBox.querySelectorAll('button').forEach(btn => {
-        btn.style.fontWeight = '300';
-        const bTxt = (btn.textContent || '').trim();
-        if (/^\+?\s*Add\b/i.test(bTxt) && bTxt !== '+ Add') {
-          btn.textContent = '+ Add';
-        } else if (/Added/i.test(bTxt) && bTxt !== 'Added') {
-          btn.textContent = 'Added';
-        }
-      });
-    }).observe(resBox, { childList: true, subtree: true });
+        });
+        resBox.querySelectorAll('button').forEach(btn => {
+          btn.style.fontWeight = '300';
+          const bTxt = (btn.textContent || '').trim();
+          if (/^\+?\s*Add\b/i.test(bTxt) && bTxt !== '+ Add') {
+            btn.textContent = '+ Add';
+          } else if (/Added/i.test(bTxt) && bTxt !== 'Added') {
+            btn.textContent = 'Added';
+          }
+        });
+      } finally {
+        resObs.observe(resBox, { childList: true, subtree: true });
+      }
+    });
+    resObs.observe(resBox, { childList: true, subtree: true });
   }
 })();
 </script>
