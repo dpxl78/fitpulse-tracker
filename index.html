@@ -1388,45 +1388,131 @@ body.light-mode #calViewerSheet {
   opacity: 1;
   transform: translateY(0);
 }
+/* ================= V2.0.0 VISUAL & LAYOUT OVERHAUL ================= */
+/* 1. Light Mode Builder Calendar Circled Numbers & Double-Ring Fix */
+body.light-mode #builderCalendarGrid .cal-num,
+body.light-mode #builderCalendarGrid button span,
+body.light-mode #builderCalendarGrid [style*="border-radius:50%"],
+body.light-mode #builderCalendarGrid [style*="border-radius: 50%"] {
+  background: #ffffff !important;
+  color: #0f172a !important;
+  box-shadow: 0 0 0 2px #ffffff !important;
+}
+
+/* 2. Daily Builder Borderless / Thin Typography Cleanup */
+#builderModalSheet {
+  border: 1px solid var(--border) !important;
+}
+#builderModalSheet,
+#builderModalSheet *:not(.db-ing-line b):not(.fp-digit-bold) {
+  font-weight: 300 !important;
+}
+#builderModalSheet .fp-digit-bold {
+  font-weight: 700 !important;
+}
+#builderModalSheet #vAdd > .card,
+#builderModalSheet #builderDateSwipeBar,
+#builderModalSheet #res,
+#builderModalSheet #q,
+#builderModalSheet #t {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+}
+#builderModalSheet #q {
+  border-bottom: 1px solid var(--border) !important;
+  border-radius: 0 !important;
+  padding-left: 2px !important;
+}
+#builderModalSheet #builderDateSwipeBar {
+  border-bottom: 1px solid var(--border) !important;
+  border-radius: 0 !important;
+}
+#builderModalSheet #builderDateLbl {
+  font-size: 14.5px !important;
+  font-weight: 300 !important;
+}
+#builderCloseCircleBtn {
+  width: 34px !important;
+  height: 34px !important;
+  min-height: 34px !important;
+  padding: 0 !important;
+  border-radius: 50% !important;
+  border: 1px solid rgba(244, 63, 94, 0.55) !important;
+  background: rgba(244, 63, 94, 0.1) !important;
+  color: #fb7185 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  font-size: 14px !important;
+  font-weight: 300 !important;
+}
+#builderModalSheet .hist-chip-row,
+#builderModalSheet [id*="Hist"],
+#builderModalSheet [class*="hist"] {
+  margin-top: 2px !important;
+  margin-bottom: 4px !important;
+  gap: 5px !important;
+}
+
+/* 3. Breathing Floating '+' Daily Builder Button (No Glow, Soft 20% Shadow, Closer on Desktop) */
+@keyframes fpBreathingPlus {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.09); }
+}
+#aiBubbleBtn {
+  background: var(--cyan) !important;
+  color: #06101d !important;
+  border: none !important;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.2) !important;
+  font-size: 28px !important;
+  font-weight: 300 !important;
+  line-height: 1 !important;
+  animation: fpBreathingPlus 2.3s ease-in-out infinite !important;
+}
+@media (min-width: 768px) {
+  #aiFloatWrap,
+  #aiBubbleBtn {
+    right: calc(50vw - 330px) !important;
+  }
+}
+
+/* 4. Tighten Sticky Controls Without Lines */
+#stickyDashControls {
+  padding-top: 4px !important;
+  padding-bottom: 4px !important;
+}
 </style>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#06b6d4">
 </head>
 <body>
 <div class="wrap">
-  <div class="topbar" style="position:relative;display:flex;justify-content:space-between;align-items:center;flex-wrap:nowrap;gap:6px;">
+  <div class="topbar" style="position:relative;display:flex;justify-content:space-between;align-items:center;flex-wrap:nowrap;gap:8px;">
     <div class="brand" onclick="go('dash')" style="display:flex;flex-direction:column;line-height:1.15;min-width:0;flex:1;cursor:pointer;">
-      <span style="font-size:19px;font-weight:800;white-space:nowrap;letter-spacing:-0.2px;">⚡︎ FitPulse Tracker</span>
+      <span style="font-size:21px;font-weight:800;white-space:nowrap;letter-spacing:-0.2px;">⚡︎ FitPulse Tracker</span>
       <span style="font-size:12px;color:var(--cyan);font-weight:600;letter-spacing:0.3px;">Stay healthy</span>
     </div>
-    <div style="display:flex;gap:5px;align-items:center;flex-shrink:0;">
-      <button type="button" id="topAddBtn" class="sm-btn" onclick="openBuilderModal()" title="Daily Builder" style="width:38px;height:38px;min-height:38px;padding:0;display:inline-flex;align-items:center;justify-content:center;background:var(--cyan);color:#090d16;border-color:var(--cyan);">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" style="display:block;"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
-      </button>
-      <button type="button" id="topSyncBtn" class="sm-btn" onclick="handleTopSync()" title="Refresh data without leaving page" style="width:38px;height:38px;min-height:38px;padding:0;display:inline-flex;align-items:center;justify-content:center;">
-        <svg class="sync-svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" style="display:block;"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg>
-      </button>
+    <div style="display:flex;gap:10px;align-items:center;flex-shrink:0;">
       <button type="button" id="topAvatarBtn" class="sm-btn" onclick="openAccountsFromAvatar()" title="Account Settings" aria-label="Account Settings" style="width:38px;height:38px;min-height:38px;padding:0;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:14px;font-weight:800;color:var(--cyan);">
         <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="display:block;"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
       </button>
-      <button type="button" id="menuToggleBtn" class="sm-btn" onclick="toggleNavMenu(event)" aria-label="Menu" style="width:38px;height:38px;min-height:38px;padding:0;display:inline-flex;align-items:center;justify-content:center;font-size:18px;line-height:1;">☰</button>
-    </div>
-
-    <div id="navDropdown" class="nav">
-      <button type="button" id="bDash" class="active" onclick="selectMenuTab('dash')">◈ Dashboard</button>
-      <button type="button" id="bAdd" onclick="selectMenuTab('add')">＋ Daily Builder</button>
-      <button type="button" id="bRep" onclick="selectMenuTab('rep')">▤ Full Report (<span id="cnt">0</span>)</button>
-      <button type="button" id="bSet" onclick="selectMenuTab('set')">⚙ Settings</button>
+      <button type="button" id="topSettingsBtn" class="sm-btn" onclick="go('set')" title="Settings" aria-label="Settings" style="width:38px;height:38px;min-height:38px;padding:0;display:inline-flex;align-items:center;justify-content:center;color:var(--text);">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:block;"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+      </button>
     </div>
   </div>
 
 
     <div id="stickyDashControls">
-    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;">
-      <h3 style="margin:0;white-space:nowrap;">Live Activity</h3>
-      <span style="font-size:13px;font-weight:800;color:var(--emerald);white-space:nowrap;" id="todayNetBadge">Net Today: 0 kcal</span>
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:5px;">
+      <h3 style="margin:0;white-space:nowrap;font-weight:300;">Live Activity</h3>
+      <div style="display:flex;align-items:center;gap:8px;">
+        <button type="button" onclick="openAiCoachModal()" class="sm-btn" style="padding:3px 9px;min-height:26px;font-size:11px;border-color:rgba(139,92,246,0.45);color:var(--violet);">✦ AI Coach</button>
+        <span style="font-size:13px;font-weight:800;color:var(--emerald);white-space:nowrap;" id="todayNetBadge">Net Today: 0 kcal</span>
+      </div>
     </div>
-    <div style="display:flex;align-items:center;gap:8px;">
+    <div style="display:flex;align-items:center;gap:6px;margin-bottom:5px;">
       <div id="liveDateSwipeBar" style="flex:1;display:flex;align-items:center;justify-content:space-between;background:var(--panel2);border:1px solid var(--border);border-radius:10px;padding:4px 8px;touch-action:pan-y;user-select:none;">
         <button type="button" class="sm-btn" onclick="shiftDashDate(-1)" style="padding:4px 10px;font-size:14px;">◀</button>
         <div id="dateLabelWrap" onclick="openDashCalendar(event)" style="text-align:center;flex:1;overflow:hidden;cursor:pointer;padding:2px 4px;">
@@ -1435,8 +1521,11 @@ body.light-mode #calViewerSheet {
         </div>
         <button type="button" id="btnNextChartDate" class="sm-btn" onclick="shiftDashDate(1)" style="padding:4px 10px;font-size:14px;">▶</button>
       </div>
-      <button type="button" id="todayDrawerBtn" class="sm-btn" onclick="toggleTodayDrawer(event)" title="Show Today's Meals & Burn" style="padding:8px 11px;min-height:42px;flex-shrink:0;">
-        <span id="todayDrawerArrow">▾</span>
+      <button type="button" id="topSyncBtn" class="sm-btn" onclick="handleTopSync()" title="Refresh data" style="width:40px;height:42px;min-height:42px;padding:0;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;">
+        <svg class="sync-svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" style="display:block;"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg>
+      </button>
+      <button type="button" id="todayDrawerBtn" class="sm-btn" onclick="toggleTodayDrawer(event)" title="Show Today's Meals & Burn" style="width:40px;height:42px;min-height:42px;padding:0;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;font-size:15px;font-weight:900;">
+        <span id="todayDrawerArrow" style="font-size:15px;font-weight:900;line-height:1;">▾</span>
       </button>
     </div>
     <div id="todayActivityDrawer">
@@ -1456,8 +1545,7 @@ body.light-mode #calViewerSheet {
     </div>
     </div>
 
-    <div style="border-top:1px solid var(--border);margin:10px 0 8px;"></div>
-    <div style="margin-bottom:8px;">
+    <div style="margin-bottom:4px;">
       <input type="date" id="chartDate" class="hidden" onchange="setP('daily')">
       <div class="tabs seg-tabs">
         <button class="tab active" onclick="setP('daily')">Today</button>
@@ -1529,46 +1617,46 @@ body.light-mode #calViewerSheet {
         </div>
         <div id="builderSuccessTitle" style="font-size:16px;font-weight:800;color:var(--emerald);">Logged to Daily!</div>
       </div>
-      <div id="builderModalHeader" style="display:flex;justify-content:space-between;align-items:center;padding-bottom:10px;margin-bottom:6px;position:sticky;top:-12px;background:transparent;z-index:20;padding-top:4px;">
-        <b style="font-size:18.5px;color:var(--cyan);letter-spacing:0.2px;">＋ Daily Builder</b>
-        <button type="button" class="sm-btn" onclick="closeBuilderModal()" style="padding:5px 11px;font-size:13px;">✕ Close</button>
+      <div id="builderModalHeader" style="display:flex;justify-content:space-between;align-items:center;padding-bottom:8px;margin-bottom:4px;position:sticky;top:-12px;background:transparent;z-index:20;padding-top:4px;">
+        <span style="display:inline-flex;align-items:center;gap:6px;font-size:18px;font-weight:300;color:var(--cyan);letter-spacing:0.2px;">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="display:block;"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          <span>Daily Builder</span>
+        </span>
+        <button type="button" id="builderCloseCircleBtn" onclick="closeBuilderModal()" aria-label="Close">✕</button>
       </div>
       <div id="vAdd">
-    <div class="card">
-      <form action="javascript:void(0)" autocomplete="off" onsubmit="event.preventDefault();searchAI();" style="position:relative;display:flex;align-items:center;margin-bottom:4px;">
-        <input id="q" type="text" inputmode="search" name="food_search_query" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" onfocus="showSearchHistory()" onclick="showSearchHistory()" oninput="filterDBLive();toggleQClearBtn();" onkeydown="handleSearchKey(event)" placeholder="Lets build your meal/workout" style="width:100%;padding-right:68px;">
+    <div class="card" style="padding:4px 0;">
+      <form action="javascript:void(0)" autocomplete="off" onsubmit="event.preventDefault();searchAI();" style="position:relative;display:flex;align-items:center;margin-bottom:2px;">
+        <input id="q" type="text" inputmode="search" name="food_search_query" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" onfocus="showSearchHistory()" onclick="showSearchHistory()" oninput="filterDBLive();toggleQClearBtn();" onkeydown="handleSearchKey(event)" placeholder="Lets build your meal/workout" style="width:100%;padding-right:68px;font-weight:300;">
         <button type="button" id="qClearBtn" onclick="clearBuilderSearch()" title="Clear search" aria-label="Clear search" style="display:none;position:absolute;right:42px;top:50%;transform:translateY(-50%);z-index:5;width:24px;height:24px;min-height:24px;padding:0;border:none;border-radius:50%;background:rgba(148,163,184,0.24);color:var(--text);font-size:12px;align-items:center;justify-content:center;cursor:pointer;">✕</button>
         <button type="button" onclick="searchAI()" title="Search AI" aria-label="Search AI" style="position:absolute;right:5px;top:50%;transform:translateY(-50%);width:32px;height:32px;min-height:32px;padding:0;border:none;border-radius:8px;background:var(--purple,#8b5cf6);color:#fff;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" style="display:block;"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="display:block;"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
         </button>
       </form>
-      <div id="aiStatus" style="font-size:12px;color:var(--muted);margin-bottom:4px;"></div>
-      <div id="res" style="max-height:260px;overflow-y:auto;border-radius:10px;background:#0b1120;border:1px solid var(--border);display:none;"></div>
+      <div id="aiStatus" style="font-size:11.5px;font-weight:300;color:var(--muted);margin-bottom:2px;"></div>
+      <div id="res" style="max-height:260px;overflow-y:auto;display:none;"></div>
 
       <div id="dbTrayRollout">
-        <div style="display:flex;justify-content:flex-end;margin-bottom:6px;">
-          <button class="del" id="btnClearTray" style="display:none;padding:4px 10px;min-height:28px;font-size:11.5px;" onclick="clearTray()">Clear All</button>
+        <div style="display:flex;justify-content:flex-end;margin-bottom:4px;">
+          <button class="del" id="btnClearTray" style="display:none;padding:4px 10px;min-height:26px;font-size:11px;font-weight:300;" onclick="clearTray()">Clear All</button>
         </div>
 
         <div style="display:flex;align-items:center;gap:6px;margin-bottom:8px;flex-wrap:nowrap;">
           <input type="date" id="d" style="position:fixed;opacity:0;pointer-events:none;width:1px;height:1px;" onchange="updateBuilderDateDisplay(0)">
-          <div id="builderDateSwipeBar" style="flex:1.35;min-width:0;display:flex;align-items:center;justify-content:space-between;background:var(--panel2);border:1px solid var(--border);border-radius:10px;padding:3px 5px;height:40px;touch-action:pan-y;user-select:none;">
-            <button type="button" class="sm-btn" onclick="shiftBuilderDate(-1)" style="padding:3px 7px;min-height:28px;font-size:12px;">◀</button>
+          <div id="builderDateSwipeBar" style="flex:1.45;min-width:0;display:flex;align-items:center;justify-content:space-between;padding:3px 2px;height:40px;touch-action:pan-y;user-select:none;">
+            <button type="button" class="sm-btn" onclick="shiftBuilderDate(-1)" style="padding:3px 7px;min-height:28px;font-size:12px;border:none;background:transparent;">◀</button>
             <div onclick="openBuilderCalendar(event)" style="flex:1;text-align:center;overflow:hidden;cursor:pointer;padding:0 2px;">
-              <span id="builderDateLbl" style="display:inline-block;color:var(--cyan);font-weight:700;font-size:12px;white-space:nowrap;"></span>
+              <span id="builderDateLbl" style="display:inline-block;color:var(--cyan);font-weight:300;font-size:14.5px;white-space:nowrap;"></span>
             </div>
-            <button type="button" class="sm-btn" onclick="shiftBuilderDate(1)" style="padding:3px 7px;min-height:28px;font-size:12px;">▶</button>
+            <button type="button" class="sm-btn" onclick="shiftBuilderDate(1)" style="padding:3px 7px;min-height:28px;font-size:12px;border:none;background:transparent;">▶</button>
           </div>
-          <select id="t" style="flex:1;min-width:0;height:40px;min-height:40px;padding:6px 8px;font-size:13px;">
+          <select id="t" style="flex:1;min-width:0;height:40px;min-height:40px;padding:6px 8px;font-size:13px;font-weight:300;">
             <option value="Breakfast">Breakfast</option>
             <option value="Lunch">Lunch</option>
             <option value="Dinner">Dinner</option>
             <option value="Snack">Snack</option>
             <option value="Exercise">Workout</option>
           </select>
-        </div>
-        <div style="margin-bottom:8px;">
-          <input id="i" placeholder="Optional Custom Title (e.g. Sunday Omelet)" style="width:100%;">
         </div>
 
         <div id="trayList" style="margin-bottom:12px;"></div>
@@ -1603,32 +1691,7 @@ body.light-mode #calViewerSheet {
     </div>
   </div>
 
-  <div id="vRep" class="hidden">
-    <div class="card">
-      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:12px;">
-        <h3 id="rTitle" style="margin:0;">Full Report Log (Daily)</h3>
-        <div class="tabs no-print">
-          <button class="tab active" onclick="setP('daily')">Daily</button>
-          <button class="tab" onclick="setP('weekly')">Weekly</button>
-          <button class="tab" onclick="setP('monthly')">Monthly</button>
-          <button class="tab" onclick="setP('quarterly')">Quarterly</button>
-          <button class="tab" onclick="setP('annually')">Annually</button>
-        </div>
-      </div>
-
-      <div class="row no-print" style="margin-bottom:12px;">
-        <div class="col"><button class="btn sec" onclick="window.print()">🖨️ Print Report</button></div>
-        <div class="col"><button class="btn" onclick="exportCSV()">📥 Export CSV</button></div>
-        <div class="col"><button class="btn warn" onclick="emailReport()">✉️ Email Report</button></div>
-      </div>
-
-      <table>
-        <thead><tr><th>Date</th><th>Category</th><th>Item &amp; Full Details</th><th>Calories</th><th>Protein</th><th>Sat / Trans</th><th>Chol</th></tr></thead>
-        <tbody id="tb"></tbody>
-      </table>
-    </div>
-  </div>
-
+   
   <div id="vInfo" class="hidden">
     <div class="card" style="border-left:4px solid var(--cyan);">
       <h3 style="margin-top:0;">⚡︎ FitPulse Tracker</h3>
@@ -1650,7 +1713,9 @@ body.light-mode #calViewerSheet {
   <div id="vSet" class="hidden">
     <div style="display:flex;justify-content:space-between;align-items:center;padding-bottom:10px;border-bottom:1px solid var(--border);margin-bottom:4px;">
       <h3 style="margin:0;">Settings</h3>
-      <button type="button" class="sm-btn" onclick="go('dash')" style="font-size:11.5px;padding:5px 10px;min-height:30px;">← Dashboard</button>
+      <button type="button" class="sm-btn" onclick="go('dash')" title="Dashboard" aria-label="Dashboard" style="width:34px;height:34px;min-height:34px;padding:0;display:inline-flex;align-items:center;justify-content:center;">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:block;"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+      </button>
     </div>
 
     <!-- GENERAL ACCORDION -->
@@ -1752,6 +1817,40 @@ body.light-mode #calViewerSheet {
       </div>
     </div>
 
+    <!-- REPORTS ACCORDION -->
+    <div id="setAccReports" class="set-acc-section">
+      <button type="button" class="set-acc-hdr" onclick="toggleSettingsAccordion('reports')">
+        <span>REPORTS (<span id="cnt">0</span>)</span>
+        <span class="set-acc-chevron">▾</span>
+      </button>
+
+      <div id="setPanelReports" class="set-acc-body" style="padding-left:2px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
+          <div id="rTitle" class="set-flat-title">Full Report Log (Daily)</div>
+          <div class="tabs no-print">
+            <button class="tab active" onclick="setP('daily')">Daily</button>
+            <button class="tab" onclick="setP('weekly')">Weekly</button>
+            <button class="tab" onclick="setP('monthly')">Monthly</button>
+            <button class="tab" onclick="setP('quarterly')">Quarterly</button>
+            <button class="tab" onclick="setP('annually')">Annually</button>
+          </div>
+        </div>
+
+        <div class="row no-print" style="margin-bottom:10px;">
+          <div class="col"><button type="button" class="sm-btn" style="width:100%;justify-content:center;" onclick="window.print()">Print Report</button></div>
+          <div class="col"><button type="button" class="sm-btn" style="width:100%;justify-content:center;" onclick="exportCSV()">Export CSV</button></div>
+          <div class="col"><button type="button" class="sm-btn" style="width:100%;justify-content:center;" onclick="emailReport()">Email Report</button></div>
+        </div>
+
+        <div style="overflow-x:auto;">
+          <table>
+            <thead><tr><th>Date</th><th>Category</th><th>Item &amp; Full Details</th><th>Calories</th><th>Protein</th><th>Sat / Trans</th><th>Chol</th></tr></thead>
+            <tbody id="tb"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
     <details style="margin-top:12px;">
       <summary style="font-size:11px;color:var(--muted);cursor:pointer;">Advanced: Shared AI Proxy / Legacy Apps Script URL</summary>
       <div style="padding:8px 0;">
@@ -1766,8 +1865,11 @@ body.light-mode #calViewerSheet {
 <div id="rcModal" class="modal-bg hidden">
   <div class="receipt">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
-      <h3 style="margin:0;color:var(--cyan);" id="rcHeader">🧾 Entry Receipt</h3>
-      <button class="del" onclick="closeReceipt()">✕ Back</button>
+      <h3 style="margin:0;color:var(--cyan);font-weight:300;" id="rcHeader">🧾 Entry Receipt</h3>
+      <button class="del" onclick="closeReceipt()" style="font-weight:300;">Cancel</button>
+    </div>
+    <div style="margin-bottom:10px;">
+      <input id="i" placeholder="Optional Custom Title (e.g. Sunday Omelet)" style="width:100%;font-weight:300;font-size:12.5px;">
     </div>
     <div class="row" style="margin-bottom:10px;">
       <div class="col">
@@ -1833,21 +1935,25 @@ body.light-mode #calViewerSheet {
 
 
 
-<!-- FLOATING DRAGGABLE AI COACH BUBBLE -->
+<!-- FLOATING BREATHING '+' DAILY BUILDER BUTTON -->
 <div id="aiFloatWrap">
-  <div id="aiFloatPanel">
+  <button type="button" id="aiBubbleBtn" onclick="openBuilderModal()" title="Daily Builder" aria-label="Daily Builder">+</button>
+</div>
+
+<!-- DASHBOARD AI MONTHLY COACH MODAL -->
+<div id="aiCoachModal" class="fp-center-modal hidden" onclick="if(event.target===this) this.classList.add('hidden')">
+  <div class="fp-center-sheet" style="border-color:var(--violet);">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
-      <b style="font-size:15px;color:var(--violet);">🧠 AI Monthly Coach</b>
+      <b style="font-size:15.5px;color:var(--violet);">✦ AI Monthly Coach</b>
       <div style="display:flex;gap:6px;">
         <button type="button" class="sm-btn" onclick="askAICoach()">Audit Month</button>
-        <button type="button" class="del" onclick="toggleAIBubble(false)">—</button>
+        <button type="button" class="del" onclick="document.getElementById('aiCoachModal').classList.add('hidden')">✕</button>
       </div>
     </div>
-    <div id="aiCoachBox">
+    <div id="aiCoachBox" style="font-size:13px;line-height:1.5;color:var(--text);">
       Tap <b>Audit Month</b> to see where you are lacking this month and get 3 fun daily habits!
     </div>
   </div>
-  <button type="button" id="aiBubbleBtn" title="AI Monthly Coach (Drag to move)">🧠</button>
 </div>
 
 <div id="burnAllDatesModal" onclick="if(event.target===this) closeBurnCalendarModal()">
@@ -5762,24 +5868,22 @@ function openBuilderCalendar(e) {
 function switchSettingsTab(tab) {
   const genSec = document.getElementById('setAccGeneral');
   const accSec = document.getElementById('setAccAccount');
-  if (!genSec || !accSec) return;
-  if (tab === 'general') {
-    genSec.classList.add('open');
-    accSec.classList.remove('open');
-  } else if (tab === 'accounts') {
-    accSec.classList.add('open');
-    genSec.classList.remove('open');
-  } else {
-    genSec.classList.remove('open');
-    accSec.classList.remove('open');
-  }
+  const repSec = document.getElementById('setAccReports');
+  if (genSec) genSec.classList.toggle('open', tab === 'general');
+  if (accSec) accSec.classList.toggle('open', tab === 'accounts');
+  if (repSec) repSec.classList.toggle('open', tab === 'reports');
 }
 
 function toggleSettingsAccordion(tab) {
-  const target = document.getElementById(tab === 'general' ? 'setAccGeneral' : 'setAccAccount');
+  const idMap = { general: 'setAccGeneral', accounts: 'setAccAccount', reports: 'setAccReports' };
+  const target = document.getElementById(idMap[tab]);
   if (!target) return;
   const wasOpen = target.classList.contains('open');
   switchSettingsTab(wasOpen ? 'none' : tab);
+}
+
+function openAiCoachModal() {
+  document.getElementById('aiCoachModal')?.classList.remove('hidden');
 }
 
 function switchDashChartFromPie(mode) {
@@ -5788,9 +5892,10 @@ function switchDashChartFromPie(mode) {
   document.querySelectorAll('.chart-mode-bar button').forEach(b => {
     b.classList.toggle('is-selected', b.id === targetBtnId);
   });
-  const modeBar = document.querySelector('.chart-mode-bar');
-  if (modeBar) {
-    modeBar.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  const targetChartId = mode === 'bar' ? 'viewBarChart' : (mode === 'line' ? 'viewLineChart' : (mode === 'lipid' ? 'viewLipidChart' : 'viewPieCharts'));
+  const chartEl = document.getElementById(targetChartId) || document.querySelector('.chart-mode-bar');
+  if (chartEl) {
+    chartEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
   }
 }
 
@@ -7131,6 +7236,42 @@ function onBurnMonthPicked(ymVal) {
     const dx = e.changedTouches[0].clientX - startX;
     if (Math.abs(dx) > 30) shiftBurnCalMonth(dx < 0 ? 1 : -1);
   }, { passive: true });
+})();
+(function polishDailyBuilderV2() {
+  const aiSt = document.getElementById('aiStatus');
+  if (aiSt) {
+    new MutationObserver(() => {
+      const txt = aiSt.textContent || '';
+      const m = txt.match(/(\d+)\s+database\s+match/i);
+      if (m && !txt.includes('Press Enter for deeper search')) {
+        aiSt.innerHTML = `Showing <b class="fp-digit-bold">${m[1]}</b> database match(es). Press Enter for deeper search`;
+      }
+    }).observe(aiSt, { childList: true, characterData: true, subtree: true });
+  }
+
+  const resBox = document.getElementById('res');
+  if (resBox) {
+    new MutationObserver(() => {
+      resBox.querySelectorAll('*').forEach(el => {
+        if (el.children.length === 0 && /^recent\s*searches$/i.test((el.textContent || '').trim())) {
+          el.style.display = 'none';
+        }
+      });
+      resBox.querySelectorAll('div, span, b, strong').forEach(el => {
+        if (el.children.length === 0 && el.textContent) {
+          let t = el.textContent.replace(/\[(?:Database|AI\s*\(A-Z\))\]\s*/gi, '');
+          if (t !== el.textContent) el.textContent = t;
+          if (!el.closest('button') && /\d/.test(el.textContent) && !el.querySelector('.fp-digit-bold')) {
+            const esc = el.textContent.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+            el.innerHTML = esc.replace(/(\d+(?:\.\d+)?)/g, '<b class="fp-digit-bold">$1</b>');
+          }
+        }
+      });
+      resBox.querySelectorAll('button').forEach(btn => {
+        btn.style.fontWeight = '300';
+      });
+    }).observe(resBox, { childList: true, subtree: true });
+  }
 })();
 </script>
 </body>
