@@ -4320,6 +4320,66 @@ function toggleLipidExpand(e) {
   }
 }
 
+function collapseExpandedChartTrays() {
+  if (window.lipidExpanded) {
+    window.lipidExpanded = false;
+    const lWrap = document.getElementById('lipidExtraWrap');
+    const lChev = document.getElementById('lipidChevronBtn');
+    if (lWrap) {
+      lWrap.style.maxHeight = '0px';
+      lWrap.style.opacity = '0';
+    }
+    if (lChev) {
+      lChev.innerHTML = '<span class="sym">↡↡</span><span style="line-height:1;">More</span><span class="sym">↡↡</span>';
+    }
+  }
+  if (window.burnExpanded) {
+    window.burnExpanded = false;
+    const bWrap = document.getElementById('burnExtraWrap');
+    const bChev = document.getElementById('burnChevronBtn');
+    if (bWrap) {
+      bWrap.style.maxHeight = '0px';
+      bWrap.style.opacity = '0';
+    }
+    if (bChev) {
+      bChev.innerHTML = '<span class="sym">↡↡</span><span style="line-height:1;">More</span><span class="sym">↡↡</span>';
+    }
+  }
+}
+
+document.addEventListener('pointerdown', (e) => {
+  if (!window.lipidExpanded && !window.burnExpanded) return;
+  const insideLipid = e.target && (e.target.closest('#lipidExtraWrap') || e.target.closest('#lipidChevronBtn'));
+  const insideBurn = e.target && (e.target.closest('#burnExtraWrap') || e.target.closest('#burnChevronBtn'));
+  if (!insideLipid && !insideBurn) {
+    collapseExpandedChartTrays();
+  }
+});
+
+const origSetChartViewSnap = window.setChartView;
+if (typeof origSetChartViewSnap === 'function') {
+  window.setChartView = function() {
+    collapseExpandedChartTrays();
+    return origSetChartViewSnap.apply(this, arguments);
+  };
+}
+
+const origSetPSnap = window.setP;
+if (typeof origSetPSnap === 'function') {
+  window.setP = function() {
+    collapseExpandedChartTrays();
+    return origSetPSnap.apply(this, arguments);
+  };
+}
+
+const origGoSnap = window.go;
+if (typeof origGoSnap === 'function') {
+  window.go = function() {
+    collapseExpandedChartTrays();
+    return origGoSnap.apply(this, arguments);
+  };
+}
+
 window._calViewerDateStr = '';
 window._calViewerOpenCats = {};
 
