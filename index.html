@@ -1389,14 +1389,9 @@ body.light-mode #calViewerSheet {
   transform: translateY(0);
 }
 /* ================= V2.0.0 VISUAL & LAYOUT OVERHAUL ================= */
-/* 1. Light Mode Builder Calendar Circled Numbers & Double-Ring Fix */
-body.light-mode #builderCalendarGrid .cal-num,
-body.light-mode #builderCalendarGrid button span,
-body.light-mode #builderCalendarGrid [style*="border-radius:50%"],
-body.light-mode #builderCalendarGrid [style*="border-radius: 50%"] {
-  background: #ffffff !important;
-  color: #0f172a !important;
-  box-shadow: 0 0 0 2px #ffffff !important;
+/* 1. Light Mode Visual Calendar Container */
+body.light-mode #visualCalendarGrid {
+  background: transparent !important;
 }
 
 /* 2. Daily Builder Borderless / Thin Typography Cleanup */
@@ -1869,10 +1864,7 @@ body.light-mode #builderCalendarGrid [style*="border-radius: 50%"] {
       <h3 style="margin:0;color:var(--cyan);font-weight:300;" id="rcHeader">🧾 Entry Receipt</h3>
       <button class="del" onclick="closeReceipt()" style="font-weight:300;">Cancel</button>
     </div>
-    <div style="margin-bottom:10px;">
-      <input id="i" placeholder="Optional Custom Title (e.g. Sunday Omelet)" style="width:100%;font-weight:300;font-size:12.5px;">
-    </div>
-    <div class="row" style="margin-bottom:10px;">
+     <div class="row" style="margin-bottom:10px;">
       <div class="col">
         <label style="font-size:11px;color:var(--muted);display:block;margin-bottom:4px;">Entry Type:</label>
         <select id="rcType" onchange="syncReceiptMenus()">
@@ -1891,7 +1883,11 @@ body.light-mode #builderCalendarGrid [style*="border-radius: 50%"] {
       </div>
     </div>
     <div style="font-size:12px;color:var(--muted);margin-bottom:10px;" id="rcMeta"></div>
-    <div id="rcLines" style="max-height:220px;overflow-y:auto;margin-bottom:12px;"></div>
+    <div id="rcLines" style="max-height:220px;overflow-y:auto;margin-bottom:10px;"></div>
+    <div style="display:flex;align-items:center;gap:8px;margin-bottom:12px;">
+      <input id="i" placeholder="Optional Custom Title" style="flex:1;min-width:0;height:36px;min-height:36px;padding:6px 10px;font-size:12.5px;font-weight:300;">
+      <button type="button" class="sm-btn" onclick="closeReceipt()" style="height:36px;min-height:36px;padding:0 11px;font-size:12px;font-weight:300;white-space:nowrap;flex-shrink:0;border-color:var(--cyan);color:var(--cyan);">+ Add More Items</button>
+    </div>
     <div style="display:flex;justify-content:space-between;font-size:16px;font-weight:800;padding:10px 0;border-top:2px solid var(--border);margin-bottom:14px;">
       <span>TOTAL</span>
       <span id="rcTotals" style="color:var(--emerald);">0 kcal • 0 g</span>
@@ -3898,27 +3894,33 @@ function renderVisualCalendar(selectedDate, dayStats) {
     circle.type = 'button';
     circle.textContent = day;
 
+    const isLight = document.body.classList.contains('light-mode');
     let bg = 'transparent', fg = 'var(--text)', border = '2px solid transparent', ring = 'none';
 
     if (st) {
       const mCount = Math.max(st.meals.size, st.mealCount);
       if (mCount >= 3 && st.hasEx) {
         // Green circle + green outer ring line drawn around it
-        bg = '#10b981'; fg = '#042f2e';
-        border = '2px solid #0b1120';
+        bg = '#10b981';
+        fg = isLight ? '#ffffff' : '#042f2e';
+        border = isLight ? '2px solid #ffffff' : '2px solid #0b1120';
         ring = '0 0 0 2.5px #10b981';
       } else if (mCount >= 3) {
         // Solid green circle without outer ring
-        bg = '#10b981'; fg = '#042f2e';
+        bg = '#10b981';
+        fg = isLight ? '#ffffff' : '#042f2e';
       } else if (mCount === 2) {
         // Orange circle
-        bg = '#f97316'; fg = '#ffffff';
+        bg = '#f97316';
+        fg = '#ffffff';
       } else if (mCount === 1) {
         // Yellow circle
-        bg = '#eab308'; fg = '#090d16';
+        bg = '#eab308';
+        fg = isLight ? '#ffffff' : '#090d16';
       } else if (st.hasEx) {
         // Exercise-only subtle cyan ring
-        border = '2px solid var(--cyan)'; fg = 'var(--cyan)';
+        border = '2px solid var(--cyan)';
+        fg = 'var(--cyan)';
       }
     }
 
@@ -7243,7 +7245,7 @@ function onBurnMonthPicked(ymVal) {
   if (aiSt) {
     new MutationObserver(() => {
       const txt = aiSt.textContent || '';
-      const m = txt.match(/(\d+)\s+database\s+match/i);
+      const m = txt.match(/(\d+)\s+(?:database\s+match|DB)/i);
       if (m && !txt.includes('Press Enter for deeper search')) {
         aiSt.innerHTML = `Showing <b class="fp-digit-bold">${m[1]}</b> database match(es). Press Enter for deeper search`;
       }
@@ -7263,7 +7265,7 @@ function onBurnMonthPicked(ymVal) {
       });
       resBox.querySelectorAll('div, span, b, strong').forEach(el => {
         if (el.children.length === 0 && el.textContent) {
-          let t = el.textContent.replace(/\[(?:Database|AI\s*\(A-Z\))\]\s*/gi, '');
+          let t = el.textContent.replace(/\[(?:Database|AI[^\]]*)\]\s*/gi, '');
           if (t !== el.textContent) el.textContent = t;
           if (!el.closest('button') && /\d/.test(el.textContent) && !el.querySelector('.fp-digit-bold')) {
             const esc = el.textContent.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -7273,6 +7275,12 @@ function onBurnMonthPicked(ymVal) {
       });
       resBox.querySelectorAll('button').forEach(btn => {
         btn.style.fontWeight = '300';
+        const bTxt = (btn.textContent || '').trim();
+        if (/^\+?\s*Add\b/i.test(bTxt) && bTxt !== '+ Add') {
+          btn.textContent = '+ Add';
+        } else if (/Added/i.test(bTxt) && bTxt !== 'Added') {
+          btn.textContent = 'Added';
+        }
       });
     }).observe(resBox, { childList: true, subtree: true });
   }
