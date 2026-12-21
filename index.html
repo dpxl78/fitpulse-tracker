@@ -2171,9 +2171,6 @@ body.light-mode #calViewerSheet {
   <button type="button" onclick="go('info')" style="background:none;border:none;color:var(--muted);font-size:12px;cursor:pointer;text-decoration:underline;padding:4px 8px;">ℹ︎ About &amp; Privacy</button>
 </footer>
 <script>
-window.addEventListener('error', function(e) { alert('Script Error: ' + e.message + ' (Line ' + e.lineno + ')'); });
-</script>
-<script>
 const GOOGLE_CLIENT_ID = '561298716711-hhr38vsj2e89doktrqgclbriqhg5tb5l.apps.googleusercontent.com';
 const SHARED_AI_URL = 'https://script.google.com/macros/s/AKfycbwJKxGvMKx-hzYgufnb9nbYNtXISEbYVLSOfYA84qxjspzOZzdnauUcGysfFYicwEu6jw/exec';
 const USER_DB_FILENAME = 'FitPulse_Tracker_Database';
@@ -2509,7 +2506,7 @@ window.addEventListener('resize', updateMissingProfileBanner, { passive: true })
 
 function applyProfileToUI() {
   const hasSignedIn = Boolean(googleAccessToken || localStorage.getItem('fpKeepSignedIn') === '1');
-  const isMet = (localStorage.getItem('fitPrefUnit') || profileUnitSystem) === 'metric';
+  const isMet = (localStorage.getItem('fitPrefUnit') || window.profileUnitSystem || 'imperial') === 'metric';
   const p = hasSignedIn && isProfileComplete(userProfile) ? userProfile : { sex: '', age: '', height: '', startWt: '' };
 
   if (document.getElementById('profSex')) document.getElementById('profSex').value = p.sex || '';
@@ -6132,7 +6129,7 @@ function dismissOnboardingProfileModal() {
   }
 }
 
-let profileUnitSystem = localStorage.getItem('fitPrefUnit') || 'imperial';
+var profileUnitSystem = localStorage.getItem('fitPrefUnit') || 'imperial';
 
 function formatInchesToFeetStr(totalIn) {
   const clamped = Math.max(48, Math.min(90, Math.round(Number(totalIn) || 70)));
