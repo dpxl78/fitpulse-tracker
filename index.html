@@ -1244,6 +1244,80 @@ body.light-mode #builderCalendarGrid button {
 #vDash {
   margin-top: -10px !important;
 }
+/* Calories Eaten Morph-Out / Implode Read-Only Viewer Modal */
+#caloriesMealViewerModal {
+  position: fixed;
+  inset: 0;
+  z-index: 3200;
+  background: rgba(5, 9, 17, 0);
+  backdrop-filter: blur(0px);
+  -webkit-backdrop-filter: blur(0px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 14px;
+  pointer-events: none;
+  transition: background 0.36s ease, backdrop-filter 0.36s ease, -webkit-backdrop-filter 0.36s ease;
+}
+#caloriesMealViewerModal.is-open {
+  background: rgba(5, 9, 17, 0.74);
+  backdrop-filter: blur(14px) saturate(130%);
+  -webkit-backdrop-filter: blur(14px) saturate(130%);
+  pointer-events: auto;
+}
+#calViewerSheet {
+  width: 100%;
+  max-width: 480px;
+  max-height: 78vh;
+  overflow-y: auto;
+  background: var(--panel);
+  border: 1px solid var(--rose);
+  border-radius: 18px;
+  padding: 14px;
+  box-shadow: 0 22px 52px rgba(0, 0, 0, 0.85);
+  opacity: 0;
+  transform-origin: center center;
+  will-change: transform, opacity;
+}
+body.light-mode #calViewerSheet {
+  background: #ffffff !important;
+  box-shadow: 0 18px 42px rgba(15, 23, 42, 0.18) !important;
+}
+.cv-cat-group {
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  margin-bottom: 8px;
+  overflow: hidden;
+  background: var(--panel2);
+}
+.cv-cat-hdr {
+  width: 100%;
+  background: transparent;
+  border: none;
+  padding: 10px 12px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.cv-cat-body {
+  max-height: 0px;
+  opacity: 0;
+  overflow: hidden;
+  padding: 0 12px;
+  border-top: 1px solid transparent;
+  transition: max-height 0.34s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.26s ease, padding 0.28s ease;
+}
+.cv-cat-group.open .cv-cat-body {
+  max-height: 215px;
+  overflow-y: auto;
+  opacity: 1;
+  padding: 8px 12px 10px;
+  border-top-color: var(--border);
+}
 </style>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#06b6d4">
@@ -1363,7 +1437,7 @@ body.light-mode #builderCalendarGrid button {
         <span style="font-size:11.5px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:0.4px;">Period Summary</span>
       </div>
       <div class="kpi-grid">
-        <div class="kpi" onclick="switchDashChartFromPie('bar')" style="border-color:var(--rose);cursor:pointer;"><small>Calories Eaten</small><b id="sEat">0 kcal</b></div>
+        <div class="kpi" id="kpiCaloriesCard" onclick="openCaloriesMealViewer(this)" style="border-color:var(--rose);cursor:pointer;"><small>Calories Eaten</small><b id="sEat">0 kcal</b></div>
         <div class="kpi" onclick="switchDashChartFromPie('bar')" style="border-color:var(--emerald);cursor:pointer;"><small>Exercise + Auto Burn</small><b id="sBurn" style="color:var(--emerald);">0 kcal</b></div>
         <div class="kpi" onclick="switchDashChartFromPie('bar')" style="border-color:var(--cyan);cursor:pointer;"><small>Net Energy Balance</small><b id="sNet" style="color:var(--cyan);">0 kcal</b></div>
         <div class="kpi" onclick="switchDashChartFromPie('line')" style="border-color:var(--amber);cursor:pointer;"><small>Total Protein</small><b id="sProt" style="color:var(--amber);">0 g</b></div>
@@ -1748,6 +1822,25 @@ body.light-mode #builderCalendarGrid button {
     <button type="button" onclick="signInWithGoogle('select_account')" style="width:100%;padding:12px 16px;border-radius:12px;border:none;background:#ffffff;color:#0f172a;font-size:14.5px;font-weight:800;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;box-shadow:0 6px 18px rgba(0,0,0,0.35);">
       🔵 Sign in with Google
     </button>
+  </div>
+</div>
+
+<div id="caloriesMealViewerModal" onclick="if(event.target===this) closeCaloriesMealViewer()">
+  <div id="calViewerSheet">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;">
+      <span style="font-size:15px;font-weight:800;color:var(--rose);">Intake &amp; Activity Log</span>
+      <span id="calViewerTotalBadge" style="font-size:12px;font-weight:700;color:var(--muted);">0 kcal</span>
+    </div>
+
+    <div style="display:flex;align-items:center;justify-content:space-between;background:var(--panel2);border:1px solid var(--border);border-radius:10px;padding:4px 8px;margin-bottom:12px;user-select:none;">
+      <button type="button" class="sm-btn" onclick="shiftCalViewerDate(-1)" style="padding:4px 10px;font-size:14px;">◀</button>
+      <div style="text-align:center;flex:1;">
+        <span id="calViewerDateLbl" style="color:var(--cyan);font-weight:800;font-size:13.5px;letter-spacing:0.3px;"></span>
+      </div>
+      <button type="button" id="btnNextCalViewerDate" class="sm-btn" onclick="shiftCalViewerDate(1)" style="padding:4px 10px;font-size:14px;">▶</button>
+    </div>
+
+    <div id="calViewerList"></div>
   </div>
 </div>
 
@@ -4225,6 +4318,183 @@ function toggleLipidExpand(e) {
       ? '<span class="sym">↟↟</span><span style="line-height:1;">Less</span><span class="sym">↟↟</span>'
       : '<span class="sym">↡↡</span><span style="line-height:1;">More</span><span class="sym">↡↡</span>';
   }
+}
+
+window._calViewerDateStr = '';
+window._calViewerOpenCats = {};
+
+function getCalViewerMorphTransform(sheetEl) {
+  const cardEl = document.getElementById('kpiCaloriesCard');
+  if (!cardEl || !sheetEl) return 'scale(0.35)';
+  const cRect = cardEl.getBoundingClientRect();
+  const sRect = sheetEl.getBoundingClientRect();
+  if (!cRect.width || !sRect.width) return 'scale(0.35)';
+  const dx = (cRect.left + cRect.width / 2) - (sRect.left + sRect.width / 2);
+  const dy = (cRect.top + cRect.height / 2) - (sRect.top + sRect.height / 2);
+  const sx = Math.max(0.18, cRect.width / sRect.width);
+  const sy = Math.max(0.12, cRect.height / sRect.height);
+  return `translate3d(${dx.toFixed(1)}px, ${dy.toFixed(1)}px, 0) scale(${sx.toFixed(3)}, ${sy.toFixed(3)})`;
+}
+
+function openCaloriesMealViewer() {
+  const modal = document.getElementById('caloriesMealViewerModal');
+  const sheet = document.getElementById('calViewerSheet');
+  if (!modal || !sheet) return;
+
+  const dashDateInp = document.getElementById('chartDate');
+  const initialDate = (dashDateInp && dashDateInp.value) ? dashDateInp.value : (typeof todayStr !== 'undefined' ? todayStr : new Date().toISOString().slice(0, 10));
+  window._calViewerDateStr = initialDate;
+  window._calViewerOpenCats = {};
+  renderCaloriesMealViewerList();
+
+  sheet.style.transition = 'none';
+  sheet.style.opacity = '0';
+  modal.classList.add('is-open');
+
+  requestAnimationFrame(() => {
+    const startTransform = getCalViewerMorphTransform(sheet);
+    sheet.style.transform = startTransform;
+    void sheet.offsetWidth;
+    requestAnimationFrame(() => {
+      sheet.style.transition = 'transform 0.42s cubic-bezier(0.22, 1.12, 0.36, 1), opacity 0.28s ease';
+      sheet.style.transform = 'translate3d(0, 0, 0) scale(1, 1)';
+      sheet.style.opacity = '1';
+    });
+  });
+}
+
+function closeCaloriesMealViewer() {
+  const modal = document.getElementById('caloriesMealViewerModal');
+  const sheet = document.getElementById('calViewerSheet');
+  if (!modal || !sheet || !modal.classList.contains('is-open')) return;
+
+  const endTransform = getCalViewerMorphTransform(sheet);
+  sheet.style.transition = 'transform 0.32s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.24s ease 0.06s';
+  sheet.style.transform = endTransform;
+  sheet.style.opacity = '0';
+  modal.classList.remove('is-open');
+}
+
+function shiftCalViewerDate(deltaDays) {
+  const cur = window._calViewerDateStr || (typeof todayStr !== 'undefined' ? todayStr : new Date().toISOString().slice(0, 10));
+  const dt = new Date(cur + 'T12:00:00');
+  if (isNaN(dt.getTime())) return;
+  dt.setDate(dt.getDate() + deltaDays);
+  const nextStr = dt.toISOString().slice(0, 10);
+  const maxStr = typeof todayStr !== 'undefined' ? todayStr : new Date().toISOString().slice(0, 10);
+  if (nextStr > maxStr) return;
+  window._calViewerDateStr = nextStr;
+  window._calViewerOpenCats = {};
+  renderCaloriesMealViewerList();
+}
+
+function renderCaloriesMealViewerList() {
+  const listEl = document.getElementById('calViewerList');
+  const lblEl = document.getElementById('calViewerDateLbl');
+  const badgeEl = document.getElementById('calViewerTotalBadge');
+  const nextBtn = document.getElementById('btnNextCalViewerDate');
+  if (!listEl) return;
+
+  const targetDate = window._calViewerDateStr || (typeof todayStr !== 'undefined' ? todayStr : new Date().toISOString().slice(0, 10));
+  const maxStr = typeof todayStr !== 'undefined' ? todayStr : new Date().toISOString().slice(0, 10);
+
+  if (lblEl) {
+    lblEl.textContent = typeof formatDateWithWeekday === 'function' ? formatDateWithWeekday(targetDate) : targetDate;
+  }
+  if (nextBtn) {
+    const atToday = targetDate >= maxStr;
+    nextBtn.style.opacity = atToday ? '0.35' : '1';
+    nextBtn.style.pointerEvents = atToday ? 'none' : 'auto';
+  }
+
+  const allLogs = Array.isArray(window.logs) ? window.logs : (typeof logs !== 'undefined' && Array.isArray(logs) ? logs : []);
+  const dayItems = allLogs.filter(x => String(x.date || '').slice(0, 10) === targetDate);
+
+  const totalEat = dayItems.filter(x => x.type === 'Food').reduce((s, x) => s + (Number(x.cal) || 0), 0);
+  if (badgeEl) {
+    badgeEl.textContent = `Food: ${totalEat.toLocaleString()} kcal`;
+  }
+
+  listEl.innerHTML = '';
+  if (dayItems.length === 0) {
+    listEl.innerHTML = '<div style="text-align:center;color:var(--muted);font-size:12.5px;padding:18px 8px;">No meals or workouts logged on this date.</div>';
+    return;
+  }
+
+  const order = ['Breakfast', 'Lunch', 'Dinner', 'Snack', 'Workout'];
+  const groups = {};
+  dayItems.forEach(item => {
+    const cat = item.type === 'Exercise' ? 'Workout' : (item.mealType || 'Snack');
+    if (!groups[cat]) groups[cat] = { items: [], cal: 0, prot: 0 };
+    groups[cat].items.push(item);
+    groups[cat].cal += Number(item.cal) || 0;
+    groups[cat].prot += Number(item.prot) || 0;
+  });
+
+  const sortedCats = Object.keys(groups).sort((a, b) => {
+    const ia = order.indexOf(a), ib = order.indexOf(b);
+    return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib);
+  });
+
+  sortedCats.forEach(cat => {
+    const grp = groups[cat];
+    const isWorkout = cat === 'Workout';
+    const isOpen = !!window._calViewerOpenCats[cat];
+
+    const box = document.createElement('div');
+    box.className = 'cv-cat-group' + (isOpen ? ' open' : '');
+
+    const hdr = document.createElement('button');
+    hdr.type = 'button';
+    hdr.className = 'cv-cat-hdr';
+    const accent = isWorkout ? 'var(--emerald)' : 'var(--cyan)';
+    const summary = isWorkout
+      ? `-${grp.cal.toLocaleString()} kcal`
+      : `${grp.cal.toLocaleString()} kcal • ${grp.prot}g P`;
+
+    hdr.innerHTML =
+      `<span><span style="color:${accent};margin-right:6px;">${isWorkout ? '⚡︎' : '◈'}</span>${cat} <span style="font-size:11px;color:var(--muted);font-weight:400;">(${grp.items.length})</span></span>` +
+      `<span style="display:flex;align-items:center;gap:8px;"><span style="font-size:11.5px;color:${accent};font-weight:600;">${summary}</span><span class="cv-chev" style="font-size:11px;color:var(--muted);">${isOpen ? '▴' : '▾'}</span></span>`;
+
+    hdr.onclick = () => {
+      const nextOpen = !box.classList.contains('open');
+      window._calViewerOpenCats[cat] = nextOpen;
+      box.classList.toggle('open', nextOpen);
+      const ch = hdr.querySelector('.cv-chev');
+      if (ch) ch.textContent = nextOpen ? '▴' : '▾';
+    };
+
+    const body = document.createElement('div');
+    body.className = 'cv-cat-body';
+
+    grp.items.forEach((entry, idx) => {
+      const entryDiv = document.createElement('div');
+      entryDiv.style.cssText = (idx > 0 ? 'margin-top:8px;padding-top:8px;border-top:1px dashed var(--border);' : '');
+
+      const titleRow = document.createElement('div');
+      titleRow.style.cssText = 'display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:12.5px;';
+      const calTxt = isWorkout ? `-${Number(entry.cal || 0).toLocaleString()} kcal` : `${Number(entry.cal || 0).toLocaleString()} kcal • ${Number(entry.prot || 0)}g P`;
+      titleRow.innerHTML = `<b style="color:var(--text);">${entry.item || cat}</b><span style="font-size:11px;color:var(--muted);white-space:nowrap;">${calTxt}</span>`;
+      entryDiv.appendChild(titleRow);
+
+      const rawDetails = String(entry.ing || '').trim();
+      if (rawDetails && rawDetails !== '—') {
+        const parts = rawDetails.split(/\s*(?:\n|•|\|)\s*/).filter(Boolean);
+        parts.forEach(lineTxt => {
+          const lineEl = document.createElement('div');
+          lineEl.className = 'db-ing-line';
+          const escaped = lineTxt.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+          lineEl.innerHTML = escaped.replace(/(\d+(?:\.\d+)?\s*(?:kcal|g|mg|ml|oz|tbsp|tsp|cup|slice|piece|tin|can|serving|set|rep|min|lap|mile|km)s?)/gi, '<b>$1</b>');
+          entryDiv.appendChild(lineEl);
+        });
+      }
+
+      body.appendChild(entryDiv);
+    });
+
+    box.append(hdr, body);
+    listEl.appendChild(box);
+  });
 }
 
 function showProtTip(dt, prot, eatKcal, burnKcal) {
