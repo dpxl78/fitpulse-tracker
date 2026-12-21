@@ -1233,6 +1233,17 @@ body.light-mode #builderCalendarGrid button {
   color: #0f172a !important;
   border-color: #d5dfec !important;
 }
+/* Tighten Chart Selector Boundary -> Charts & Settings Header Spacing */
+#stickyDashControls {
+  padding-bottom: 4px !important;
+  margin-bottom: 0 !important;
+}
+#stickyDashControls .chart-mode-bar {
+  margin-bottom: 2px !important;
+}
+#vDash {
+  margin-top: -10px !important;
+}
 </style>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#06b6d4">
@@ -2325,7 +2336,7 @@ function updateMissingProfileBanner() {
   }
   ['vRep', 'vSet', 'vInfo'].forEach(id => {
     const view = document.getElementById(id);
-    if (view) view.style.setProperty('padding-top', (topDrop + topbarH + 14) + 'px', 'important');
+    if (view) view.style.setProperty('padding-top', (topDrop + topbarH + 4) + 'px', 'important');
   });
 }
 window.addEventListener('resize', updateMissingProfileBanner, { passive: true });
