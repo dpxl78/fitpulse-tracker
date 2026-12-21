@@ -1451,25 +1451,43 @@ body.light-mode #visualCalendarGrid {
   gap: 5px !important;
 }
 
-/* 3. Breathing Floating '+' Daily Builder Button (No Glow, Soft 20% Shadow, Closer on Desktop) */
+/* 3. Breathing Floating '+' Daily Builder Button (No Glow, Soft 20% Shadow, Prominent Desktop Anchor) */
 @keyframes fpBreathingPlus {
   0%, 100% { transform: scale(1); }
   50% { transform: scale(1.09); }
+}
+@keyframes fpBreathingSymbol {
+  0%, 100% { transform: scale(0.92); }
+  50% { transform: scale(1.18); }
 }
 #aiBubbleBtn {
   background: var(--cyan) !important;
   color: #06101d !important;
   border: none !important;
-  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.2) !important;
-  font-size: 28px !important;
-  font-weight: 300 !important;
-  line-height: 1 !important;
-  animation: fpBreathingPlus 2.3s ease-in-out infinite !important;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.2) !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  animation: fpBreathingPlus 2.1s ease-in-out infinite !important;
+}
+#aiBubbleBtn .fp-plus-svg {
+  animation: fpBreathingSymbol 2.1s ease-in-out infinite !important;
+  transform-origin: center center;
 }
 @media (min-width: 768px) {
-  #aiFloatWrap,
+  #aiFloatWrap {
+    right: max(22px, calc((100vw - 680px) / 2 - 74px)) !important;
+    bottom: 28px !important;
+  }
   #aiBubbleBtn {
-    right: calc(50vw - 330px) !important;
+    right: max(22px, calc((100vw - 680px) / 2 - 74px)) !important;
+    bottom: 28px !important;
+    width: 58px !important;
+    height: 58px !important;
+  }
+  #aiBubbleBtn .fp-plus-svg {
+    width: 28px !important;
+    height: 28px !important;
   }
 }
 
@@ -1477,6 +1495,17 @@ body.light-mode #visualCalendarGrid {
 #stickyDashControls {
   padding-top: 4px !important;
   padding-bottom: 4px !important;
+}
+@media print {
+  .topbar, #stickyDashControls, #vDash, #vInfo, #setAccGeneral, #setAccAccount, #aiFloatWrap, .no-print {
+    display: none !important;
+  }
+  #vSet, #setAccReports, #setPanelReports {
+    display: block !important;
+    max-height: none !important;
+    opacity: 1 !important;
+    padding: 0 !important;
+  }
 }
 </style>
 <link rel="manifest" href="manifest.json">
@@ -1592,7 +1621,7 @@ body.light-mode #visualCalendarGrid {
       </div>
       <div class="kpi-grid">
         <div class="kpi" id="kpiCaloriesCard" onclick="openCaloriesMealViewer(this)" style="border-color:var(--rose);cursor:pointer;"><small>Calories Eaten</small><b id="sEat">0 kcal</b></div>
-        <div class="kpi" onclick="switchDashChartFromPie('bar')" style="border-color:var(--emerald);cursor:pointer;"><small>Exercise + Auto Burn</small><b id="sBurn" style="color:var(--emerald);">0 kcal</b></div>
+        <div class="kpi" onclick="switchDashChartFromPie('pie')" style="border-color:var(--emerald);cursor:pointer;"><small>Exercise + Auto Burn</small><b id="sBurn" style="color:var(--emerald);">0 kcal</b></div>
         <div class="kpi" onclick="switchDashChartFromPie('bar')" style="border-color:var(--cyan);cursor:pointer;"><small>Net Energy Balance</small><b id="sNet" style="color:var(--cyan);">0 kcal</b></div>
         <div class="kpi" onclick="switchDashChartFromPie('line')" style="border-color:var(--amber);cursor:pointer;"><small>Total Protein</small><b id="sProt" style="color:var(--amber);">0 g</b></div>
         <div class="kpi" onclick="switchDashChartFromPie('lipid')" style="border-color:#f97316;cursor:pointer;"><small>Sat / Trans Fat</small><b id="sFats" style="font-size:17px;">0g / 0g</b><span id="limFats" style="font-size:11px;color:var(--muted);">Limit: ≤20g Sat / 0g Trans</span></div>
@@ -1630,6 +1659,11 @@ body.light-mode #visualCalendarGrid {
         </button>
       </form>
       <div id="aiStatus" style="font-size:11.5px;font-weight:300;color:var(--muted);margin-bottom:2px;"></div>
+      <div id="unfinishedBuildBanner" style="display:none;overflow:hidden;max-height:0px;opacity:0;transition:max-height 0.28s ease, opacity 0.24s ease, margin 0.24s ease;">
+        <div id="unfinishedBuildPill" onclick="resumeUnfinishedBuild()" style="color:#fb7185;font-style:italic;font-size:12px;font-weight:300;padding:5px 4px;cursor:pointer;user-select:none;touch-action:pan-y;transition:transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.25s ease;">
+          Unfinished build tap to continue, swipe delete
+        </div>
+      </div>
       <div id="res" style="max-height:260px;overflow-y:auto;display:none;"></div>
 
       <div id="dbTrayRollout">
@@ -1725,10 +1759,10 @@ body.light-mode #visualCalendarGrid {
         <div class="set-flat-row">
           <div>
             <div class="set-flat-title">Appearance</div>
-            <div id="themeModeLbl" class="set-flat-sub">Dark Mode</div>
+            <div id="themeModeLbl" class="set-flat-sub">Switch to Dark Mode</div>
           </div>
           <label class="fp-switch" title="Dark / Light Mode">
-            <input type="checkbox" id="togThemeMode" checked onchange="handleThemeToggle(this)">
+            <input type="checkbox" id="togThemeMode" onchange="handleThemeToggle(this)">
             <span class="fp-slider"></span>
           </label>
         </div>
@@ -1821,7 +1855,7 @@ body.light-mode #visualCalendarGrid {
       </button>
 
       <div id="setPanelReports" class="set-acc-body" style="padding-left:2px;">
-        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px;">
           <div id="rTitle" class="set-flat-title">Full Report Log (Daily)</div>
           <div class="tabs no-print">
             <button class="tab active" onclick="setP('daily')">Daily</button>
@@ -1829,6 +1863,22 @@ body.light-mode #visualCalendarGrid {
             <button class="tab" onclick="setP('monthly')">Monthly</button>
             <button class="tab" onclick="setP('quarterly')">Quarterly</button>
             <button class="tab" onclick="setP('annually')">Annually</button>
+          </div>
+        </div>
+
+        <div class="no-print" style="display:flex;align-items:center;gap:6px;margin-bottom:10px;flex-wrap:wrap;">
+          <button type="button" id="repRangeModeBtn" class="sm-btn" onclick="toggleReportRangeMode()" style="font-size:11px;padding:5px 9px;min-height:32px;">Single Date ⇄ Range</button>
+
+          <div id="repSingleWrap" style="flex:1;min-width:190px;display:flex;align-items:center;justify-content:space-between;background:var(--panel2);border:1px solid var(--border);border-radius:9px;padding:2px 6px;min-height:32px;">
+            <button type="button" class="sm-btn" onclick="shiftReportSingleDate(-1)" style="padding:2px 8px;min-height:24px;font-size:12px;border:none;background:transparent;">◀</button>
+            <input type="date" id="repSingleDate" onchange="onReportDateFilterChange()" style="background:transparent;border:none;color:var(--cyan);font-size:12px;font-weight:700;text-align:center;padding:0;min-height:26px;">
+            <button type="button" class="sm-btn" onclick="shiftReportSingleDate(1)" style="padding:2px 8px;min-height:24px;font-size:12px;border:none;background:transparent;">▶</button>
+          </div>
+
+          <div id="repRangeWrap" class="hidden" style="flex:1;min-width:220px;display:flex;align-items:center;gap:6px;">
+            <input type="date" id="repStartDate" onchange="onReportDateFilterChange()" style="flex:1;min-width:0;font-size:11.5px;padding:4px 6px;min-height:32px;">
+            <span style="font-size:11px;color:var(--muted);">to</span>
+            <input type="date" id="repEndDate" onchange="onReportDateFilterChange()" style="flex:1;min-width:0;font-size:11.5px;padding:4px 6px;min-height:32px;">
           </div>
         </div>
 
@@ -1934,7 +1984,12 @@ body.light-mode #visualCalendarGrid {
 
 <!-- FLOATING BREATHING '+' DAILY BUILDER BUTTON -->
 <div id="aiFloatWrap">
-  <button type="button" id="aiBubbleBtn" onclick="openBuilderModal()" title="Daily Builder" aria-label="Daily Builder">+</button>
+  <button type="button" id="aiBubbleBtn" onclick="openBuilderModal()" title="Daily Builder" aria-label="Daily Builder">
+    <svg class="fp-plus-svg" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" style="display:block;">
+      <line x1="12" y1="5" x2="12" y2="19"/>
+      <line x1="5" y1="12" x2="19" y2="12"/>
+    </svg>
+  </button>
 </div>
 
 <!-- DASHBOARD AI MONTHLY COACH MODAL -->
@@ -5058,6 +5113,24 @@ function draw() {
   let eat = 0, ex = 0, pr = 0, sat = 0, trans = 0, chol = 0;
   const tb = document.getElementById('tb'); tb.innerHTML = '';
 
+  const repSingleInp = document.getElementById('repSingleDate');
+  const repStartInp = document.getElementById('repStartDate');
+  const repEndInp = document.getElementById('repEndDate');
+  if (repSingleInp && !repSingleInp.value) repSingleInp.value = todayStr;
+  if (repStartInp && !repStartInp.value) repStartInp.value = todayStr;
+  if (repEndInp && !repEndInp.value) repEndInp.value = todayStr;
+
+  const isRepRange = Boolean(window._repRangeMode);
+  const repStart = isRepRange ? (repStartInp?.value || todayStr) : (repSingleInp?.value || todayStr);
+  const repEnd = isRepRange ? (repEndInp?.value || todayStr) : repStart;
+
+  const repFiltered = (per === 'daily' || isRepRange)
+    ? logs.filter(x => {
+        const d = String(x.Date || '').slice(0, 10);
+        return d && d >= repStart && d <= repEnd;
+      })
+    : f;
+
   f.forEach(x => {
     const c = +x.Calories||0, p = +x.Protein||0;
     if (x.Type==='Exercise') ex+=c;
@@ -5069,21 +5142,34 @@ function draw() {
     }
   });
 
-  if (per === 'daily') {
-    f.forEach(x => {
-      const c = +x.Calories||0, p = +x.Protein||0, sf = +x.SatFat||0, tf = +x.TransFat||0, ch = +x.Cholesterol||0;
+  if (per === 'daily' || isRepRange) {
+    const mealOrWorkoutRows = repFiltered.filter(x => x.Type !== 'WeighIn');
+    if (mealOrWorkoutRows.length === 0) {
       const tr = document.createElement('tr');
-      const td1 = document.createElement('td'); td1.textContent = x.Date;
-      const td2 = document.createElement('td'); const sp = document.createElement('span');
-      sp.className = 'pill ' + (x.Type==='Exercise'?'pill-ex':(x.Type==='WeighIn'?'pill-wt':'pill-food')); sp.textContent = getDisplayCategory(x); td2.appendChild(sp);
-      const td3 = document.createElement('td'); const b = document.createElement('b'); b.textContent = x.Item; td3.appendChild(b);
-      if (x.Ingredients) { td3.appendChild(document.createElement('br')); const sm = document.createElement('small'); sm.style.color='var(--muted)'; sm.textContent=x.Ingredients; td3.appendChild(sm); }
-      const td4 = document.createElement('td'); td4.textContent = x.Type==='WeighIn'?'—':c+' kcal';
-      const td5 = document.createElement('td'); td5.textContent = x.Type==='WeighIn'?'—':p+' g';
-      const td6 = document.createElement('td'); td6.textContent = isMealType(x.Type) ? (sf + 'g / ' + tf + 'g') : '—';
-      const td7 = document.createElement('td'); td7.textContent = isMealType(x.Type) ? (ch + ' mg') : '—';
-      tr.append(td1, td2, td3, td4, td5, td6, td7); tb.appendChild(tr);
-    });
+      const td = document.createElement('td');
+      td.colSpan = 7;
+      td.style.cssText = 'text-align:center;color:var(--muted);padding:18px 8px;font-size:12.5px;';
+      td.textContent = (!isRepRange && repStart === todayStr)
+        ? 'There was no meals or workouts logged today'
+        : 'There was no meals or workouts logged for the selected date' + (isRepRange ? ' range.' : '.');
+      tr.appendChild(td);
+      tb.appendChild(tr);
+    } else {
+      repFiltered.forEach(x => {
+        const c = +x.Calories||0, p = +x.Protein||0, sf = +x.SatFat||0, tf = +x.TransFat||0, ch = +x.Cholesterol||0;
+        const tr = document.createElement('tr');
+        const td1 = document.createElement('td'); td1.textContent = x.Date;
+        const td2 = document.createElement('td'); const sp = document.createElement('span');
+        sp.className = 'pill ' + (x.Type==='Exercise'?'pill-ex':(x.Type==='WeighIn'?'pill-wt':'pill-food')); sp.textContent = getDisplayCategory(x); td2.appendChild(sp);
+        const td3 = document.createElement('td'); const b = document.createElement('b'); b.textContent = x.Item; td3.appendChild(b);
+        if (x.Ingredients) { td3.appendChild(document.createElement('br')); const sm = document.createElement('small'); sm.style.color='var(--muted)'; sm.textContent=x.Ingredients; td3.appendChild(sm); }
+        const td4 = document.createElement('td'); td4.textContent = x.Type==='WeighIn'?'—':c+' kcal';
+        const td5 = document.createElement('td'); td5.textContent = x.Type==='WeighIn'?'—':p+' g';
+        const td6 = document.createElement('td'); td6.textContent = isMealType(x.Type) ? (sf + 'g / ' + tf + 'g') : '—';
+        const td7 = document.createElement('td'); td7.textContent = isMealType(x.Type) ? (ch + ' mg') : '—';
+        tr.append(td1, td2, td3, td4, td5, td6, td7); tb.appendChild(tr);
+      });
+    }
   } else {
     const groups = {};
     logs.forEach(x => {
@@ -5889,6 +5975,45 @@ function openAiCoachModal() {
   document.getElementById('aiCoachModal')?.classList.remove('hidden');
 }
 
+function toggleReportRangeMode() {
+  window._repRangeMode = !window._repRangeMode;
+  const sWrap = document.getElementById('repSingleWrap');
+  const rWrap = document.getElementById('repRangeWrap');
+  const btn = document.getElementById('repRangeModeBtn');
+  if (sWrap) sWrap.classList.toggle('hidden', window._repRangeMode);
+  if (rWrap) rWrap.classList.toggle('hidden', !window._repRangeMode);
+  if (btn) btn.textContent = window._repRangeMode ? 'Range ⇄ Single Date' : 'Single Date ⇄ Range';
+  onReportDateFilterChange();
+}
+
+function shiftReportSingleDate(delta) {
+  const inp = document.getElementById('repSingleDate');
+  if (!inp) return;
+  const cur = inp.value || todayStr;
+  const dt = new Date(cur + 'T12:00:00');
+  if (isNaN(dt.getTime())) return;
+  dt.setDate(dt.getDate() + delta);
+  const nextStr = dt.toISOString().slice(0, 10);
+  if (nextStr > todayStr) return;
+  inp.value = nextStr;
+  onReportDateFilterChange();
+}
+
+function onReportDateFilterChange() {
+  const titleEl = document.getElementById('rTitle');
+  if (titleEl) {
+    if (window._repRangeMode) {
+      const s = document.getElementById('repStartDate')?.value || todayStr;
+      const e = document.getElementById('repEndDate')?.value || todayStr;
+      titleEl.textContent = `Report Log (${s} to ${e})`;
+    } else {
+      const d = document.getElementById('repSingleDate')?.value || todayStr;
+      titleEl.textContent = `Report Log (${d})`;
+    }
+  }
+  if (typeof draw === 'function') draw();
+}
+
 function switchDashChartFromPie(mode) {
   if (typeof setChartView === 'function') setChartView(mode);
   const targetBtnId = mode === 'bar' ? 'cBtnBar' : (mode === 'line' ? 'cBtnLine' : (mode === 'lipid' ? 'cBtnLipid' : 'cBtnPie'));
@@ -5911,7 +6036,7 @@ function applyThemeMode(isDark) {
   const isSync = localStorage.getItem('fitPrefThemeSyncDevice') === '1';
   const lbl = document.getElementById('themeModeLbl');
   if (lbl) {
-    lbl.textContent = (isDark ? 'Dark Mode' : 'Light Mode') + (isSync ? ' (Auto • Device)' : '');
+    lbl.textContent = (isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode') + (isSync ? ' (Auto • Device)' : '');
   }
   const togTheme = document.getElementById('togThemeMode');
   if (togTheme) {
@@ -5934,8 +6059,8 @@ function resolveAndApplySavedTheme() {
   if (isSync) {
     applyThemeMode(getDevicePrefersDark());
   } else {
-    const saved = localStorage.getItem('fitPrefTheme') || 'dark';
-    applyThemeMode(saved !== 'light');
+    const saved = localStorage.getItem('fitPrefTheme') || 'light';
+    applyThemeMode(saved === 'dark');
   }
 }
 
@@ -7240,6 +7365,106 @@ function onBurnMonthPicked(ymVal) {
     if (Math.abs(dx) > 30) shiftBurnCalMonth(dx < 0 ? 1 : -1);
   }, { passive: true });
 })();
+function getActiveBuilderTrayCount() {
+  if (typeof tray !== 'undefined' && Array.isArray(tray)) return tray.length;
+  if (Array.isArray(window.tray)) return window.tray.length;
+  return 0;
+}
+
+function setUnfinishedBuildBannerVisible(show) {
+  const wrap = document.getElementById('unfinishedBuildBanner');
+  const pill = document.getElementById('unfinishedBuildPill');
+  if (!wrap || !pill) return;
+  if (show) {
+    pill.style.transition = 'none';
+    pill.style.transform = 'translate3d(0, 0, 0)';
+    pill.style.opacity = '1';
+    wrap.style.display = 'block';
+    requestAnimationFrame(() => {
+      wrap.style.maxHeight = '42px';
+      wrap.style.opacity = '1';
+      wrap.style.marginBottom = '4px';
+    });
+  } else {
+    wrap.style.maxHeight = '0px';
+    wrap.style.opacity = '0';
+    wrap.style.marginBottom = '0px';
+    setTimeout(() => {
+      if (wrap.style.opacity === '0') wrap.style.display = 'none';
+    }, 260);
+  }
+}
+
+function resumeUnfinishedBuild() {
+  setUnfinishedBuildBannerVisible(false);
+  const rollout = document.getElementById('dbTrayRollout');
+  if (rollout) {
+    rollout.classList.remove('hidden');
+    rollout.style.display = '';
+  }
+  if (typeof openReceipt === 'function' && getActiveBuilderTrayCount() > 0) {
+    openReceipt();
+  }
+}
+
+(function initUnfinishedBuildSwipe() {
+  const pill = document.getElementById('unfinishedBuildPill');
+  if (!pill) return;
+  let startX = 0;
+  let curX = 0;
+  let dragging = false;
+
+  pill.addEventListener('touchstart', (e) => {
+    if (!e.touches || !e.touches.length) return;
+    startX = e.touches[0].clientX;
+    curX = 0;
+    dragging = true;
+    pill.style.transition = 'none';
+  }, { passive: true });
+
+  pill.addEventListener('touchmove', (e) => {
+    if (!dragging || !e.touches || !e.touches.length) return;
+    curX = e.touches[0].clientX - startX;
+    pill.style.transform = `translate3d(${curX}px, 0, 0)`;
+    pill.style.opacity = String(Math.max(0.15, 1 - Math.abs(curX) / 160));
+  }, { passive: true });
+
+  pill.addEventListener('touchend', () => {
+    if (!dragging) return;
+    dragging = false;
+    if (Math.abs(curX) > 65) {
+      const dir = curX >= 0 ? '110%' : '-110%';
+      pill.style.transition = 'transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.24s ease';
+      pill.style.transform = `translate3d(${dir}, 0, 0)`;
+      pill.style.opacity = '0';
+      setTimeout(() => {
+        if (typeof clearTray === 'function') clearTray();
+        setUnfinishedBuildBannerVisible(false);
+      }, 260);
+    } else {
+      pill.style.transition = 'transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease';
+      pill.style.transform = 'translate3d(0, 0, 0)';
+      pill.style.opacity = '1';
+    }
+  }, { passive: true });
+})();
+
+const origOpenBuilderModalV2 = window.openBuilderModal;
+if (typeof origOpenBuilderModalV2 === 'function') {
+  window.openBuilderModal = function() {
+    origOpenBuilderModalV2.apply(this, arguments);
+    // Always open on the clean default screen; show unfinished notice only if items remain in tray
+    const resBox = document.getElementById('res');
+    if (resBox) resBox.style.display = 'none';
+    const hasItems = getActiveBuilderTrayCount() > 0;
+    const rollout = document.getElementById('dbTrayRollout');
+    if (rollout) {
+      rollout.style.display = hasItems ? 'none' : '';
+    }
+    setUnfinishedBuildBannerVisible(hasItems);
+  };
+}
+
 (function polishDailyBuilderV2() {
   const aiSt = document.getElementById('aiStatus');
   if (aiSt) {
