@@ -3874,15 +3874,15 @@ function getLipidBarStyle(val, cap) {
   if (val > cap * 1.1) {
     return {
       color: 'var(--rose)',
-      barCss: 'background:var(--rose);border:2px solid #9f1239;box-shadow:0 0 0 2px rgba(225,29,72,0.35);',
-      tag: ' 🚨 >10% OVER'
+      barCss: 'background:var(--rose);border:1.5px solid #9f1239;box-sizing:border-box;',
+      tag: ' <span style="font-weight:300;opacity:0.9;">(&gt;10% OVER)</span>'
     };
   }
   if (val >= cap) {
     return {
       color: 'var(--rose)',
       barCss: 'background:var(--rose);',
-      tag: ' ⚠️ AT/OVER CAP'
+      tag: ' <span style="font-weight:300;opacity:0.9;">(OVER)</span>'
     };
   }
   return {
@@ -4238,22 +4238,22 @@ function renderExtraCharts() {
             '<b>' + g.label + (per !== 'daily' ? ' (' + mult + ' logged day' + (mult > 1 ? 's' : '') + ')' : '') + '</b>' +
           '</div>' +
 
-          '<div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;">' +
-            '<span style="width:58px;font-size:11px;color:var(--muted);">Sat Fat</span>' +
-            '<div style="flex:1;background:var(--border);height:11px;border-radius:6px;padding:1px;overflow:hidden;"><div class="lipid-bar-fill" data-target-w="' + satPct + '%" style="width:0%;height:100%;border-radius:5px;transition:width 0.65s cubic-bezier(0.22, 1, 0.36, 1);' + satSt.barCss + '"></div></div>' +
-            '<span style="width:125px;text-align:right;font-size:11px;font-weight:700;color:' + satSt.color + ';">' + g.sat + 'g / ' + satCap + 'g' + satSt.tag + '</span>' +
+          '<div style="display:flex;align-items:center;gap:6px;margin-bottom:4px;">' +
+            '<span style="width:48px;font-size:10.5px;font-weight:300;color:var(--muted);flex-shrink:0;">Sat Fat</span>' +
+            '<div style="flex:1;min-width:55px;background:var(--border);height:9px;border-radius:5px;padding:1px;overflow:hidden;"><div class="lipid-bar-fill" data-target-w="' + satPct + '%" style="width:0%;height:100%;border-radius:4px;transition:width 0.65s cubic-bezier(0.22, 1, 0.36, 1);' + satSt.barCss + '"></div></div>' +
+            '<span style="width:118px;text-align:left;font-size:10.5px;font-weight:300;color:' + satSt.color + ';white-space:nowrap;flex-shrink:0;">' + g.sat + 'g / ' + satCap + 'g' + satSt.tag + '</span>' +
           '</div>' +
 
-          '<div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;">' +
-            '<span style="width:58px;font-size:11px;color:var(--muted);">Trans Fat</span>' +
-            '<div style="flex:1;background:var(--border);height:11px;border-radius:6px;padding:1px;overflow:hidden;"><div class="lipid-bar-fill" data-target-w="' + transPct + '%" style="width:0%;height:100%;border-radius:5px;transition:width 0.65s cubic-bezier(0.22, 1, 0.36, 1);' + transSt.barCss + '"></div></div>' +
-            '<span style="width:125px;text-align:right;font-size:11px;font-weight:700;color:' + transSt.color + ';">' + g.trans + 'g / ' + transCap + 'g' + transSt.tag + '</span>' +
+          '<div style="display:flex;align-items:center;gap:6px;margin-bottom:4px;">' +
+            '<span style="width:48px;font-size:10.5px;font-weight:300;color:var(--muted);flex-shrink:0;">Trans Fat</span>' +
+            '<div style="flex:1;min-width:55px;background:var(--border);height:9px;border-radius:5px;padding:1px;overflow:hidden;"><div class="lipid-bar-fill" data-target-w="' + transPct + '%" style="width:0%;height:100%;border-radius:4px;transition:width 0.65s cubic-bezier(0.22, 1, 0.36, 1);' + transSt.barCss + '"></div></div>' +
+            '<span style="width:118px;text-align:left;font-size:10.5px;font-weight:300;color:' + transSt.color + ';white-space:nowrap;flex-shrink:0;">' + g.trans + 'g / ' + transCap + 'g' + transSt.tag + '</span>' +
           '</div>' +
 
-          '<div style="display:flex;align-items:center;gap:8px;">' +
-            '<span style="width:58px;font-size:11px;color:var(--muted);">Cholest.</span>' +
-            '<div style="flex:1;background:var(--border);height:11px;border-radius:6px;padding:1px;overflow:hidden;"><div class="lipid-bar-fill" data-target-w="' + cholPct + '%" style="width:0%;height:100%;border-radius:5px;transition:width 0.65s cubic-bezier(0.22, 1, 0.36, 1);' + cholSt.barCss + '"></div></div>' +
-            '<span style="width:125px;text-align:right;font-size:11px;font-weight:700;color:' + cholSt.color + ';">' + g.chol.toLocaleString() + ' / ' + cholCap.toLocaleString() + 'mg' + cholSt.tag + '</span>' +
+          '<div style="display:flex;align-items:center;gap:6px;">' +
+            '<span style="width:48px;font-size:10.5px;font-weight:300;color:var(--muted);flex-shrink:0;">Cholest.</span>' +
+            '<div style="flex:1;min-width:55px;background:var(--border);height:9px;border-radius:5px;padding:1px;overflow:hidden;"><div class="lipid-bar-fill" data-target-w="' + cholPct + '%" style="width:0%;height:100%;border-radius:4px;transition:width 0.65s cubic-bezier(0.22, 1, 0.36, 1);' + cholSt.barCss + '"></div></div>' +
+            '<span style="width:118px;text-align:left;font-size:10.5px;font-weight:300;color:' + cholSt.color + ';white-space:nowrap;flex-shrink:0;">' + g.chol.toLocaleString() + ' / ' + cholCap.toLocaleString() + 'mg' + cholSt.tag + '</span>' +
           '</div>' +
         '</div>'
       );
@@ -4408,18 +4408,18 @@ function openCaloriesMealViewer() {
   renderCaloriesMealViewerList();
 
   sheet.style.transition = 'none';
+  sheet.style.transform = 'translate3d(0, 0, 0) scale(1, 1)';
   sheet.style.opacity = '0';
   modal.classList.add('is-open');
 
+  const startTransform = getCalViewerMorphTransform(sheet);
+  sheet.style.transform = startTransform;
+  void sheet.offsetWidth;
+
   requestAnimationFrame(() => {
-    const startTransform = getCalViewerMorphTransform(sheet);
-    sheet.style.transform = startTransform;
-    void sheet.offsetWidth;
-    requestAnimationFrame(() => {
-      sheet.style.transition = 'transform 0.42s cubic-bezier(0.22, 1.12, 0.36, 1), opacity 0.28s ease';
-      sheet.style.transform = 'translate3d(0, 0, 0) scale(1, 1)';
-      sheet.style.opacity = '1';
-    });
+    sheet.style.transition = 'transform 0.36s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.24s ease';
+    sheet.style.transform = 'translate3d(0, 0, 0) scale(1, 1)';
+    sheet.style.opacity = '1';
   });
 }
 
@@ -4468,9 +4468,9 @@ function renderCaloriesMealViewerList() {
   }
 
   const allLogs = Array.isArray(window.logs) ? window.logs : (typeof logs !== 'undefined' && Array.isArray(logs) ? logs : []);
-  const dayItems = allLogs.filter(x => String(x.date || '').slice(0, 10) === targetDate);
+  const dayItems = allLogs.filter(x => String(x.Date || x.date || '').slice(0, 10) === targetDate);
 
-  const totalEat = dayItems.filter(x => x.type === 'Food').reduce((s, x) => s + (Number(x.cal) || 0), 0);
+  const totalEat = dayItems.filter(x => (x.Type || x.type) !== 'Exercise' && (x.Type || x.type) !== 'Weigh-In').reduce((s, x) => s + (Number(x.Calories ?? x.cal) || 0), 0);
   if (badgeEl) {
     badgeEl.textContent = `Food: ${totalEat.toLocaleString()} kcal`;
   }
@@ -4484,11 +4484,13 @@ function renderCaloriesMealViewerList() {
   const order = ['Breakfast', 'Lunch', 'Dinner', 'Snack', 'Workout'];
   const groups = {};
   dayItems.forEach(item => {
-    const cat = item.type === 'Exercise' ? 'Workout' : (item.mealType || 'Snack');
+    const rawType = item.Type || item.type || 'Snack';
+    if (rawType === 'Weigh-In') return;
+    const cat = rawType === 'Exercise' ? 'Workout' : (item.MealType || item.mealType || (order.includes(rawType) ? rawType : 'Snack'));
     if (!groups[cat]) groups[cat] = { items: [], cal: 0, prot: 0 };
     groups[cat].items.push(item);
-    groups[cat].cal += Number(item.cal) || 0;
-    groups[cat].prot += Number(item.prot) || 0;
+    groups[cat].cal += Number(item.Calories ?? item.cal) || 0;
+    groups[cat].prot += Number(item.Protein ?? item.prot) || 0;
   });
 
   const sortedCats = Object.keys(groups).sort((a, b) => {
@@ -4533,11 +4535,14 @@ function renderCaloriesMealViewerList() {
 
       const titleRow = document.createElement('div');
       titleRow.style.cssText = 'display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:12.5px;';
-      const calTxt = isWorkout ? `-${Number(entry.cal || 0).toLocaleString()} kcal` : `${Number(entry.cal || 0).toLocaleString()} kcal • ${Number(entry.prot || 0)}g P`;
-      titleRow.innerHTML = `<b style="color:var(--text);">${entry.item || cat}</b><span style="font-size:11px;color:var(--muted);white-space:nowrap;">${calTxt}</span>`;
+      const eCal = Number(entry.Calories ?? entry.cal ?? 0);
+      const eProt = Number(entry.Protein ?? entry.prot ?? 0);
+      const eTitle = entry.Item || entry.item || cat;
+      const calTxt = isWorkout ? `-${eCal.toLocaleString()} kcal` : `${eCal.toLocaleString()} kcal • ${eProt}g P`;
+      titleRow.innerHTML = `<b style="color:var(--text);">${eTitle}</b><span style="font-size:11px;color:var(--muted);white-space:nowrap;">${calTxt}</span>`;
       entryDiv.appendChild(titleRow);
 
-      const rawDetails = String(entry.ing || '').trim();
+      const rawDetails = String(entry.Ingredients ?? entry.ing ?? '').trim();
       if (rawDetails && rawDetails !== '—') {
         const parts = rawDetails.split(/\s*(?:\n|•|\|)\s*/).filter(Boolean);
         parts.forEach(lineTxt => {
