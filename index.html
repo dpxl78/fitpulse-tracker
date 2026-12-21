@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="google-site-verification" content="ZiuqwF09EIYLfSz1PtUGfQ2AvRVU0iHDRvgfih7v7E8" />
-<title>⚡︎ FitPulse Tracker</title>
+<title>⚡︎ kCalibrate</title>
 <style>
   :root {
     --bg: #070b14; --panel: #111827; --panel2: #1a2333; --text: #f8fafc;
@@ -1578,7 +1578,7 @@ body.theme-crossfading .topbar::before {
 <div class="wrap">
   <div class="topbar" style="position:relative;display:flex;justify-content:space-between;align-items:center;flex-wrap:nowrap;gap:8px;">
     <div class="brand" onclick="go('dash')" style="display:flex;flex-direction:column;line-height:1.15;min-width:0;flex:1;cursor:pointer;">
-      <span style="font-size:21px;font-weight:800;white-space:nowrap;letter-spacing:-0.2px;">⚡︎ FitPulse Tracker</span>
+      <span style="font-size:21px;font-weight:800;white-space:nowrap;letter-spacing:-0.2px;">⚡︎ kCalibrate</span>
       <span style="font-size:12px;color:var(--cyan);font-weight:600;letter-spacing:0.3px;">Stay healthy</span>
     </div>
     <div style="display:flex;gap:10px;align-items:center;flex-shrink:0;">
@@ -1793,9 +1793,9 @@ body.theme-crossfading .topbar::before {
    
   <div id="vInfo" class="hidden">
     <div class="card" style="border-left:4px solid var(--cyan);">
-      <h3 style="margin-top:0;">⚡︎ FitPulse Tracker</h3>
+      <h3 style="margin-top:0;">⚡︎ kCalibrate</h3>
       <p style="font-size:13.5px;color:var(--muted);line-height:1.55;">
-        <strong>FitPulse Tracker</strong> is a personal calorie, macronutrient, lipid, body weight, and workout tracking application. Sign in with Google to automatically create and sync your logs with a private spreadsheet (<code>FitPulse_AI_Database</code>) inside your own Google Drive.
+        <strong>kCalibrate</strong> is a personal calorie, macronutrient, lipid, body weight, and workout tracking application. Sign in with Google to automatically create and sync your logs with a private spreadsheet (<code>kCalibrate_Database</code>) inside your own Google Drive.
       </p>
       <ul style="font-size:13px;color:var(--text);line-height:1.6;padding-left:18px;margin:10px 0;">
         <li>Dynamic Mifflin-St Jeor BMR &amp; <code>0.8 g/lb</code> daily protein targets</li>
@@ -1876,6 +1876,7 @@ body.theme-crossfading .topbar::before {
             <span class="fp-slider"></span>
           </label>
         </div>
+
       </div>
     </div>
 
@@ -1889,7 +1890,7 @@ body.theme-crossfading .topbar::before {
       <div id="setPanelAccounts" class="set-acc-body">
         <div style="padding:8px 0 12px;border-bottom:1px solid rgba(148,163,184,0.14);">
           <div class="set-flat-title" style="margin-bottom:2px;">Google Account &amp; Sync</div>
-          <div class="set-flat-sub" style="margin-bottom:10px;">Sync logs with your private FitPulse_Tracker_Database sheet in Google Drive.</div>
+          <div class="set-flat-sub" style="margin-bottom:10px;">Sync logs with your private kCalibrate_Database sheet in Google Drive.</div>
 
           <div style="display:flex;flex-direction:column;gap:8px;">
             <button type="button" class="btn" style="background:var(--emerald);color:#042f2e;font-size:12.5px;padding:9px;" onclick="sync()">↻ Sync Database Now</button>
@@ -2106,16 +2107,24 @@ body.theme-crossfading .topbar::before {
 </div>
 
 <div id="missingProfileBanner" class="hidden">
-  <span><b>⚠︎ Important:</b> FitPulse calorie burn, BMR &amp; protein targets will not be accurate until you complete your Personal Body Profile.</span>
+  <span><b>⚠︎ Important:</b> kCalibrate calorie burn, BMR &amp; protein targets will not be accurate until you complete your Personal Body Profile.</span>
   <button type="button" onclick="openOnboardingProfileModal()" style="background:#ffffff;color:#be123c !important;border:none;border-radius:8px;padding:5px 10px;min-height:28px;font-size:11.5px;font-weight:800;flex-shrink:0;cursor:pointer;">Set Up</button>
 </div>
 
 <div id="loginGateModal" class="fp-center-modal hidden">
   <div class="fp-center-sheet" style="text-align:center;border-color:var(--cyan);padding:22px 18px;">
-    <div style="font-size:22px;font-weight:900;color:var(--cyan);margin-bottom:6px;">⚡︎ FitPulse Tracker</div>
-    <p style="font-size:13px;color:var(--muted);line-height:1.45;margin:0 0 16px;">
-      Sign in with your Google account to sync your personal health database, calorie burn, and body profile.
+    <div style="font-size:22px;font-weight:900;color:var(--cyan);margin-bottom:6px;">⚡︎ kCalibrate</div>
+    <p style="font-size:13px;color:var(--text);line-height:1.5;margin:0 0 10px;">
+      <strong>kCalibrate</strong> is a personal calorie, macronutrient, lipid, body weight, and workout logging web application.
     </p>
+    <p style="font-size:12px;color:var(--muted);line-height:1.45;margin:0 0 14px;">
+      Google Sign-In is used exclusively to display your profile avatar and create/sync a private spreadsheet (<code>kCalibrate_Database</code>) inside your own Google Drive. Text-based AI nutrition lookup is restricted strictly to food and exercise logging and never generates images.
+    </p>
+    <div style="margin-bottom:14px;">
+      <a href="privacy.html" style="font-size:12px;color:var(--cyan);text-decoration:underline;">Privacy Policy</a>
+      <span style="color:var(--muted);margin:0 6px;">•</span>
+      <a href="https://github.io" style="font-size:12px;color:var(--cyan);text-decoration:underline;">Terms &amp; Data Usage</a>
+    </div>
     <button type="button" onclick="signInWithGoogle('select_account')" style="width:100%;padding:12px 16px;border-radius:12px;border:none;background:#ffffff;color:#0f172a;font-size:14.5px;font-weight:800;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;box-shadow:0 6px 18px rgba(0,0,0,0.35);">
       🔵 Sign in with Google
     </button>
@@ -2400,7 +2409,7 @@ body.theme-crossfading .topbar::before {
 <script>
 const GOOGLE_CLIENT_ID = '561298716711-hhr38vsj2e89doktrqgclbriqhg5tb5l.apps.googleusercontent.com';
 const SHARED_AI_URL = 'https://script.google.com/macros/s/AKfycbwJKxGvMKx-hzYgufnb9nbYNtXISEbYVLSOfYA84qxjspzOZzdnauUcGysfFYicwEu6jw/exec';
-const USER_DB_FILENAME = 'FitPulse_Tracker_Database';
+const USER_DB_FILENAME = 'kCalibrate_Database';
 const G_API = 'https:' + '//www.' + 'googleapis.com';
 const S_API = 'https:' + '//sheets.' + 'googleapis.com';
 
@@ -2889,7 +2898,7 @@ async function signInWithGoogle(promptMode = 'select_account', isSilent = false)
         localStorage.removeItem('fpSheetId');
         await fetchGoogleUserEmail();
         await refreshGoogleAvatarPhoto();
-        document.getElementById('st').textContent = 'Signed in as ' + (userEmail || 'Google User') + '! Checking FitPulse_Tracker_Database...';
+        document.getElementById('st').textContent = 'Signed in as ' + (userEmail || 'Google User') + '! Checking kCalibrate_Database...';
         await ensureUserSpreadsheet();
       } else {
         updateAuthUI();
@@ -3052,10 +3061,21 @@ resumeAndSyncOnReload();
 async function ensureUserSpreadsheet() {
   if (userSpreadsheetId) {
     try {
-      const check = await gFetch(S_API + '/v4/spreadsheets/' + userSpreadsheetId + '?fields=spreadsheetId');
-      if (check && check.spreadsheetId) return userSpreadsheetId;
+      const check = await gFetch(S_API + '/v4/spreadsheets/' + userSpreadsheetId + '?fields=spreadsheetId,properties.title');
+      if (check && check.spreadsheetId) {
+        if (check.properties && check.properties.title && check.properties.title !== USER_DB_FILENAME) {
+          try {
+            await gFetch(G_API + '/drive/v3/files/' + userSpreadsheetId, {
+              method: 'PATCH',
+              body: JSON.stringify({ name: USER_DB_FILENAME })
+            });
+          } catch (renameErr) {}
+        }
+        return userSpreadsheetId;
+      }
     } catch (e) { userSpreadsheetId = ''; }
   }
+
   const q = encodeURIComponent("name='" + USER_DB_FILENAME + "' and mimeType='application/vnd.google-apps.spreadsheet' and trashed=false");
   const search = await gFetch(G_API + '/drive/v3/files?q=' + q + '&fields=files(id,name)');
   if (search.files && search.files.length > 0) {
@@ -3064,7 +3084,22 @@ async function ensureUserSpreadsheet() {
     return userSpreadsheetId;
   }
 
-  document.getElementById('st').textContent = 'Creating your personal FitPulse_Tracker_Database...';
+  // Migrate & rename legacy FitPulse_Tracker_Database or FitPulse_AI_Database automatically
+  const legacyQ = encodeURIComponent("(name='FitPulse_Tracker_Database' or name='FitPulse_AI_Database') and mimeType='application/vnd.google-apps.spreadsheet' and trashed=false");
+  const legacySearch = await gFetch(G_API + '/drive/v3/files?q=' + legacyQ + '&fields=files(id,name)');
+  if (legacySearch.files && legacySearch.files.length > 0) {
+    userSpreadsheetId = legacySearch.files[0].id;
+    localStorage.setItem('fpSheetId', userSpreadsheetId);
+    try {
+      await gFetch(G_API + '/drive/v3/files/' + userSpreadsheetId, {
+        method: 'PATCH',
+        body: JSON.stringify({ name: USER_DB_FILENAME })
+      });
+    } catch (renameErr) {}
+    return userSpreadsheetId;
+  }
+
+  document.getElementById('st').textContent = 'Creating your personal kCalibrate_Database...';
   const created = await gFetch(S_API + '/v4/spreadsheets', {
     method: 'POST',
     body: JSON.stringify({
