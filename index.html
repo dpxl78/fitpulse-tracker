@@ -1570,6 +1570,50 @@ body.theme-crossfading .topbar::before {
   box-shadow: none !important;
   padding: 4px 2px 10px !important;
 }
+/* Settings Fade + Explosion Burst Transition */
+@keyframes fpSettingsExplodeIn {
+  0% {
+    opacity: 0;
+    transform: scale(0.84);
+    filter: blur(6px);
+  }
+  65% {
+    opacity: 1;
+    transform: scale(1.012);
+    filter: blur(0px);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+    filter: blur(0px);
+  }
+}
+@keyframes fpBurstShockwave {
+  0% {
+    opacity: 0.65;
+    transform: translate(-50%, -50%) scale(0.15);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(3.4);
+  }
+}
+#vSet.fp-settings-burst-in {
+  transform-origin: var(--burst-ox, 90%) var(--burst-oy, 24px);
+  animation: fpSettingsExplodeIn 0.44s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  will-change: transform, opacity, filter;
+}
+.fp-burst-shockwave {
+  position: fixed;
+  width: 180px;
+  height: 180px;
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: 9998;
+  background: radial-gradient(circle, rgba(6, 182, 212, 0.38) 0%, rgba(6, 182, 212, 0.14) 45%, transparent 72%);
+  border: 1.5px solid rgba(6, 182, 212, 0.45);
+  animation: fpBurstShockwave 0.48s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
 </style>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#06b6d4">
@@ -7591,6 +7635,38 @@ if (typeof origOpenReceiptV2 === 'function') {
   };
 }
 
+function triggerSettingsExplosionEffect() {
+  const vSet = document.getElementById('vSet');
+  if (!vSet) return;
+
+  // Detect trigger origin (Avatar button, Gear button, or active click coordinates)
+  let ox = window.innerWidth * 0.88;
+  let oy = 32;
+  const activeEl = document.activeElement;
+  if (activeEl && (activeEl.id === 'topAvatarBtn' || activeEl.id === 'topSettingsBtn' || activeEl.closest('.topbar'))) {
+    const rect = activeEl.getBoundingClientRect();
+    if (rect.width > 0 && rect.height > 0) {
+      ox = rect.left + rect.width / 2;
+      oy = rect.top + rect.height / 2;
+    }
+  }
+
+  // Spawn expanding shockwave ring from the tapped icon
+  const wave = document.createElement('div');
+  wave.className = 'fp-burst-shockwave';
+  wave.style.left = ox + 'px';
+  wave.style.top = oy + 'px';
+  document.body.appendChild(wave);
+  setTimeout(() => wave.remove(), 500);
+
+  // Run fade + burst expansion on #vSet anchored to the trigger icon
+  vSet.style.setProperty('--burst-ox', Math.round(ox) + 'px');
+  vSet.style.setProperty('--burst-oy', Math.round(oy) + 'px');
+  vSet.classList.remove('fp-settings-burst-in');
+  void vSet.offsetWidth;
+  vSet.classList.add('fp-settings-burst-in');
+}
+
 const origGoResetReports = window.go;
 if (typeof origGoResetReports === 'function') {
   window.go = function(screen) {
@@ -7610,7 +7686,11 @@ if (typeof origGoResetReports === 'function') {
       });
       if (typeof onReportDateFilterChange === 'function') onReportDateFilterChange();
     }
-    return origGoResetReports.apply(this, arguments);
+    const res = origGoResetReports.apply(this, arguments);
+    if (screen === 'set') {
+      triggerSettingsExplosionEffect();
+    }
+    return res;
   };
 }
 
