@@ -1624,6 +1624,15 @@ body.theme-crossfading .topbar::before {
 <meta name="theme-color" content="#06b6d4">
 </head>
 <body>
+<script>
+  (function() {
+    var sync = localStorage.getItem('fitPrefThemeSyncDevice') === '1';
+    var dark = sync
+      ? !(window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches)
+      : (localStorage.getItem('fitPrefTheme') || 'light') === 'dark';
+    if (!dark) document.body.classList.add('light-mode');
+  })();
+</script>
 <div class="wrap">
   <div class="topbar" style="position:relative;display:flex;justify-content:space-between;align-items:center;flex-wrap:nowrap;gap:8px;">
     <div class="brand" onclick="go('dash')" style="display:flex;align-items:center;line-height:1.15;min-width:0;flex:1;cursor:pointer;">
