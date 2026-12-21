@@ -1527,6 +1527,24 @@ body.light-mode #res div:has(> input[type="number"]) {
 #rcLines button[onclick*="closeReceipt"] {
   display: none !important;
 }
+/* Smooth Dark <-> Light Mode Crossfade */
+body.theme-crossfading,
+body.theme-crossfading *,
+body.theme-crossfading *::before,
+body.theme-crossfading *::after {
+  transition: background-color 0.38s cubic-bezier(0.22, 1, 0.36, 1),
+              color 0.34s ease,
+              border-color 0.36s ease,
+              box-shadow 0.36s ease !important;
+}
+#fpThemeWash {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.22s ease;
+}
 </style>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#06b6d4">
@@ -6053,6 +6071,30 @@ function getDevicePrefersDark() {
 }
 
 function applyThemeMode(isDark) {
+  const wasLight = document.body.classList.contains('light-mode');
+  const isChanging = wasLight === Boolean(isDark);
+
+  if (isChanging) {
+    document.body.classList.add('theme-crossfading');
+    let wash = document.getElementById('fpThemeWash');
+    if (!wash) {
+      wash = document.createElement('div');
+      wash.id = 'fpThemeWash';
+      document.body.appendChild(wash);
+    }
+    wash.style.background = isDark ? 'rgba(9, 13, 22, 0.28)' : 'rgba(244, 247, 251, 0.35)';
+    wash.style.opacity = '1';
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        wash.style.opacity = '0';
+      });
+    });
+    clearTimeout(window._fpThemeFadeTimer);
+    window._fpThemeFadeTimer = setTimeout(() => {
+      document.body.classList.remove('theme-crossfading');
+    }, 420);
+  }
+
   document.body.classList.toggle('light-mode', !isDark);
   const isSync = localStorage.getItem('fitPrefThemeSyncDevice') === '1';
   const lbl = document.getElementById('themeModeLbl');
