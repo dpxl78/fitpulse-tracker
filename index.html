@@ -1507,6 +1507,30 @@ body.light-mode #visualCalendarGrid {
     padding: 0 !important;
   }
 }
+
+/* 5. Light Mode Meal Receipt, Quantity Stepper Pills & Duplicate Button Cleanup */
+body.light-mode #rcModal .receipt,
+body.light-mode .modal-bg .receipt {
+  background: #ffffff !important;
+  color: #0f172a !important;
+  border-color: #cbd5e1 !important;
+  box-shadow: 0 20px 44px rgba(15, 23, 42, 0.18) !important;
+}
+body.light-mode .fp-stepper-wrap,
+body.light-mode #rcLines [style*="background:#090d16"],
+body.light-mode #rcLines [style*="background: #090d16"],
+body.light-mode #rcLines [style*="background:#0b1120"],
+body.light-mode #rcLines [style*="background: #0b1120"],
+body.light-mode #res [style*="background:#090d16"],
+body.light-mode #res [style*="background: #090d16"],
+body.light-mode #res [style*="background:#0b1120"],
+body.light-mode #res [style*="background: #0b1120"] {
+  background: #f1f5f9 !important;
+  border-color: #cbd5e1 !important;
+}
+#rcLines button[onclick*="closeReceipt"] {
+  display: none !important;
+}
 </style>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#06b6d4">
@@ -1660,8 +1684,9 @@ body.light-mode #visualCalendarGrid {
       </form>
       <div id="aiStatus" style="font-size:11.5px;font-weight:300;color:var(--muted);margin-bottom:2px;"></div>
       <div id="unfinishedBuildBanner" style="display:none;overflow:hidden;max-height:0px;opacity:0;transition:max-height 0.28s ease, opacity 0.24s ease, margin 0.24s ease;">
-        <div id="unfinishedBuildPill" onclick="resumeUnfinishedBuild()" style="color:#fb7185;font-style:italic;font-size:12px;font-weight:300;padding:5px 4px;cursor:pointer;user-select:none;touch-action:pan-y;transition:transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.25s ease;">
-          Unfinished build tap to continue, swipe delete
+        <div id="unfinishedBuildPill" style="font-style:italic;font-size:12px;font-weight:300;padding:5px 2px;line-height:1.4;transition:transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.25s ease;">
+          <span onclick="resumeUnfinishedBuild()" style="color:var(--muted);cursor:pointer;text-decoration:underline;text-underline-offset:2px;">Unfinished build found tap here to continue...</span>
+          <span onclick="deleteUnfinishedBuildAnimated()" style="color:#fb7185;cursor:pointer;margin-left:4px;text-decoration:underline;text-underline-offset:2px;">or tap here to delete</span>
         </div>
       </div>
       <div id="res" style="max-height:260px;overflow-y:auto;display:none;"></div>
@@ -5150,8 +5175,8 @@ function draw() {
       td.colSpan = 7;
       td.style.cssText = 'text-align:center;color:var(--muted);padding:18px 8px;font-size:12.5px;';
       td.textContent = (!isRepRange && repStart === todayStr)
-        ? 'There was no meals or workouts logged today'
-        : 'There was no meals or workouts logged for the selected date' + (isRepRange ? ' range.' : '.');
+        ? 'There were no meals or workouts logged today'
+        : 'There were no meals or workouts logged for the selected date' + (isRepRange ? ' range.' : '.');
       tr.appendChild(td);
       tb.appendChild(tr);
     } else {
@@ -7407,53 +7432,31 @@ function resumeUnfinishedBuild() {
   }
 }
 
-(function initUnfinishedBuildSwipe() {
+function deleteUnfinishedBuildAnimated() {
   const pill = document.getElementById('unfinishedBuildPill');
-  if (!pill) return;
-  let startX = 0;
-  let curX = 0;
-  let dragging = false;
-
-  pill.addEventListener('touchstart', (e) => {
-    if (!e.touches || !e.touches.length) return;
-    startX = e.touches[0].clientX;
-    curX = 0;
-    dragging = true;
-    pill.style.transition = 'none';
-  }, { passive: true });
-
-  pill.addEventListener('touchmove', (e) => {
-    if (!dragging || !e.touches || !e.touches.length) return;
-    curX = e.touches[0].clientX - startX;
-    pill.style.transform = `translate3d(${curX}px, 0, 0)`;
-    pill.style.opacity = String(Math.max(0.15, 1 - Math.abs(curX) / 160));
-  }, { passive: true });
-
-  pill.addEventListener('touchend', () => {
-    if (!dragging) return;
-    dragging = false;
-    if (Math.abs(curX) > 65) {
-      const dir = curX >= 0 ? '110%' : '-110%';
-      pill.style.transition = 'transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.24s ease';
-      pill.style.transform = `translate3d(${dir}, 0, 0)`;
-      pill.style.opacity = '0';
-      setTimeout(() => {
-        if (typeof clearTray === 'function') clearTray();
-        setUnfinishedBuildBannerVisible(false);
-      }, 260);
-    } else {
-      pill.style.transition = 'transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease';
-      pill.style.transform = 'translate3d(0, 0, 0)';
-      pill.style.opacity = '1';
-    }
-  }, { passive: true });
-})();
+  if (pill) {
+    pill.style.transition = 'transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.24s ease';
+    pill.style.transform = 'translate3d(40px, 0, 0)';
+    pill.style.opacity = '0';
+  }
+  setTimeout(() => {
+    if (typeof clearTray === 'function') clearTray();
+    setUnfinishedBuildBannerVisible(false);
+  }, 240);
+}
 
 const origOpenBuilderModalV2 = window.openBuilderModal;
 if (typeof origOpenBuilderModalV2 === 'function') {
   window.openBuilderModal = function() {
     origOpenBuilderModalV2.apply(this, arguments);
-    // Always open on the clean default screen; show unfinished notice only if items remain in tray
+    // Reset search input & clear button so reopening starts blank with default placeholder
+    const qInp = document.getElementById('q');
+    if (qInp) qInp.value = '';
+    const qClr = document.getElementById('qClearBtn');
+    if (qClr) qClr.style.display = 'none';
+    const aiSt = document.getElementById('aiStatus');
+    if (aiSt) aiSt.textContent = '';
+
     const resBox = document.getElementById('res');
     if (resBox) resBox.style.display = 'none';
     const hasItems = getActiveBuilderTrayCount() > 0;
@@ -7462,6 +7465,29 @@ if (typeof origOpenBuilderModalV2 === 'function') {
       rollout.style.display = hasItems ? 'none' : '';
     }
     setUnfinishedBuildBannerVisible(hasItems);
+  };
+}
+
+const origGoResetReports = window.go;
+if (typeof origGoResetReports === 'function') {
+  window.go = function(screen) {
+    if (screen === 'set') {
+      window._repRangeMode = false;
+      const sWrap = document.getElementById('repSingleWrap');
+      const rWrap = document.getElementById('repRangeWrap');
+      const rBtn = document.getElementById('repRangeModeBtn');
+      if (sWrap) sWrap.classList.remove('hidden');
+      if (rWrap) rWrap.classList.add('hidden');
+      if (rBtn) rBtn.textContent = 'Single Date ⇄ Range';
+
+      const todayVal = typeof todayStr !== 'undefined' ? todayStr : new Date().toISOString().slice(0, 10);
+      ['repSingleDate', 'repStartDate', 'repEndDate'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.value = todayVal;
+      });
+      if (typeof onReportDateFilterChange === 'function') onReportDateFilterChange();
+    }
+    return origGoResetReports.apply(this, arguments);
   };
 }
 
