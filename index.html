@@ -1350,7 +1350,6 @@ body.light-mode #builderCalendarGrid button {
 
       <div style="display:flex;justify-content:space-between;align-items:center;margin:12px 2px 6px;">
         <span style="font-size:11.5px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:0.4px;">Period Summary</span>
-        <span onclick="openBurnCalendarModal()" style="font-size:12.5px;font-weight:800;color:var(--cyan);cursor:pointer;padding:2px 6px;">See All</span>
       </div>
       <div class="kpi-grid">
         <div class="kpi" onclick="switchDashChartFromPie('bar')" style="border-color:var(--rose);cursor:pointer;"><small>Calories Eaten</small><b id="sEat">0 kcal</b></div>
@@ -4082,6 +4081,7 @@ function renderExtraCharts() {
 
     let rowsHtml = '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;flex-wrap:wrap;gap:6px;">' +
       '<b style="font-size:13px;">▥ Intake vs. Burn (<span style="color:var(--rose);">■</span> Eaten • <span style="color:var(--emerald);">■</span> Burn)</b>' +
+      '<span onclick="openBurnCalendarModal()" style="font-size:12px;font-weight:800;color:var(--cyan);cursor:pointer;padding:2px 8px;border:1px solid rgba(6,182,212,0.35);border-radius:8px;">See All</span>' +
     '</div>';
 
     firstFive.forEach(k => { rowsHtml += buildBurnRowHtml(k); });
