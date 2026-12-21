@@ -1517,15 +1517,11 @@ body.light-mode .modal-bg .receipt {
   box-shadow: 0 20px 44px rgba(15, 23, 42, 0.18) !important;
 }
 body.light-mode .fp-stepper-wrap,
-body.light-mode #rcLines [style*="background:#090d16"],
-body.light-mode #rcLines [style*="background: #090d16"],
-body.light-mode #rcLines [style*="background:#0b1120"],
-body.light-mode #rcLines [style*="background: #0b1120"],
-body.light-mode #res [style*="background:#090d16"],
-body.light-mode #res [style*="background: #090d16"],
-body.light-mode #res [style*="background:#0b1120"],
-body.light-mode #res [style*="background: #0b1120"] {
-  background: #f1f5f9 !important;
+body.light-mode .qty-stepper,
+body.light-mode .rc-qty-wrap,
+body.light-mode #rcLines div:has(> input[type="number"]),
+body.light-mode #res div:has(> input[type="number"]) {
+  background: #e2e8f0 !important;
   border-color: #cbd5e1 !important;
 }
 #rcLines button[onclick*="closeReceipt"] {
@@ -1685,7 +1681,7 @@ body.light-mode #res [style*="background: #0b1120"] {
       <div id="aiStatus" style="font-size:11.5px;font-weight:300;color:var(--muted);margin-bottom:2px;"></div>
       <div id="unfinishedBuildBanner" style="display:none;overflow:hidden;max-height:0px;opacity:0;transition:max-height 0.28s ease, opacity 0.24s ease, margin 0.24s ease;">
         <div id="unfinishedBuildPill" style="font-style:italic;font-size:12px;font-weight:300;padding:5px 2px;line-height:1.4;transition:transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.25s ease;">
-          <span onclick="resumeUnfinishedBuild()" style="color:var(--muted);cursor:pointer;text-decoration:underline;text-underline-offset:2px;">Unfinished build found tap here to continue...</span>
+          <span onclick="resumeUnfinishedBuild()" style="color:var(--muted);cursor:pointer;text-decoration:underline;text-underline-offset:2px;">Unfinished build found tap here to continue</span>
           <span onclick="deleteUnfinishedBuildAnimated()" style="color:#fb7185;cursor:pointer;margin-left:4px;text-decoration:underline;text-underline-offset:2px;">or tap here to delete</span>
         </div>
       </div>
@@ -1936,7 +1932,7 @@ body.light-mode #res [style*="background: #0b1120"] {
 <div id="rcModal" class="modal-bg hidden">
   <div class="receipt">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
-      <h3 style="margin:0;color:var(--cyan);font-weight:300;" id="rcHeader">🧾 Entry Receipt</h3>
+      <h3 style="margin:0;color:var(--cyan);font-size:22px !important;font-weight:700 !important;letter-spacing:0.2px;" id="rcHeader">Build Receipt</h3>
       <button class="del" onclick="closeReceipt()" style="font-weight:300;">Cancel</button>
     </div>
      <div class="row" style="margin-bottom:10px;">
@@ -7465,6 +7461,15 @@ if (typeof origOpenBuilderModalV2 === 'function') {
       rollout.style.display = hasItems ? 'none' : '';
     }
     setUnfinishedBuildBannerVisible(hasItems);
+  };
+}
+
+const origOpenReceiptV2 = window.openReceipt;
+if (typeof origOpenReceiptV2 === 'function') {
+  window.openReceipt = function() {
+    origOpenReceiptV2.apply(this, arguments);
+    const hdr = document.getElementById('rcHeader');
+    if (hdr) hdr.textContent = 'Build Receipt';
   };
 }
 
