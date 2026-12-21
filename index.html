@@ -1420,9 +1420,10 @@ body.light-mode #builderCalendarGrid [style*="border-radius: 50%"] {
   box-shadow: none !important;
 }
 #builderModalSheet #q {
-  border-bottom: 1px solid var(--border) !important;
-  border-radius: 0 !important;
-  padding-left: 2px !important;
+  background: var(--panel2) !important;
+  border: 1px solid var(--border) !important;
+  border-radius: 10px !important;
+  padding-left: 12px !important;
 }
 #builderModalSheet #builderDateSwipeBar {
   border-bottom: 1px solid var(--border) !important;
@@ -7253,8 +7254,11 @@ function onBurnMonthPicked(ymVal) {
   if (resBox) {
     new MutationObserver(() => {
       resBox.querySelectorAll('*').forEach(el => {
-        if (el.children.length === 0 && /^recent\s*searches$/i.test((el.textContent || '').trim())) {
+        if (el.children.length === 0 && /^recent\s*searches/i.test((el.textContent || '').trim())) {
           el.style.display = 'none';
+          if (el.parentElement && el.parentElement !== resBox) {
+            el.parentElement.style.paddingTop = '4px';
+          }
         }
       });
       resBox.querySelectorAll('div, span, b, strong').forEach(el => {
