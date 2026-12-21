@@ -7670,6 +7670,9 @@ function triggerSettingsExplosionEffect() {
 const origGoResetReports = window.go;
 if (typeof origGoResetReports === 'function') {
   window.go = function(screen) {
+    const vSetEl = document.getElementById('vSet');
+    const wasAlreadyInSettings = Boolean(vSetEl && !vSetEl.classList.contains('hidden'));
+
     if (screen === 'set') {
       window._repRangeMode = false;
       const sWrap = document.getElementById('repSingleWrap');
@@ -7687,7 +7690,7 @@ if (typeof origGoResetReports === 'function') {
       if (typeof onReportDateFilterChange === 'function') onReportDateFilterChange();
     }
     const res = origGoResetReports.apply(this, arguments);
-    if (screen === 'set') {
+    if (screen === 'set' && !wasAlreadyInSettings) {
       triggerSettingsExplosionEffect();
     }
     return res;
