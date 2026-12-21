@@ -2171,6 +2171,9 @@ body.light-mode #calViewerSheet {
   <button type="button" onclick="go('info')" style="background:none;border:none;color:var(--muted);font-size:12px;cursor:pointer;text-decoration:underline;padding:4px 8px;">ℹ︎ About &amp; Privacy</button>
 </footer>
 <script>
+window.addEventListener('error', function(e) { alert('Script Error: ' + e.message + ' (Line ' + e.lineno + ')'); });
+</script>
+<script>
 const GOOGLE_CLIENT_ID = '561298716711-hhr38vsj2e89doktrqgclbriqhg5tb5l.apps.googleusercontent.com';
 const SHARED_AI_URL = 'https://script.google.com/macros/s/AKfycbwJKxGvMKx-hzYgufnb9nbYNtXISEbYVLSOfYA84qxjspzOZzdnauUcGysfFYicwEu6jw/exec';
 const USER_DB_FILENAME = 'FitPulse_Tracker_Database';
