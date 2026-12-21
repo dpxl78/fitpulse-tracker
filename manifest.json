@@ -1,10 +1,10 @@
 {
-  "name": "FitPulse Tracker",
-  "short_name": "FitPulse",
-  "start_url": "/fitpulse-tracker/",
-  "scope": "/fitpulse-tracker/",
+  "name": "⚡︎ kCalibrate",
+  "short_name": "kCalibrate",
+  "start_url": "/kcalibrate/",
+  "scope": "/kcalibrate/",
   "display": "standalone",
-  "background_color": "#090d16",
+  "background_color": "#f4f7fb",
   "theme_color": "#06b6d4",
   "icons": [
     {
