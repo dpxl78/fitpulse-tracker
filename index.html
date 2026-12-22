@@ -8382,9 +8382,339 @@ if (typeof origGoResetReports === 'function') {
     };
   }
 })();
-  if (!window.Capacitor || !window.Capacitor.isNativePlatform || !window.Capacitor.isNativePlatform()) return;
+
+// Dedicated Non-Scrollable Login View (#vLogin) + Unified Web & Native Android Sign-In
+(function initCleanLoginViewAndSignIn() {
+  const vLogin = document.getElementById('vLogin');
+  const gate = document.getElementById('loginGateModal');
+
+  function syncLoginViewVisibility() {
+    const token = localStorage.getItem('fpGoogleToken') || (typeof googleAccessToken !== 'undefined' ? googleAccessToken : '') || '';
+    const keepSignedIn = localStorage.getItem('fpKeepSignedIn') === '1';
+    const sheetId = localStorage.getItem('fpSheetId') || (typeof userSpreadsheetId !== 'undefined' ? userSpreadsheetId : '') || '';
+    const gateIsHidden = Boolean(gate && gate.classList.contains('hidden'));
+    const isSignedIn = Boolean((token || keepSignedIn || sheetId) && gateIsHidden);
+    const shouldShowLogin = !isSignedIn;
+
+    if (vLogin) vLogin.classList.toggle('hidden', !shouldShowLogin);
+    document.body.classList.toggle('auth-locked', shouldShowLogin);
+  }
+  window.syncLoginViewVisibility = syncLoginViewVisibility;
+
+  if (gate && typeof MutationObserver !== 'undefined') {
+    new MutationObserver(syncLoginViewVisibility).observe(gate, { attributes: true, attributeFilter: ['class', 'style'] });
+  }
+  syncLoginViewVisibility();
+  setTimeout(syncLoginViewVisibility, 250);
+
+  const isNative = Boolean(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
+  let socialInitialized = false;
+
+  async function ensureSocialLogin() {
+    const plugins = (window.Capacitor && window.Capacitor.Plugins) || {};
+    const SocialLogin = plugins.SocialLogin || plugins.CapacitorSocialLogin;
+    if (!SocialLogin) return null;
+    if (!socialInitialized) {
+      const webId = (typeof GOOGLE_CLIENT_ID !== 'undefined' && GOOGLE_CLIENT_ID)
+        ? GOOGLE_CLIENT_ID
+        : 'https://googleusercontent.com';
+      await SocialLogin.initialize({
+        google: {
+          webClientId: webId,
+          mode: 'online',
+          filterByAuthorizedAccounts: false
+        }
+      });
+      socialInitialized = true;
+    }
+    return SocialLogin;
+  }
+
+  window.setLoginLoading = function(isLoading) {
+    const bar = document.getElementById('vLoginProgress');
+    const btn = document.getElementById('vLoginGoogleBtn');
+    if (bar) bar.classList.toggle('active', Boolean(isLoading));
+    if (btn) btn.style.opacity = isLoading ? '0.82' : '1';
+  };
+
+  window.triggerUnifiedGoogleSignIn = async function(e) {
+    if (e && typeof e.preventDefault === 'function') e.preventDefault();
+    const statusEl = document.getElementById('vLoginStatus');
+    window.setLoginLoading(true);
+
+    // 1. Web Browser Flow
+    if (!isNative) {
+      if (statusEl) statusEl.textContent = 'Opening Google Sign-In...';
+      try {
+        if (typeof signInWithGoogle === 'function') {
+          await signInWithGoogle('select_account');
+          return;
+        }
+        if (typeof tokenClient !== 'undefined' && tokenClient && typeof tokenClient.requestAccessToken === 'function') {
+          tokenClient.requestAccessToken({ prompt: 'select_account' });
+          return;
+        }
+        window.setLoginLoading(false);
+        if (statusEl) statusEl.textContent = 'Google Sign-In library still loading—tap again in 1 second.';
+      } catch (err) {
+        window.setLoginLoading(false);
+        if (statusEl) statusEl.textContent = 'Web Sign-In error: ' + (err && err.message ? err.message : String(err));
+      }
+      return;
+    }
+
+    // 2. Native Android APK Flow (1-Tap Credential Manager Account Picker)
+    if (statusEl) statusEl.textContent = 'Opening Android Google account picker...';
+    try {
+      const SocialLogin = await ensureSocialLogin();
+      if (!SocialLogin) {
+        window.setLoginLoading(false);
+        if (statusEl) statusEl.textContent = 'Native SocialLogin plugin unavailable.';
+        return;
+      }
+
+      const apiBase = ['https://', 'www.', 'googleapis.com', '/auth/'].join('');
+      const res = await SocialLogin.login({
+        provider: 'google',
+        options: {
+          scopes: [
+            apiBase + 'drive.file',
+            apiBase + 'userinfo.profile',
+            apiBase + 'userinfo.email'
+          ]
+        }
+      });
+
+      const result = (res && res.result) || res || {};
+      const tokenObj = result.accessToken || {};
+      const token = typeof tokenObj === 'string' ? tokenObj : (tokenObj.token || result.token || '');
+      const profile = result.profile || {};
+
+      if (!token) throw new Error('No access token returned from Google.');
+
+      if (typeof googleAccessToken !== 'undefined') googleAccessToken = token;
+      localStorage.setItem('fpGoogleToken', token);
+      localStorage.setItem('fpGoogleTokenExp', String(Date.now() + 3500 * 1000));
+      localStorage.setItem('fpKeepSignedIn', '1');
+
+      if (profile.email) {
+        if (typeof userEmail !== 'undefined') userEmail = profile.email;
+        localStorage.setItem('fpUserEmail', profile.email);
+      }
+      if (profile.imageUrl || profile.picture) {
+        localStorage.setItem('fpUserAvatar', profile.imageUrl || profile.picture);
+      }
+      if (profile.name || profile.givenName) {
+        localStorage.setItem('fpUserName', profile.name || profile.givenName);
+      }
+
+      if (gate) gate.classList.add('hidden');
+      if (vLogin) vLogin.classList.add('hidden');
+      document.body.classList.remove('auth-locked');
+      window.setLoginLoading(false);
+      if (statusEl) statusEl.textContent = '';
+
+      if (typeof updateAuthUI === 'function') updateAuthUI();
+      if (typeof refreshGoogleAvatarPhoto === 'function') await refreshGoogleAvatarPhoto();
+      if (typeof ensureUserSpreadsheet === 'function') await ensureUserSpreadsheet();
+      if (typeof sync === 'function') await sync();
+    } catch (err) {
+      window.setLoginLoading(false);
+      if (statusEl) statusEl.textContent = 'Sign-in message: ' + (err && err.message ? err.message : String(err));
+    }
+  };
+})();
+
+// Native Capacitor Android Health Connect Step Sync + Live Diagnostic Finder
+(function initNativeAndroidStepSync() {
+  function setStepDiag(msg, isError = false) {
+    const el = document.getElementById('stepsDiagBar');
+    if (!el) return;
+    el.style.color = isError ? 'var(--rose)' : 'var(--amber)';
+    el.textContent = msg || '';
+  }
+  window.setStepDiag = setStepDiag;
+
+  const isNative = Boolean(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
+  if (!isNative) {
+    setStepDiag('Web mode (open Android APK for Health Connect)');
+    return;
+  }
 
   async function syncNativeAndroidSteps(manualTap = false) {
+    const subEl = document.getElementById('sStepsSub');
+    if (window._nativeStepsSyncing) {
+      if (manualTap) setStepDiag('Sync already running...');
+      return;
+    }
+    if (!userSpreadsheetId) {
+      setStepDiag('Waiting for Google Sheet ID (sign in / sync first)', true);
+      return;
+    }
+
+    window._nativeStepsSyncing = true;
+    if (manualTap && subEl) subEl.textContent = 'Checking Health Connect...';
+    setStepDiag('1/5 Checking Capacitor Health plugin...');
+
+    try {
+      const plugins = (window.Capacitor && window.Capacitor.Plugins) || {};
+      const pluginKeys = Object.keys(plugins);
+      const Health = plugins.Health || plugins.CapacitorHealth;
+
+      if (!Health) {
+        setStepDiag('ERR 1: Health plugin missing. Loaded: [' + pluginKeys.join(', ') + ']', true);
+        return;
+      }
+
+      setStepDiag('2/5 Checking Health Connect service...');
+      if (typeof Health.isAvailable === 'function') {
+        const avail = await Health.isAvailable();
+        if (avail && avail.available === false) {
+          setStepDiag('ERR 2: Health Connect unavailable (' + JSON.stringify(avail) + ')', true);
+          return;
+        }
+      }
+
+      setStepDiag('3/5 Requesting READ_STEPS permission...');
+      let authRes = null;
+      if (typeof Health.requestAuthorization === 'function') {
+        authRes = await Health.requestAuthorization({ read: ['steps'], write: [] });
+      } else if (typeof Health.requestHealthPermissions === 'function') {
+        authRes = await Health.requestHealthPermissions({ permissions: ['READ_STEPS'] });
+      } else {
+        setStepDiag('ERR 3: No auth method on Health (' + Object.keys(Health).join(', ') + ')', true);
+        return;
+      }
+
+      if (authRes && Array.isArray(authRes.readAuthorized) && !authRes.readAuthorized.includes('steps')) {
+        setStepDiag('ERR 3: READ_STEPS denied. Opening Health Connect settings...', true);
+        if (manualTap && typeof Health.openHealthConnectSettings === 'function') {
+          await Health.openHealthConnectSettings();
+        }
+        return;
+      }
+
+      // gFetch already returns parsed JSON directly!
+      await ensureStepsSheetTab();
+      const stepSheetJson = await gFetch(S_API + '/v4/spreadsheets/' + userSpreadsheetId + '/values/Steps!A:B');
+      const stepRows = (stepSheetJson && Array.isArray(stepSheetJson.values)) ? stepSheetJson.values : [];
+
+      let earliestStr = '';
+      (Array.isArray(logs) ? logs : []).forEach(entry => {
+        const dStr = String(entry.Date || entry.date || '').trim().slice(0, 10);
+        if (/^\d{4}-\d{2}-\d{2}$/.test(dStr) && (!earliestStr || dStr < earliestStr)) {
+          earliestStr = dStr;
+        }
+      });
+
+      const endDate = new Date();
+      let startDate = earliestStr ? new Date(earliestStr + 'T00:00:00') : new Date(Date.now() - 29 * 86400000);
+      const thirtyDaysAgo = new Date(Date.now() - 29 * 86400000);
+      if (isNaN(startDate.getTime()) || startDate < thirtyDaysAgo) startDate = thirtyDaysAgo;
+      startDate.setHours(0, 0, 0, 0);
+
+      setStepDiag('4/5 Querying steps (' + startDate.toISOString().slice(0, 10) + ' to today)...');
+
+      let samples = [];
+      let queryMethodUsed = '';
+      if (typeof Health.queryAggregated === 'function') {
+        queryMethodUsed = 'queryAggregated';
+        const res = await Health.queryAggregated({
+          startDate: startDate.toISOString(),
+          endDate: endDate.toISOString(),
+          dataType: 'steps',
+          bucket: 'day'
+        });
+        samples = (res && (res.aggregatedData || res.samples || res.data)) || [];
+      }
+      if ((!samples || samples.length === 0) && typeof Health.readSamples === 'function') {
+        queryMethodUsed = 'readSamples';
+        const res = await Health.readSamples({
+          startDate: startDate.toISOString(),
+          endDate: endDate.toISOString(),
+          dataType: 'steps',
+          limit: 5000
+        });
+        samples = (res && (res.samples || res.data)) || [];
+      }
+
+      if (!samples || samples.length === 0) {
+        setStepDiag('ERR 4: 0 samples via ' + queryMethodUsed + '. Enable Samsung Health/Google Fit in Health Connect!', true);
+        if (subEl) subEl.textContent = '0 steps in Health Connect';
+        return;
+      }
+
+      const dailyMap = {};
+      samples.forEach(s => {
+        const rawTs = s.startDate || s.startTime || s.date || s.timestamp;
+        if (!rawTs) return;
+        const dtStr = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Grenada' }).format(new Date(rawTs));
+        const val = Number(s.value || s.count || s.steps || 0);
+        if (val > 0) dailyMap[dtStr] = (dailyMap[dtStr] || 0) + Math.round(val);
+      });
+
+      const dayKeys = Object.keys(dailyMap);
+      if (dayKeys.length === 0) {
+        setStepDiag('ERR 4b: ' + samples.length + ' raw samples had 0 valid step counts (' + JSON.stringify(samples[0]).slice(0, 80) + ')', true);
+        return;
+      }
+
+      setStepDiag('5/5 Saving ' + dayKeys.length + ' days to Steps sheet...');
+      let changed = false;
+
+      for (const [dtStr, steps] of Object.entries(dailyMap)) {
+        let matchRow = -1;
+        for (let r = 1; r < stepRows.length; r++) {
+          const rDate = String(stepRows[r][0] || '').trim().slice(0, 10);
+          if (rDate === dtStr) {
+            matchRow = r;
+            break;
+          }
+        }
+
+        if (matchRow !== -1) {
+          const oldSteps = Math.round(Number(stepRows[matchRow][1]) || 0);
+          if (oldSteps !== steps) {
+            const rowNum = matchRow + 1;
+            await gFetch(S_API + '/v4/spreadsheets/' + userSpreadsheetId + `/values/Steps!A${rowNum}:B${rowNum}?valueInputOption=USER_ENTERED`, {
+              method: 'PUT',
+              body: JSON.stringify({ values: [[dtStr, steps]] })
+            });
+            changed = true;
+          }
+        } else {
+          await gFetch(S_API + '/v4/spreadsheets/' + userSpreadsheetId + '/values/Steps!A:B:append?valueInputOption=USER_ENTERED', {
+            method: 'POST',
+            body: JSON.stringify({ values: [[dtStr, steps]] })
+          });
+          changed = true;
+        }
+      }
+
+      if (changed) {
+        if (typeof window._nativeOrigSync === 'function') await window._nativeOrigSync();
+        if (typeof draw === 'function') draw();
+      }
+      setStepDiag('OK: Synced ' + dayKeys.length + ' days (' + samples.length + ' records) via ' + queryMethodUsed);
+    } catch (err) {
+      setStepDiag('ERR: ' + (err && err.message ? err.message : JSON.stringify(err)), true);
+    } finally {
+      window._nativeStepsSyncing = false;
+    }
+  }
+
+  window.syncNativeAndroidSteps = syncNativeAndroidSteps;
+  const origSync = window.sync;
+  if (typeof origSync === 'function') {
+    window._nativeOrigSync = origSync;
+    window.sync = async function() {
+      const out = await origSync.apply(this, arguments);
+      await syncNativeAndroidSteps(false);
+      return out;
+    };
+  }
+})();
+
     const subEl = document.getElementById('sStepsSub');
     if (window._nativeStepsSyncing) return;
     if (!userSpreadsheetId) {
