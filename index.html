@@ -1738,8 +1738,9 @@ body.light-mode #vLogin {
     if (!dark) document.body.classList.add('light-mode');
 
     var tok = localStorage.getItem('fpGoogleToken') || '';
-    var exp = Number(localStorage.getItem('fpGoogleTokenExp') || 0);
-    if (!tok || (exp && exp <= Date.now() + 60000)) {
+    var keep = localStorage.getItem('fpKeepSignedIn') === '1';
+    var sheetId = localStorage.getItem('fpSheetId') || '';
+    if (!tok && !keep && !sheetId) {
       document.body.classList.add('auth-locked');
     }
   })();
@@ -3023,14 +3024,34 @@ function applyProfileToUI() {
 }
 applyProfileToUI();
 
-async function gFetch(url, opts = {}) {
+async function gFetch(url, opts = {}, _retried = false) {
   const headers = Object.assign({ 'Authorization': 'Bearer ' + googleAccessToken, 'Content-Type': 'application/json' }, opts.headers || {});
   const res = await fetch(url, Object.assign({}, opts, { headers }));
   const data = await res.json();
   if (!res.ok) {
-    if (res.status === 401) {
-      googleAccessToken = '';
-      localStorage.removeItem('fpGoogleToken');
+    if (res.status === 401 && !_retried && localStorage.getItem('fpKeepSignedIn') === '1') {
+      try {
+        const isNative = Boolean(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
+        if (isNative && window.Capacitor.Plugins && window.Capacitor.Plugins.SocialLogin) {
+          const apiBase = ['https://', 'www.', 'googleapis.com', '/auth/'].join('');
+          const reRes = await window.Capacitor.Plugins.SocialLogin.login({
+            provider: 'google',
+            options: { scopes: [apiBase + 'drive.file', apiBase + 'userinfo.profile', apiBase + 'userinfo.email'] }
+          });
+          const rObj = (reRes && reRes.result) || reRes || {};
+          const tObj = rObj.accessToken || {};
+          const freshTok = typeof tObj === 'string' ? tObj : (tObj.token || rObj.token || '');
+          if (freshTok) {
+            googleAccessToken = freshTok;
+            localStorage.setItem('fpGoogleToken', freshTok);
+            localStorage.setItem('fpGoogleTokenExp', String(Date.now() + 3500 * 1000));
+            return gFetch(url, opts, true);
+          }
+        } else if (typeof signInWithGoogle === 'function') {
+          await signInWithGoogle('none', true);
+          if (googleAccessToken) return gFetch(url, opts, true);
+        }
+      } catch (e) {}
     }
     const msg = (data && data.error && data.error.message) ? data.error.message : ('HTTP ' + res.status);
     throw new Error(msg);
@@ -3062,6 +3083,17 @@ function loadGoogleGsiLib() {
 }
 
 function updateAuthUI() {
+  const savedPic = localStorage.getItem('fpUserAvatar') || '';
+  if (savedPic) {
+    document.querySelectorAll('img').forEach(img => {
+      if (img.src && img.src.includes('googleusercontent.com') && img.getAttribute('referrerpolicy') !== 'no-referrer') {
+        img.setAttribute('referrerpolicy', 'no-referrer');
+        const s = img.src;
+        img.src = '';
+        img.src = s;
+      }
+    });
+  }
   const btn = document.getElementById('googleAuthBtn');
   const row = document.getElementById('accountActionsRow');
   if (!btn || !row) return;
@@ -8205,7 +8237,9 @@ if (typeof origGoResetReports === 'function') {
         samples = (res && (res.samples || res.data)) || [];
       }
       if ((!samples || samples.length === 0) && manualTap && subEl) {
-        subEl.textContent = 'No steps found in Health Connect yet';
+        subEl.textContent = '0 steps in Health Connect (check Samsung Health/Fit sync)';
+      } else if (manualTap && subEl && samples.length > 0) {
+        subEl.textContent = `Synced ${samples.length} step records`;
       }
 
       const dailyMap = {};
@@ -8326,11 +8360,11 @@ if (typeof origGoResetReports === 'function') {
 
   function syncLoginViewVisibility() {
     const token = localStorage.getItem('fpGoogleToken') || (typeof googleAccessToken !== 'undefined' ? googleAccessToken : '') || '';
-    const exp = Number(localStorage.getItem('fpGoogleTokenExp') || 0);
+    const keepSignedIn = localStorage.getItem('fpKeepSignedIn') === '1';
+    const sheetId = localStorage.getItem('fpSheetId') || (typeof userSpreadsheetId !== 'undefined' ? userSpreadsheetId : '') || '';
     const gateIsHidden = Boolean(gate && gate.classList.contains('hidden'));
-    const hasFreshExp = !exp || exp > Date.now() + 60000;
-    const hasValidToken = Boolean(token && hasFreshExp && gateIsHidden);
-    const shouldShowLogin = !hasValidToken;
+    const isSignedIn = Boolean((token || keepSignedIn || sheetId) && gateIsHidden);
+    const shouldShowLogin = !isSignedIn;
 
     if (vLogin) vLogin.classList.toggle('hidden', !shouldShowLogin);
     document.body.classList.toggle('auth-locked', shouldShowLogin);
@@ -8428,6 +8462,7 @@ if (typeof origGoResetReports === 'function') {
       if (typeof googleAccessToken !== 'undefined') googleAccessToken = token;
       localStorage.setItem('fpGoogleToken', token);
       localStorage.setItem('fpGoogleTokenExp', String(Date.now() + 3500 * 1000));
+      localStorage.setItem('fpKeepSignedIn', '1');
 
       if (profile.email) {
         if (typeof userEmail !== 'undefined') userEmail = profile.email;
