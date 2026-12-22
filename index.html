@@ -1619,6 +1619,22 @@ body.theme-crossfading .topbar::before {
   border: 1.5px solid rgba(6, 182, 212, 0.4);
   animation: fpBurstShockwave 0.52s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
+/* Lock background scrolling & hide floating breathing '+' while Sign-In Gate is open */
+body.auth-locked {
+  overflow: hidden !important;
+  height: 100vh !important;
+  touch-action: none;
+}
+body.auth-locked #aiFloatWrap,
+body.auth-locked .wrap {
+  pointer-events: none !important;
+  visibility: hidden !important;
+}
+#loginGateModal {
+  z-index: 20000 !important;
+  pointer-events: auto !important;
+  visibility: visible !important;
+}
 </style>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#06b6d4">
@@ -2188,7 +2204,7 @@ body.theme-crossfading .topbar::before {
 
 <div id="loginGateModal" class="fp-center-modal hidden">
   <div class="fp-center-sheet" style="text-align:center;border-color:var(--cyan);padding:22px 18px;">
-    <div style="font-size:22px;font-weight:900;color:var(--cyan);margin-bottom:6px;">⁘ kCalibrate</div>
+    <div style="font-size:28px;font-weight:900;margin-bottom:6px;background:linear-gradient(135deg, #f43f5e 0%, #f97316 52%, #facc15 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;display:inline-block;">⁘ kCalibrate</div>
     <p style="font-size:13px;color:var(--text);line-height:1.5;margin:0 0 10px;">
       <strong>kCalibrate</strong> is a personal calorie, macronutrient, lipid, body weight, and workout logging web application.
     </p>
@@ -8051,8 +8067,113 @@ if (typeof origGoResetReports === 'function') {
   document.addEventListener('DOMContentLoaded', () => setTimeout(refreshStepsCard, 400));
   setTimeout(refreshStepsCard, 800);
 })();
-// Native Android 1-Tap Google Account Picker (Solves WebView White Screen & Passkey/Account Detection)
-(function initNativeAndroidGoogleSignIn() {
+// Enforce Sign-In Lock Screen Until Authenticated + Native Android 1-Tap Google Account Picker
+(function initAuthGateLockAndNativeSignIn() {
+  function syncAuthLockState() {
+    const gate = document.getElementById('loginGateModal');
+    const isGateOpen = Boolean(gate && !gate.classList.contains('hidden'));
+    document.body.classList.toggle('auth-locked', isGateOpen);
+  }
+
+  const gateEl = document.getElementById('loginGateModal');
+  if (gateEl && typeof MutationObserver !== 'undefined') {
+    new MutationObserver(syncAuthLockState).observe(gateEl, { attributes: true, attributeFilter: ['class', 'style'] });
+  }
+  syncAuthLockState();
+
+  const isNative = Boolean(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
+  if (!isNative) return;
+
+  let socialInitialized = false;
+  async function ensureSocialLogin() {
+    const plugins = window.Capacitor.Plugins || {};
+    const SocialLogin = plugins.SocialLogin || plugins.CapacitorSocialLogin;
+    if (!SocialLogin) return null;
+    if (!socialInitialized) {
+      const webId = (typeof CLIENT_ID !== 'undefined' && CLIENT_ID) ? CLIENT_ID : '';
+      await SocialLogin.initialize({
+        google: {
+          webClientId: webId,
+          mode: 'online'
+        }
+      });
+      socialInitialized = true;
+    }
+    return SocialLogin;
+  }
+
+  async function runNativeAndroidSignIn(e) {
+    if (e && typeof e.preventDefault === 'function') e.preventDefault();
+    if (e && typeof e.stopPropagation === 'function') e.stopPropagation();
+
+    const statusEl = document.getElementById('authStatus') || document.getElementById('loginStatus');
+    if (statusEl) statusEl.textContent = 'Opening Google account picker...';
+
+    try {
+      const SocialLogin = await ensureSocialLogin();
+      if (!SocialLogin) {
+        if (statusEl) statusEl.textContent = 'Native sign-in plugin not found in APK.';
+        return;
+      }
+
+      const apiBase = ['https://', 'www.', 'googleapis.com', '/auth/'].join('');
+      const res = await SocialLogin.login({
+        provider: 'google',
+        options: {
+          scopes: [
+            apiBase + 'drive.file',
+            apiBase + 'userinfo.profile',
+            apiBase + 'userinfo.email'
+          ]
+        }
+      });
+
+      const result = (res && res.result) || res || {};
+      const tokenObj = result.accessToken || {};
+      const token = typeof tokenObj === 'string' ? tokenObj : (tokenObj.token || result.token || '');
+      const profile = result.profile || {};
+
+      if (!token) throw new Error('No access token returned from Google.');
+
+      if (typeof accessToken !== 'undefined') accessToken = token;
+      localStorage.setItem('gToken', token);
+      localStorage.setItem('gTokenExp', String(Date.now() + 3500 * 1000));
+
+      if (profile.imageUrl || profile.picture) {
+        localStorage.setItem('gUserPic', profile.imageUrl || profile.picture);
+      }
+      if (profile.name || profile.givenName) {
+        localStorage.setItem('gUserName', profile.name || profile.givenName);
+      }
+
+      const gate = document.getElementById('loginGateModal');
+      if (gate) gate.classList.add('hidden');
+      syncAuthLockState();
+
+      if (typeof updateTopAvatarUI === 'function') updateTopAvatarUI();
+      if (typeof ensureUserSpreadsheet === 'function') await ensureUserSpreadsheet();
+      if (typeof sync === 'function') await sync();
+    } catch (err) {
+      if (statusEl) statusEl.textContent = 'Sign-in error: ' + (err && err.message ? err.message : String(err));
+    }
+  }
+
+  // Override all possible sign-in function names & intercept Sign-In button clicks directly
+  ['signInWithGoogle', 'startGoogleLogin', 'handleAuthClick', 'loginWithGoogle'].forEach(fnName => {
+    window[fnName] = runNativeAndroidSignIn;
+  });
+
+  if (gateEl) {
+    gateEl.addEventListener('click', (e) => {
+      const btn = e.target && e.target.closest('button');
+      if (!btn) return;
+      const txt = (btn.textContent || '').toLowerCase();
+      if (txt.includes('sign in') || txt.includes('google') || txt.includes('continue')) {
+        runNativeAndroidSignIn(e);
+      }
+    }, true);
+  }
+})();
   if (!window.Capacitor || !window.Capacitor.isNativePlatform || !window.Capacitor.isNativePlatform()) return;
 
   let socialInitialized = false;
