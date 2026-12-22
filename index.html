@@ -8379,16 +8379,13 @@ if (typeof origGoResetReports === 'function') {
       }
 
       setStepDiag('2/5 Initializing Health Connect client...');
-      try { if (typeof Health.initialize === 'function') await Health.initialize(); } catch (e) {}
-      try {
-        if (typeof Health.isAvailable === 'function') {
-          const avail = await Health.isAvailable();
-          if (avail && avail.available === false) {
-            setStepDiag('ERR 2: Health Connect unavailable (' + JSON.stringify(avail) + ')', true);
-            return;
-          }
+      if (typeof Health.isHealthAvailable === 'function') {
+        const avail = await Health.isHealthAvailable();
+        if (avail && avail.available === false) {
+          setStepDiag('ERR 2: Health Connect unavailable (' + JSON.stringify(avail) + ')', true);
+          return;
         }
-      } catch (e) {}
+      }
 
       setStepDiag('3/5 Requesting READ_STEPS permission...');
       let authRes = null;
