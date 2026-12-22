@@ -2648,7 +2648,27 @@ let userSpreadsheetId = localStorage.getItem('fpSheetId') || '';
 let userEmail = localStorage.getItem('fpUserEmail') || '';
 let userProfile = JSON.parse(localStorage.getItem('fpUserProfile') || '{"sex":"Male","age":35,"height":74,"startWt":270}');
 
-let per = 'daily', logs = [], ings = [], tray = [], currentMatches = [], pendingReceipt = null, editingIdx = -1;
+let per = 'daily', logs = [], ings = [], stepsLog = [], tray = [], currentMatches = [], pendingReceipt = null, editingIdx = -1;
+
+async function ensureStepsSheetTab() {
+  if (!userSpreadsheetId || !googleAccessToken) return;
+  try {
+    const meta = await gFetch(S_API + '/v4/spreadsheets/' + userSpreadsheetId + '?fields=sheets.properties.title');
+    const titles = ((meta && meta.sheets) || []).map(s => s.properties && s.properties.title);
+    if (!titles.includes('Steps')) {
+      await gFetch(S_API + '/v4/spreadsheets/' + userSpreadsheetId + ':batchUpdate', {
+        method: 'POST',
+        body: JSON.stringify({
+          requests: [{ addSheet: { properties: { title: 'Steps' } } }]
+        })
+      });
+      await gFetch(S_API + '/v4/spreadsheets/' + userSpreadsheetId + '/values/Steps!A1:B1?valueInputOption=USER_ENTERED', {
+        method: 'PUT',
+        body: JSON.stringify({ values: [['Date', 'Steps']] })
+      });
+    }
+  } catch (e) {}
+}
 let currentWeight = Number(localStorage.getItem('userWeight')) || userProfile.startWt || 270;
 
 function getGrenadaDate(offsetDays = 0) {
@@ -3461,10 +3481,12 @@ async function sync() {
 
   try {
     await ensureUserSpreadsheet();
-    const batch = await gFetch(S_API + '/v4/spreadsheets/' + userSpreadsheetId + '/values:batchGet?ranges=DailyLog!A2:J&ranges=Ingredients!A2:G&ranges=Profile!A2:D2');
+    await ensureStepsSheetTab();
+    const batch = await gFetch(S_API + '/v4/spreadsheets/' + userSpreadsheetId + '/values:batchGet?ranges=DailyLog!A2:J&ranges=Ingredients!A2:G&ranges=Profile!A2:D2&ranges=Steps!A2:B');
     const logRows = (batch.valueRanges[0] && batch.valueRanges[0].values) || [];
     const ingRows = (batch.valueRanges[1] && batch.valueRanges[1].values) || [];
     const profRows = (batch.valueRanges[2] && batch.valueRanges[2].values) || [];
+    const stepRows = (batch.valueRanges[3] && batch.valueRanges[3].values) || [];
 
     if (profRows.length > 0 && profRows[0].length >= 4) {
       userProfile = {
@@ -3487,6 +3509,14 @@ async function sync() {
       Name: r[0] || '', Calories: Number(r[1]) || 0, Protein: Number(r[2]) || 0, DefaultIngredients: r[3] || '',
       SatFat: Number(r[4]) || 0, TransFat: Number(r[5]) || 0, Cholesterol: Number(r[6]) || 0
     }));
+
+    stepsLog = stepRows
+      .filter(r => r[0])
+      .map((r, idx) => ({
+        _row: idx + 2,
+        Date: String(r[0] || '').trim().slice(0, 10),
+        Steps: Math.max(0, Math.round(Number(r[1]) || 0))
+      }));
 
     const weighIns = logs.filter(l => l.Type === 'WeighIn');
     if (weighIns.length > 0) {
@@ -8105,9 +8135,27 @@ if (typeof origGoResetReports === 'function') {
         await Health.requestHealthPermissions({ permissions: ['READ_STEPS'] });
       }
 
+      await ensureStepsSheetTab();
+      const stepSheetRes = await gFetch(S_API + '/v4/spreadsheets/' + userSpreadsheetId + '/values/Steps!A:B');
+      if (!stepSheetRes || !stepSheetRes.ok) return;
+      const stepSheetJson = await stepSheetRes.json();
+      const stepRows = Array.isArray(stepSheetJson.values) ? stepSheetJson.values : [];
+
+      // Find earliest logged date in DailyLog so we backfill from day 1 of user records
+      let earliestStr = '';
+      (Array.isArray(logs) ? logs : []).forEach(entry => {
+        const dStr = String(entry.Date || entry.date || '').trim().slice(0, 10);
+        if (/^\d{4}-\d{2}-\d{2}$/.test(dStr) && (!earliestStr || dStr < earliestStr)) {
+          earliestStr = dStr;
+        }
+      });
+
       const endDate = new Date();
-      const startDate = new Date();
-      startDate.setDate(startDate.getDate() - 6);
+      let startDate = earliestStr ? new Date(earliestStr + 'T00:00:00') : new Date(Date.now() - 29 * 86400000);
+      const thirtyDaysAgo = new Date(Date.now() - 29 * 86400000);
+      if (isNaN(startDate.getTime()) || startDate < thirtyDaysAgo) {
+        startDate = thirtyDaysAgo;
+      }
       startDate.setHours(0, 0, 0, 0);
 
       let samples = [];
@@ -8137,51 +8185,41 @@ if (typeof origGoResetReports === 'function') {
         if (val > 0) dailyMap[dtStr] = (dailyMap[dtStr] || 0) + Math.round(val);
       });
 
-      const sheetRes = await gFetch(S_API + '/v4/spreadsheets/' + userSpreadsheetId + '/values/DailyLog!A:J');
-      if (!sheetRes || !sheetRes.ok) return;
-      const sheetJson = await sheetRes.json();
-      const rows = Array.isArray(sheetJson.values) ? sheetJson.values : [];
       let changed = false;
 
       for (const [dtStr, steps] of Object.entries(dailyMap)) {
-        const wt = typeof getWeightOnDate === 'function' ? getWeightOnDate(dtStr) : (Number(currentWeight) || 270);
-        const kcal = Math.max(1, Math.round(steps * wt * 0.00057));
-        const itemTitle = `Daily Steps (${steps.toLocaleString()} steps)`;
-        const noteText = `${steps.toLocaleString()} steps • Synced via Android Health Connect`;
-
         let matchRow = -1;
-        for (let r = 1; r < rows.length; r++) {
-          const rDate = String(rows[r][0] || '').slice(0, 10);
-          const rType = String(rows[r][1] || '');
-          const rItem = String(rows[r][3] || '');
-          if (rDate === dtStr && rType === 'Exercise' && rItem.startsWith('Daily Steps')) {
+        for (let r = 1; r < stepRows.length; r++) {
+          const rDate = String(stepRows[r][0] || '').trim().slice(0, 10);
+          if (rDate === dtStr) {
             matchRow = r;
             break;
           }
         }
 
         if (matchRow !== -1) {
-          const oldItem = String(rows[matchRow][3] || '');
-          const oldKcal = Number(rows[matchRow][5] || 0);
-          if (oldItem !== itemTitle || oldKcal !== kcal) {
+          const oldSteps = Math.round(Number(stepRows[matchRow][1]) || 0);
+          if (oldSteps !== steps) {
             const rowNum = matchRow + 1;
-            await gFetch(S_API + '/v4/spreadsheets/' + userSpreadsheetId + `/values/DailyLog!A${rowNum}:J${rowNum}?valueInputOption=USER_ENTERED`, {
+            await gFetch(S_API + '/v4/spreadsheets/' + userSpreadsheetId + `/values/Steps!A${rowNum}:B${rowNum}?valueInputOption=USER_ENTERED`, {
               method: 'PUT',
-              body: JSON.stringify({ values: [[dtStr, 'Exercise', 'Workout', itemTitle, noteText, kcal, 0, 0, 0, 0]] })
+              body: JSON.stringify({ values: [[dtStr, steps]] })
             });
             changed = true;
           }
         } else {
-          await gFetch(S_API + '/v4/spreadsheets/' + userSpreadsheetId + '/values/DailyLog!A:J:append?valueInputOption=USER_ENTERED', {
+          await gFetch(S_API + '/v4/spreadsheets/' + userSpreadsheetId + '/values/Steps!A:B:append?valueInputOption=USER_ENTERED', {
             method: 'POST',
-            body: JSON.stringify({ values: [[dtStr, 'Exercise', 'Workout', itemTitle, noteText, kcal, 0, 0, 0, 0]] })
+            body: JSON.stringify({ values: [[dtStr, steps]] })
           });
           changed = true;
         }
       }
 
-      if (changed && typeof window._nativeOrigSync === 'function') {
-        await window._nativeOrigSync();
+      if (changed) {
+        if (typeof window._nativeOrigSync === 'function') await window._nativeOrigSync();
+        if (typeof draw === 'function') draw();
+        if (typeof refreshStepsCard === 'function') refreshStepsCard();
       }
     } catch (err) {
     } finally {
@@ -8215,28 +8253,12 @@ if (typeof origGoResetReports === 'function') {
     let totalSteps = 0;
     let stepKcal = 0;
 
-    if (typeof logs !== 'undefined' && Array.isArray(logs)) {
-      logs.forEach(entry => {
-        const d = String(entry.date || entry[0] || '').slice(0, 10);
-        const type = String(entry.type || entry[1] || '');
-        const item = String(entry.item || entry[3] || '');
-        const kcal = Number(entry.calories || entry.kcal || entry[5] || 0);
-        if (d === activeDate && type === 'Exercise' && item.startsWith('Daily Steps')) {
-          const m = item.match(/\(([\d,]+)\s*steps?\)/i);
-          if (m) totalSteps += parseInt(m[1].replace(/,/g, ''), 10) || 0;
-          stepKcal += kcal;
-        }
-      });
-    }
-
-    if (totalSteps === 0) {
-      document.querySelectorAll('#todayEx .today-row, #dashExList .today-row').forEach(row => {
-        const txt = row.textContent || '';
-        if (txt.includes('Daily Steps')) {
-          const m = txt.match(/\(([\d,]+)\s*steps?\)/i);
-          if (m) totalSteps += parseInt(m[1].replace(/,/g, ''), 10) || 0;
-          const km = txt.match(/(\d+)\s*kcal/i);
-          if (km) stepKcal += parseInt(km[1], 10) || 0;
+    if (typeof stepsLog !== 'undefined' && Array.isArray(stepsLog)) {
+      stepsLog.forEach(s => {
+        if (s.Date === activeDate && s.Steps > 0) {
+          const wt = typeof getWeightOnDate === 'function' ? getWeightOnDate(s.Date) : (Number(currentWeight) || 270);
+          totalSteps += s.Steps;
+          stepKcal += Math.max(1, Math.round(s.Steps * wt * 0.00057));
         }
       });
     }
@@ -8390,6 +8412,21 @@ if (typeof origGoResetReports === 'function') {
       document.body.classList.remove('auth-locked');
       if (typeof window.setLoginLoading === 'function') window.setLoginLoading(false);
       if (statusEl) statusEl.textContent = '';
+
+      try {
+        const uRes = await fetch(G_API + '/oauth2/v3/userinfo', {
+          headers: { Authorization: 'Bearer ' + token }
+        });
+        if (uRes && uRes.ok) {
+          const uInfo = await uRes.json();
+          if (uInfo.picture) localStorage.setItem('fpUserPic', uInfo.picture);
+          if (uInfo.email) {
+            if (typeof userEmail !== 'undefined') userEmail = uInfo.email;
+            localStorage.setItem('fpUserEmail', uInfo.email);
+          }
+          if (uInfo.name) localStorage.setItem('fpUserName', uInfo.name);
+        }
+      } catch (e) {}
 
       if (typeof updateTopAvatarUI === 'function') updateTopAvatarUI();
       if (typeof ensureUserSpreadsheet === 'function') await ensureUserSpreadsheet();
