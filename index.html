@@ -8274,21 +8274,6 @@ if (typeof origGoResetReports === 'function') {
     }
   };
 })();
-  const vLogin = document.getElementById('vLogin');
-  const gate = document.getElementById('loginGateModal');
-
-  function syncLoginViewVisibility() {
-    const token = localStorage.getItem('gToken') || '';
-    const exp = Number(localStorage.getItem('gTokenExp') || 0);
-    const hasValidToken = Boolean(token && exp > Date.now() + 60000);
-    const gateWantsLogin = Boolean(gate && !gate.classList.contains('hidden'));
-    const shouldShowLogin = gateWantsLogin || !hasValidToken;
-
-    if (vLogin) vLogin.classList.toggle('hidden', !shouldShowLogin);
-    document.body.classList.toggle('auth-locked', shouldShowLogin);
-  }
-
-  })();
 </script>
 </body>
 </html>
