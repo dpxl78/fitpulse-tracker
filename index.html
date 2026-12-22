@@ -8368,7 +8368,10 @@ if (typeof origGoResetReports === 'function') {
     try {
       const plugins = (window.Capacitor && window.Capacitor.Plugins) || {};
       const pluginKeys = Object.keys(plugins);
-      const Health = plugins.HealthPlugin || plugins.Health || plugins.CapacitorHealth;
+      let Health = plugins['HealthPlugin'] || plugins['Health'] || plugins['CapacitorHealth'] || window.HealthPlugin || window.Health;
+      if (!Health && window.Capacitor && typeof window.Capacitor.registerPlugin === 'function') {
+        try { Health = window.Capacitor.registerPlugin('HealthPlugin'); } catch (e) {}
+      }
 
       if (!Health) {
         setStepDiag('ERR 1: Health plugin missing. Loaded: [' + pluginKeys.join(', ') + ']', true);
