@@ -1688,7 +1688,7 @@ body.light-mode #vLogin {
 </script>
 
 <!-- Dedicated Non-Scrollable Sign-In View -->
-<div id="vLogin" class="hidden">
+<div id="vLogin">
   <div style="height:12px;"></div>
 
   <div style="display:flex;flex-direction:column;align-items:center;width:100%;max-width:340px;">
@@ -8153,7 +8153,7 @@ if (typeof origGoResetReports === 'function') {
   function syncLoginViewVisibility() {
     const token = localStorage.getItem('gToken') || '';
     const exp = Number(localStorage.getItem('gTokenExp') || 0);
-    const hasValidToken = Boolean(token && (!exp || Date.now() < exp));
+    const hasValidToken = Boolean(token && exp > Date.now() + 60000);
     const gateWantsLogin = Boolean(gate && !gate.classList.contains('hidden'));
     const shouldShowLogin = gateWantsLogin || !hasValidToken;
 
