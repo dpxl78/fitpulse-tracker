@@ -1724,6 +1724,29 @@ body.light-mode #vLogin {
   60% { left: 107%; right: -8%; }
   100% { left: 107%; right: -8%; }
 }
+/* Subtle Material-style tap ripple expanding from exact touch/click coordinates on KPI cards */
+.kpi {
+  position: relative;
+  overflow: hidden;
+  -webkit-tap-highlight-color: transparent;
+}
+.kpi-ripple {
+  position: absolute;
+  border-radius: 50%;
+  pointer-events: none;
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.24) 0%, rgba(255, 255, 255, 0.06) 65%, transparent 100%);
+  transform: scale(0);
+  animation: kpiRippleExpand 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+body.light-mode .kpi-ripple {
+  background: radial-gradient(circle, rgba(15, 23, 42, 0.14) 0%, rgba(15, 23, 42, 0.04) 65%, transparent 100%);
+}
+@keyframes kpiRippleExpand {
+  to {
+    transform: scale(1);
+    opacity: 0;
+  }
+}
 </style>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#06b6d4">
@@ -8188,10 +8211,20 @@ if (typeof origGoResetReports === 'function') {
         return;
       }
 
+      let authRes = null;
       if (typeof Health.requestAuthorization === 'function') {
-        await Health.requestAuthorization({ read: ['steps'], write: [] });
+        authRes = await Health.requestAuthorization({ read: ['steps'], write: [] });
       } else if (typeof Health.requestHealthPermissions === 'function') {
-        await Health.requestHealthPermissions({ permissions: ['READ_STEPS'] });
+        authRes = await Health.requestHealthPermissions({ permissions: ['READ_STEPS'] });
+      }
+
+      // On manual tap, if Health Connect still reports steps unauthorized, open Health Connect settings directly
+      if (manualTap && authRes && authRes.readAuthorized && Array.isArray(authRes.readAuthorized) && !authRes.readAuthorized.includes('steps')) {
+        if (subEl) subEl.textContent = 'Opening Health Connect permissions...';
+        if (typeof Health.openHealthConnectSettings === 'function') {
+          await Health.openHealthConnectSettings();
+          return;
+        }
       }
 
       await ensureStepsSheetTab();
@@ -8562,6 +8595,29 @@ if (typeof origGoResetReports === 'function') {
   if (!bindBackListener()) {
     setTimeout(bindBackListener, 800);
   }
+})();
+
+// Gentle radial tap ripple from exact touch/click point on .kpi cards
+(function initKpiCardRipples() {
+  document.addEventListener('pointerdown', (e) => {
+    const card = e.target && e.target.closest('.kpi');
+    if (!card) return;
+
+    const rect = card.getBoundingClientRect();
+    const size = Math.max(rect.width, rect.height) * 2.1;
+    const x = (e.clientX || (rect.left + rect.width / 2)) - rect.left - size / 2;
+    const y = (e.clientY || (rect.top + rect.height / 2)) - rect.top - size / 2;
+
+    const ripple = document.createElement('span');
+    ripple.className = 'kpi-ripple';
+    ripple.style.width = size + 'px';
+    ripple.style.height = size + 'px';
+    ripple.style.left = x + 'px';
+    ripple.style.top = y + 'px';
+
+    card.appendChild(ripple);
+    setTimeout(() => ripple.remove(), 580);
+  }, { passive: true });
 })();
 </script>
 </body>
