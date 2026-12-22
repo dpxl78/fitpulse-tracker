@@ -1,6 +1,6 @@
 {
-  "name": "⁘ kCalibrate",
-  "short_name": "kCalibrate",
+  "name": "⁘ kCalibrate - Health Tracker",
+  "short_name": "⁘ kCalibrate",
   "start_url": "/kcalibrate/",
   "scope": "/kcalibrate/",
   "display": "standalone",
