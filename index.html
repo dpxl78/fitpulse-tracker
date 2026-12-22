@@ -8081,7 +8081,7 @@ if (typeof origGoResetReports === 'function') {
         return;
       }
 
-      const apiBase = 'https://www.' + 'https://googleapis.com';
+      const apiBase = ['https://', 'www.', 'googleapis.com', '/auth/'].join('');
       const res = await SocialLogin.login({
         provider: 'google',
         options: {
