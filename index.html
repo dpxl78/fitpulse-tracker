@@ -8139,12 +8139,22 @@ if (typeof origGoResetReports === 'function') {
 (function initNativeAndroidStepSync() {
   if (!window.Capacitor || !window.Capacitor.isNativePlatform || !window.Capacitor.isNativePlatform()) return;
 
-  async function syncNativeAndroidSteps() {
-    if (window._nativeStepsSyncing || !userSpreadsheetId) return;
+  async function syncNativeAndroidSteps(manualTap = false) {
+    const subEl = document.getElementById('sStepsSub');
+    if (window._nativeStepsSyncing) return;
+    if (!userSpreadsheetId) {
+      if (manualTap && subEl) subEl.textContent = 'Syncing database first...';
+      return;
+    }
     window._nativeStepsSyncing = true;
+    if (manualTap && subEl) subEl.textContent = 'Checking Health Connect...';
     try {
-      const Health = window.Capacitor.Plugins && (window.Capacitor.Plugins.Health || window.Capacitor.Plugins.CapacitorHealth);
-      if (!Health) return;
+      const plugins = (window.Capacitor && window.Capacitor.Plugins) || {};
+      const Health = plugins.Health || plugins.CapacitorHealth;
+      if (!Health) {
+        if (manualTap && subEl) subEl.textContent = 'Health plugin unavailable';
+        return;
+      }
 
       if (typeof Health.requestAuthorization === 'function') {
         await Health.requestAuthorization({ read: ['steps'], write: [] });
@@ -8184,13 +8194,18 @@ if (typeof origGoResetReports === 'function') {
           bucket: 'day'
         });
         samples = (res && (res.aggregatedData || res.samples || res.data)) || [];
-      } else if (typeof Health.readSamples === 'function') {
+      }
+      if ((!samples || samples.length === 0) && typeof Health.readSamples === 'function') {
         const res = await Health.readSamples({
           startDate: startDate.toISOString(),
           endDate: endDate.toISOString(),
-          dataType: 'steps'
+          dataType: 'steps',
+          limit: 5000
         });
         samples = (res && (res.samples || res.data)) || [];
+      }
+      if ((!samples || samples.length === 0) && manualTap && subEl) {
+        subEl.textContent = 'No steps found in Health Connect yet';
       }
 
       const dailyMap = {};
@@ -8239,6 +8254,7 @@ if (typeof origGoResetReports === 'function') {
         if (typeof refreshStepsCard === 'function') refreshStepsCard();
       }
     } catch (err) {
+      if (manualTap && subEl) subEl.textContent = 'Health Connect: ' + (err && err.message ? err.message : 'Check permissions');
     } finally {
       window._nativeStepsSyncing = false;
     }
@@ -8430,22 +8446,11 @@ if (typeof origGoResetReports === 'function') {
       if (typeof window.setLoginLoading === 'function') window.setLoginLoading(false);
       if (statusEl) statusEl.textContent = '';
 
-      try {
-        const uRes = await fetch(G_API + '/oauth2/v3/userinfo', {
-          headers: { Authorization: 'Bearer ' + token }
-        });
-        if (uRes && uRes.ok) {
-          const uInfo = await uRes.json();
-          if (uInfo.picture) localStorage.setItem('fpUserPic', uInfo.picture);
-          if (uInfo.email) {
-            if (typeof userEmail !== 'undefined') userEmail = uInfo.email;
-            localStorage.setItem('fpUserEmail', uInfo.email);
-          }
-          if (uInfo.name) localStorage.setItem('fpUserName', uInfo.name);
-        }
-      } catch (e) {}
-
-      if (typeof updateTopAvatarUI === 'function') updateTopAvatarUI();
+      if (profile.imageUrl || profile.picture) {
+        localStorage.setItem('fpUserAvatar', profile.imageUrl || profile.picture);
+      }
+      if (typeof updateAuthUI === 'function') updateAuthUI();
+      if (typeof refreshGoogleAvatarPhoto === 'function') await refreshGoogleAvatarPhoto();
       if (typeof ensureUserSpreadsheet === 'function') await ensureUserSpreadsheet();
       if (typeof sync === 'function') await sync();
     } catch (err) {
@@ -8453,6 +8458,75 @@ if (typeof origGoResetReports === 'function') {
       if (statusEl) statusEl.textContent = 'Sign-in message: ' + (err && err.message ? err.message : String(err));
     }
   };
+})();
+
+// Native Android Hardware/Gesture Back-Button Handler (Settings/Modals -> Dashboard -> Press Back Again to Exit)
+(function initNativeAndroidBackHandler() {
+  if (!window.Capacitor || !window.Capacitor.isNativePlatform || !window.Capacitor.isNativePlatform()) return;
+
+  let lastBackPress = 0;
+  function showExitToast(msg) {
+    let t = document.getElementById('androidBackToast');
+    if (!t) {
+      t = document.createElement('div');
+      t.id = 'androidBackToast';
+      t.style.cssText = 'position:fixed;bottom:28px;left:50%;transform:translateX(-50%);background:rgba(15,23,42,0.94);color:#f8fafc;border:1px solid rgba(148,163,184,0.28);padding:10px 18px;border-radius:999px;font-size:13px;font-weight:600;z-index:30000;box-shadow:0 8px 24px rgba(0,0,0,0.35);transition:opacity 0.2s ease;pointer-events:none;';
+      document.body.appendChild(t);
+    }
+    t.textContent = msg;
+    t.style.opacity = '1';
+    clearTimeout(window._androidBackToastTimer);
+    window._androidBackToastTimer = setTimeout(() => { t.style.opacity = '0'; }, 1800);
+  }
+
+  function bindBackListener() {
+    const AppPlugin = window.Capacitor.Plugins && window.Capacitor.Plugins.App;
+    if (!AppPlugin || typeof AppPlugin.addListener !== 'function') return false;
+
+    AppPlugin.addListener('backButton', () => {
+      // 1. If on Login screen, minimize/exit cleanly
+      const vLogin = document.getElementById('vLogin');
+      if (vLogin && !vLogin.classList.contains('hidden')) {
+        if (typeof AppPlugin.exitApp === 'function') AppPlugin.exitApp();
+        return;
+      }
+
+      // 2. Close any open modal or builder sheet first
+      const builder = document.getElementById('builderModalBackdrop');
+      if (builder && builder.classList.contains('open')) {
+        if (typeof closeBuilderModal === 'function') closeBuilderModal();
+        return;
+      }
+      const openModal = document.querySelector('.fp-center-modal:not(.hidden)');
+      if (openModal) {
+        openModal.classList.add('hidden');
+        return;
+      }
+
+      // 3. If on Settings (#vSet), Info (#vInfo), or Add (#vAdd), return to Dashboard
+      const vSet = document.getElementById('vSet');
+      const vInfo = document.getElementById('vInfo');
+      const onSubView = (vSet && !vSet.classList.contains('hidden')) || (vInfo && !vInfo.classList.contains('hidden'));
+      if (onSubView && typeof go === 'function') {
+        go('dash');
+        return;
+      }
+
+      // 4. On Dashboard: double-back within 2s to exit
+      const now = Date.now();
+      if (now - lastBackPress < 2000) {
+        if (typeof AppPlugin.exitApp === 'function') AppPlugin.exitApp();
+      } else {
+        lastBackPress = now;
+        showExitToast('Press back again to exit');
+      }
+    });
+    return true;
+  }
+
+  if (!bindBackListener()) {
+    setTimeout(bindBackListener, 800);
+  }
 })();
 </script>
 </body>
