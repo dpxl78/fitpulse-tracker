@@ -8714,9 +8714,6 @@ if (typeof origGoResetReports === 'function') {
     };
   }
 })();
-
-    const subEl = document.getElementById('sStepsSub');
-    if (window._nativeStepsSyncing) return;
     if (!userSpreadsheetId) {
       if (manualTap && subEl) subEl.textContent = 'Syncing database first...';
       return;
