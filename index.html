@@ -8327,13 +8327,16 @@ if (typeof origGoResetReports === 'function') {
       }
 
       if (gate) gate.classList.add('hidden');
-      syncLoginViewVisibility();
+      if (vLogin) vLogin.classList.add('hidden');
+      document.body.classList.remove('auth-locked');
+      if (typeof window.setLoginLoading === 'function') window.setLoginLoading(false);
+      if (statusEl) statusEl.textContent = '';
 
       if (typeof updateTopAvatarUI === 'function') updateTopAvatarUI();
       if (typeof ensureUserSpreadsheet === 'function') await ensureUserSpreadsheet();
       if (typeof sync === 'function') await sync();
     } catch (err) {
-      window.setLoginLoading(false);
+      if (typeof window.setLoginLoading === 'function') window.setLoginLoading(false);
       if (statusEl) statusEl.textContent = 'Sign-in message: ' + (err && err.message ? err.message : String(err));
     }
   };
