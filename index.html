@@ -5661,13 +5661,30 @@ function draw() {
     : (loggedDateSet.size > 0 ? Array.from(loggedDateSet) : [todayStr]);
   const activeDayCount = activeDatesList.length;
 
-  let periodBmr = 0, periodProtGoal = 0;
+  let periodBmr = 0, periodProtGoal = 0, periodStepBurn = 0, periodStepsTotal = 0;
   activeDatesList.forEach(dtCheck => {
+    const wtCheck = getWeightOnDate(dtCheck);
     periodBmr += getDailyBMR(dtCheck);
-    periodProtGoal += Math.round(getWeightOnDate(dtCheck) * 0.8);
+    periodProtGoal += Math.round(wtCheck * 0.8);
+    if (typeof stepsLog !== 'undefined' && Array.isArray(stepsLog)) {
+      stepsLog.forEach(s => {
+        if (s.Date === dtCheck && s.Steps > 0) {
+          periodStepsTotal += s.Steps;
+          periodStepBurn += Math.max(1, Math.round(s.Steps * wtCheck * 0.00057));
+        }
+      });
+    }
   });
 
-  const totBurn = periodBmr + ex, net = eat - totBurn;
+  const totBurn = periodBmr + ex + periodStepBurn, net = eat - totBurn;
+  const stepsCardEl = document.getElementById('sSteps');
+  const stepsCardSub = document.getElementById('sStepsSub');
+  if (stepsCardEl) stepsCardEl.textContent = periodStepsTotal.toLocaleString();
+  if (stepsCardSub) {
+    stepsCardSub.textContent = periodStepsTotal > 0
+      ? `${periodStepBurn.toLocaleString()} kcal active burn`
+      : 'Tap to sync Android steps';
+  }
   const intakeRatioPct = totBurn > 0 ? Math.round((eat / totBurn) * 100) : 0;
   const totalVol = eat + totBurn;
   const eatSlicePct = totalVol > 0 ? Math.round((eat / totalVol) * 100) : 0;
