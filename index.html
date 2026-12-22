@@ -8714,9 +8714,6 @@ if (typeof origGoResetReports === 'function') {
     };
   }
 })();
-    if (manualTap && subEl) subEl.textContent = 'Checking Health Connect...';
-    try {
-      const plugins = (window.Capacitor && window.Capacitor.Plugins) || {};
       const Health = plugins.Health || plugins.CapacitorHealth;
       if (!Health) {
         if (manualTap && subEl) subEl.textContent = 'Health plugin unavailable';
