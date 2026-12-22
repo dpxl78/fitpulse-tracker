@@ -3402,13 +3402,63 @@ async function syncLegacyAppsScript() {
   } catch (e) { document.getElementById('st').textContent = 'Legacy sync failed—check URL.'; }
 }
 
+function getLocalCacheKey() {
+  return userSpreadsheetId ? ('kcalCache_' + userSpreadsheetId) : '';
+}
+
+function hydrateFromLocalCache() {
+  const key = getLocalCacheKey();
+  if (!key) return false;
+  try {
+    const raw = localStorage.getItem(key);
+    if (!raw) return false;
+    const cached = JSON.parse(raw);
+    if (!cached || !Array.isArray(cached.logs)) return false;
+
+    logs = cached.logs;
+    ings = Array.isArray(cached.ings) ? cached.ings : [];
+    if (cached.userProfile && cached.userProfile.sex) {
+      userProfile = cached.userProfile;
+      if (typeof applyProfileToUI === 'function') applyProfileToUI();
+    }
+    if (cached.currentWeight) currentWeight = Number(cached.currentWeight) || currentWeight;
+
+    draw();
+    if (typeof refreshStepsCard === 'function') refreshStepsCard();
+    return true;
+  } catch (e) {
+    return false;
+  }
+}
+
+function persistLocalCache() {
+  const key = getLocalCacheKey();
+  if (!key) return;
+  try {
+    localStorage.setItem(key, JSON.stringify({
+      ts: Date.now(),
+      logs: logs,
+      ings: ings,
+      userProfile: userProfile,
+      currentWeight: currentWeight
+    }));
+  } catch (e) {}
+}
+
 async function sync() {
   if (!googleAccessToken) {
     if (localStorage.getItem('sheetUrl')) return syncLegacyAppsScript();
     document.getElementById('st').textContent = 'Click "Sign in with Google" to connect your database.';
     return;
   }
-  document.getElementById('st').textContent = 'Syncing with your Google Sheet...';
+
+  // 1. Instant 0ms render from local cache while background sync runs
+  const hadCache = hydrateFromLocalCache();
+  const prevSnapshot = hadCache ? JSON.stringify({ logs, ings, userProfile, currentWeight }) : '';
+  document.getElementById('st').textContent = hadCache
+    ? 'Loaded cached data • Syncing in background...'
+    : 'Syncing with your Google Sheet...';
+
   try {
     await ensureUserSpreadsheet();
     const batch = await gFetch(S_API + '/v4/spreadsheets/' + userSpreadsheetId + '/values:batchGet?ranges=DailyLog!A2:J&ranges=Ingredients!A2:G&ranges=Profile!A2:D2');
@@ -3446,10 +3496,18 @@ async function sync() {
       currentWeight = userProfile.startWt || 270;
     }
 
-    document.getElementById('st').textContent = 'Synced ' + logs.length + ' logs & ' + ings.length + ' items from FitPulse_Tracker_Database!';
-    draw();
+    persistLocalCache();
+    document.getElementById('st').textContent = 'Synced ' + logs.length + ' logs & ' + ings.length + ' items from kCalibrate_Database!';
+
+    const nextSnapshot = JSON.stringify({ logs, ings, userProfile, currentWeight });
+    if (!hadCache || prevSnapshot !== nextSnapshot) {
+      draw();
+    }
+    if (typeof refreshStepsCard === 'function') refreshStepsCard();
   } catch (e) {
-    document.getElementById('st').textContent = 'Google API Notice: ' + e.message;
+    document.getElementById('st').textContent = hadCache
+      ? 'Offline cache active (' + e.message + ')'
+      : 'Google API Notice: ' + e.message;
   }
 }
 
@@ -8193,11 +8251,12 @@ if (typeof origGoResetReports === 'function') {
 
   window.refreshStepsCard = refreshStepsCard;
 
-  const origRender = window.render;
-  if (typeof origRender === 'function') {
-    window.render = function() {
-      const out = origRender.apply(this, arguments);
+  const origDraw = window.draw;
+  if (typeof origDraw === 'function') {
+    window.draw = function() {
+      const out = origDraw.apply(this, arguments);
       refreshStepsCard();
+      if (typeof persistLocalCache === 'function') persistLocalCache();
       return out;
     };
   }
