@@ -8619,6 +8619,77 @@ if (typeof origGoResetReports === 'function') {
     setTimeout(() => ripple.remove(), 580);
   }, { passive: true });
 })();
+
+// Horizontal Touch-Swipe Navigation: Swipe Left on Dashboard -> Settings, Swipe Right on Settings -> Dashboard
+(function initHorizontalViewSwipe() {
+  let startX = 0;
+  let startY = 0;
+  let tracking = false;
+
+  const IGNORE_SELECTORS = [
+    '#vLogin',
+    '#builderModalBackdrop.open',
+    '.fp-center-modal:not(.hidden)',
+    '#burnMonthSwipeBar',
+    '#builderDateSwipeBar',
+    '#dashDateSwipeBar',
+    '#calSwipeBar',
+    'input',
+    'select',
+    'textarea',
+    'table'
+  ].join(',');
+
+  document.addEventListener('touchstart', (e) => {
+    if (!e.touches || e.touches.length !== 1) {
+      tracking = false;
+      return;
+    }
+    if (document.body.classList.contains('auth-locked')) {
+      tracking = false;
+      return;
+    }
+    const target = e.target;
+    if (target && typeof target.closest === 'function' && target.closest(IGNORE_SELECTORS)) {
+      tracking = false;
+      return;
+    }
+    startX = e.touches[0].clientX;
+    startY = e.touches[0].clientY;
+    tracking = true;
+  }, { passive: true });
+
+  document.addEventListener('touchend', (e) => {
+    if (!tracking || !e.changedTouches || e.changedTouches.length !== 1) return;
+    tracking = false;
+
+    const dx = e.changedTouches[0].clientX - startX;
+    const dy = e.changedTouches[0].clientY - startY;
+
+    // Require clear horizontal intent (>75px horizontal travel, >1.8x vertical drift)
+    if (Math.abs(dx) < 75 || Math.abs(dx) < Math.abs(dy) * 1.8) return;
+    if (typeof go !== 'function') return;
+
+    const vDash = document.getElementById('vDash');
+    const vSet = document.getElementById('vSet');
+    const vInfo = document.getElementById('vInfo');
+
+    const onDash = Boolean(vDash && !vDash.classList.contains('hidden'));
+    const onSet = Boolean(vSet && !vSet.classList.contains('hidden'));
+    const onInfo = Boolean(vInfo && !vInfo.classList.contains('hidden'));
+
+    // Swipe Left (dx < 0) on Dashboard -> open Settings
+    if (dx < 0 && onDash) {
+      go('set');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+    // Swipe Right (dx > 0) on Settings or About -> return to Dashboard
+    else if (dx > 0 && (onSet || onInfo)) {
+      go('dash');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  }, { passive: true });
+})();
 </script>
 </body>
 </html>
