@@ -8378,25 +8378,31 @@ if (typeof origGoResetReports === 'function') {
         return;
       }
 
-      setStepDiag('2/5 Checking Health Connect service...');
-      if (typeof Health.isAvailable === 'function') {
-        const avail = await Health.isAvailable();
-        if (avail && avail.available === false) {
-          setStepDiag('ERR 2: Health Connect unavailable (' + JSON.stringify(avail) + ')', true);
-          return;
+      setStepDiag('2/5 Initializing Health Connect client...');
+      try { if (typeof Health.initialize === 'function') await Health.initialize(); } catch (e) {}
+      try {
+        if (typeof Health.isAvailable === 'function') {
+          const avail = await Health.isAvailable();
+          if (avail && avail.available === false) {
+            setStepDiag('ERR 2: Health Connect unavailable (' + JSON.stringify(avail) + ')', true);
+            return;
+          }
         }
-      }
+      } catch (e) {}
 
       setStepDiag('3/5 Requesting READ_STEPS permission...');
       let authRes = null;
-      if (typeof Health.requestAuthorization === 'function') {
-        authRes = await Health.requestAuthorization({ read: ['steps'], write: [] });
-      } else if (typeof Health.requestHealthPermissions === 'function') {
-        authRes = await Health.requestHealthPermissions({ permissions: ['READ_STEPS'] });
-      } else {
-        setStepDiag('ERR 3: No auth method on Health (' + Object.keys(Health).join(', ') + ')', true);
-        return;
-      }
+      try { if (typeof Health.checkPermissions === 'function') authRes = await Health.checkPermissions({ read: ['steps'], permissions: ['READ_STEPS'] }); } catch (e) {}
+      try {
+        if (typeof Health.requestAuthorization === 'function') {
+          authRes = await Health.requestAuthorization({ read: ['steps'], write: [] });
+        }
+      } catch (e) {}
+      try {
+        if (!authRes && typeof Health.requestHealthPermissions === 'function') {
+          authRes = await Health.requestHealthPermissions({ permissions: ['READ_STEPS'] });
+        }
+      } catch (e) {}
 
       if (authRes && Array.isArray(authRes.readAuthorized) && !authRes.readAuthorized.includes('steps')) {
         setStepDiag('ERR 3: READ_STEPS denied. Opening Health Connect settings...', true);
