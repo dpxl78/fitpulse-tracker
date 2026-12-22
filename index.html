@@ -1928,7 +1928,7 @@ body.light-mode .kpi-ripple {
       <div class="kpi-grid">
         <div class="kpi" id="kpiCaloriesCard" onclick="openCaloriesMealViewer(this)" style="border-color:var(--rose);cursor:pointer;"><small>Calories Eaten</small><b id="sEat">0 kcal</b></div>
         <div class="kpi" onclick="switchDashChartFromPie('pie')" style="border-color:var(--emerald);cursor:pointer;"><small>Exercise + Auto Burn</small><b id="sBurn" style="color:var(--emerald);">0 kcal</b></div>
-        <div class="kpi" onclick="if(typeof syncNativeAndroidSteps==='function')syncNativeAndroidSteps();" style="border-color:#f97316;cursor:pointer;"><small>Steps Taken</small><b id="sSteps" style="color:#f97316;">0</b><span id="sStepsSub" style="font-size:10.5px;color:var(--muted);display:block;margin-top:2px;">0 kcal active burn</span></div>
+        <div class="kpi" onclick="if(typeof syncNativeAndroidSteps==='function')syncNativeAndroidSteps(true);" style="border-color:#f97316;cursor:pointer;"><small>Steps Taken</small><b id="sSteps" style="color:#f97316;">0</b><span id="sStepsSub" style="font-size:10.5px;color:var(--muted);display:block;margin-top:2px;">0 kcal active burn</span><span id="stepsDiagBar" style="font-size:9.5px;color:var(--amber);display:block;margin-top:3px;line-height:1.25;word-break:break-word;"></span></div>
         <div class="kpi" onclick="switchDashChartFromPie('bar')" style="border-color:var(--cyan);cursor:pointer;"><small>Net Energy Balance</small><b id="sNet" style="color:var(--cyan);">0 kcal</b></div>
         <div class="kpi" onclick="switchDashChartFromPie('line')" style="border-color:var(--amber);cursor:pointer;"><small>Total Protein</small><b id="sProt" style="color:var(--amber);">0 g</b></div>
         <div class="kpi" onclick="switchDashChartFromPie('lipid')" style="border-color:#f97316;cursor:pointer;"><small>Sat / Trans Fat</small><b id="sFats" style="font-size:17px;">0g / 0g</b><span id="limFats" style="font-size:11px;color:var(--muted);">Limit: ≤20g Sat / 0g Trans</span></div>
@@ -8190,8 +8190,198 @@ if (typeof origGoResetReports === 'function') {
     localStorage.setItem('kcalInstallDismissed', '1');
   };
 })();
-// Native Capacitor Android Health Connect Step Sync (Zero Google Cloud OAuth Scopes)
+// Native Capacitor Android Health Connect Step Sync + Live Diagnostic Finder
 (function initNativeAndroidStepSync() {
+  function setStepDiag(msg, isError = false) {
+    const el = document.getElementById('stepsDiagBar');
+    if (!el) return;
+    el.style.color = isError ? 'var(--rose)' : 'var(--amber)';
+    el.textContent = msg || '';
+  }
+  window.setStepDiag = setStepDiag;
+
+  const isNative = Boolean(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
+  if (!isNative) {
+    setStepDiag('Web mode (open Android APK for Health Connect)');
+    return;
+  }
+
+  async function syncNativeAndroidSteps(manualTap = false) {
+    const subEl = document.getElementById('sStepsSub');
+    if (window._nativeStepsSyncing) {
+      if (manualTap) setStepDiag('Sync already running...');
+      return;
+    }
+    if (!userSpreadsheetId) {
+      setStepDiag('Waiting for Google Sheet ID (sign in / sync first)', true);
+      return;
+    }
+
+    window._nativeStepsSyncing = true;
+    if (manualTap && subEl) subEl.textContent = 'Checking Health Connect...';
+    setStepDiag('1/5 Checking Capacitor Health plugin...');
+
+    try {
+      const plugins = (window.Capacitor && window.Capacitor.Plugins) || {};
+      const pluginKeys = Object.keys(plugins);
+      const Health = plugins.Health || plugins.CapacitorHealth;
+
+      if (!Health) {
+        setStepDiag('ERR 1: Health plugin missing. Loaded: [' + pluginKeys.join(', ') + ']', true);
+        return;
+      }
+
+      // 2. Check Health Connect availability
+      setStepDiag('2/5 Checking Health Connect service...');
+      if (typeof Health.isAvailable === 'function') {
+        const avail = await Health.isAvailable();
+        if (avail && avail.available === false) {
+          setStepDiag('ERR 2: Health Connect unavailable (' + JSON.stringify(avail) + ')', true);
+          return;
+        }
+      }
+
+      // 3. Request READ_STEPS authorization
+      setStepDiag('3/5 Requesting READ_STEPS permission...');
+      let authRes = null;
+      if (typeof Health.requestAuthorization === 'function') {
+        authRes = await Health.requestAuthorization({ read: ['steps'], write: [] });
+      } else if (typeof Health.requestHealthPermissions === 'function') {
+        authRes = await Health.requestHealthPermissions({ permissions: ['READ_STEPS'] });
+      } else {
+        setStepDiag('ERR 3: No auth method on Health (' + Object.keys(Health).join(', ') + ')', true);
+        return;
+      }
+
+      if (authRes && Array.isArray(authRes.readAuthorized) && !authRes.readAuthorized.includes('steps')) {
+        setStepDiag('ERR 3: READ_STEPS denied. Opening Health Connect settings...', true);
+        if (manualTap && typeof Health.openHealthConnectSettings === 'function') {
+          await Health.openHealthConnectSettings();
+        }
+        return;
+      }
+
+      // 4. Determine date range from earliest DailyLog date (capped at 30 days)
+      await ensureStepsSheetTab();
+      const stepSheetRes = await gFetch(S_API + '/v4/spreadsheets/' + userSpreadsheetId + '/values/Steps!A:B');
+      const stepRows = (stepSheetRes && Array.isArray(stepSheetRes.values)) ? stepSheetRes.values : [];
+
+      let earliestStr = '';
+      (Array.isArray(logs) ? logs : []).forEach(entry => {
+        const dStr = String(entry.Date || entry.date || '').trim().slice(0, 10);
+        if (/^\d{4}-\d{2}-\d{2}$/.test(dStr) && (!earliestStr || dStr < earliestStr)) {
+          earliestStr = dStr;
+        }
+      });
+
+      const endDate = new Date();
+      let startDate = earliestStr ? new Date(earliestStr + 'T00:00:00') : new Date(Date.now() - 29 * 86400000);
+      const thirtyDaysAgo = new Date(Date.now() - 29 * 86400000);
+      if (isNaN(startDate.getTime()) || startDate < thirtyDaysAgo) startDate = thirtyDaysAgo;
+      startDate.setHours(0, 0, 0, 0);
+
+      setStepDiag('4/5 Querying steps (' + startDate.toISOString().slice(0, 10) + ' to today)...');
+
+      let samples = [];
+      let queryMethodUsed = '';
+      if (typeof Health.queryAggregated === 'function') {
+        queryMethodUsed = 'queryAggregated';
+        const res = await Health.queryAggregated({
+          startDate: startDate.toISOString(),
+          endDate: endDate.toISOString(),
+          dataType: 'steps',
+          bucket: 'day'
+        });
+        samples = (res && (res.aggregatedData || res.samples || res.data)) || [];
+      }
+      if ((!samples || samples.length === 0) && typeof Health.readSamples === 'function') {
+        queryMethodUsed = 'readSamples';
+        const res = await Health.readSamples({
+          startDate: startDate.toISOString(),
+          endDate: endDate.toISOString(),
+          dataType: 'steps',
+          limit: 5000
+        });
+        samples = (res && (res.samples || res.data)) || [];
+      }
+
+      if (!samples || samples.length === 0) {
+        setStepDiag('ERR 4: 0 samples via ' + queryMethodUsed + '. Enable Samsung Health/Google Fit in Health Connect!', true);
+        if (subEl) subEl.textContent = '0 steps in Health Connect';
+        return;
+      }
+
+      const dailyMap = {};
+      samples.forEach(s => {
+        const rawTs = s.startDate || s.startTime || s.date || s.timestamp;
+        if (!rawTs) return;
+        const dtStr = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Grenada' }).format(new Date(rawTs));
+        const val = Number(s.value || s.count || s.steps || 0);
+        if (val > 0) dailyMap[dtStr] = (dailyMap[dtStr] || 0) + Math.round(val);
+      });
+
+      const dayKeys = Object.keys(dailyMap);
+      if (dayKeys.length === 0) {
+        setStepDiag('ERR 4b: ' + samples.length + ' raw samples had 0 valid step counts (' + JSON.stringify(samples[0]).slice(0, 80) + ')', true);
+        return;
+      }
+
+      // 5. Write raw step totals to Steps!A:B
+      setStepDiag('5/5 Saving ' + dayKeys.length + ' days to Steps sheet...');
+      let changed = false;
+
+      for (const [dtStr, steps] of Object.entries(dailyMap)) {
+        let matchRow = -1;
+        for (let r = 1; r < stepRows.length; r++) {
+          const rDate = String(stepRows[r][0] || '').trim().slice(0, 10);
+          if (rDate === dtStr) {
+            matchRow = r;
+            break;
+          }
+        }
+
+        if (matchRow !== -1) {
+          const oldSteps = Math.round(Number(stepRows[matchRow][1]) || 0);
+          if (oldSteps !== steps) {
+            const rowNum = matchRow + 1;
+            await gFetch(S_API + '/v4/spreadsheets/' + userSpreadsheetId + `/values/Steps!A${rowNum}:B${rowNum}?valueInputOption=USER_ENTERED`, {
+              method: 'PUT',
+              body: JSON.stringify({ values: [[dtStr, steps]] })
+            });
+            changed = true;
+          }
+        } else {
+          await gFetch(S_API + '/v4/spreadsheets/' + userSpreadsheetId + '/values/Steps!A:B:append?valueInputOption=USER_ENTERED', {
+            method: 'POST',
+            body: JSON.stringify({ values: [[dtStr, steps]] })
+          });
+          changed = true;
+        }
+      }
+
+      if (changed) {
+        if (typeof window._nativeOrigSync === 'function') await window._nativeOrigSync();
+        if (typeof draw === 'function') draw();
+      }
+      setStepDiag('OK: Synced ' + dayKeys.length + ' days (' + samples.length + ' records) via ' + queryMethodUsed);
+    } catch (err) {
+      setStepDiag('ERR: ' + (err && err.message ? err.message : JSON.stringify(err)), true);
+    } finally {
+      window._nativeStepsSyncing = false;
+    }
+  }
+
+  window.syncNativeAndroidSteps = syncNativeAndroidSteps;
+  const origSync = window.sync;
+  if (typeof origSync === 'function') {
+    window._nativeOrigSync = origSync;
+    window.sync = async function() {
+      const out = await origSync.apply(this, arguments);
+      await syncNativeAndroidSteps(false);
+      return out;
+    };
+  }
+})();
   if (!window.Capacitor || !window.Capacitor.isNativePlatform || !window.Capacitor.isNativePlatform()) return;
 
   async function syncNativeAndroidSteps(manualTap = false) {
