@@ -8714,18 +8714,6 @@ if (typeof origGoResetReports === 'function') {
     };
   }
 })();
-
-  window.syncNativeAndroidSteps = syncNativeAndroidSteps;
-  const origSync = window.sync;
-  if (typeof origSync === 'function') {
-    window._nativeOrigSync = origSync;
-    window.sync = async function() {
-      const out = await origSync.apply(this, arguments);
-      await syncNativeAndroidSteps();
-      return out;
-    };
-  }
-})();
 // Populate the Period Summary "Steps Taken" KPI card for the active Dashboard date/period
 (function initDashboardStepsCardUpdater() {
   function refreshStepsCard() {
