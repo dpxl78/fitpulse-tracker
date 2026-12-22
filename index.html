@@ -8483,19 +8483,6 @@ if (typeof origGoResetReports === 'function') {
     };
   }
 })();
-  function setStepDiag(msg, isError = false) {
-    const el = document.getElementById('stepsDiagBar');
-    if (!el) return;
-    el.style.color = isError ? 'var(--rose)' : 'var(--amber)';
-    el.textContent = msg || '';
-  }
-  window.setStepDiag = setStepDiag;
-
-  const isNative = Boolean(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
-  if (!isNative) {
-    setStepDiag('Web mode (open Android APK for Health Connect)');
-    return;
-  }
 
   async function syncNativeAndroidSteps(manualTap = false) {
     const subEl = document.getElementById('sStepsSub');
