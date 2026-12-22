@@ -8714,11 +8714,6 @@ if (typeof origGoResetReports === 'function') {
     };
   }
 })();
-      const Health = plugins.Health || plugins.CapacitorHealth;
-      if (!Health) {
-        if (manualTap && subEl) subEl.textContent = 'Health plugin unavailable';
-        return;
-      }
 
       let authRes = null;
       if (typeof Health.requestAuthorization === 'function') {
