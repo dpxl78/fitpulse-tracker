@@ -1684,6 +1684,12 @@ body.light-mode #vLogin {
       ? !(window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches)
       : (localStorage.getItem('fitPrefTheme') || 'light') === 'dark';
     if (!dark) document.body.classList.add('light-mode');
+
+    var tok = localStorage.getItem('gToken') || '';
+    var exp = Number(localStorage.getItem('gTokenExp') || 0);
+    if (!tok || exp <= Date.now() + 60000) {
+      document.body.classList.add('auth-locked');
+    }
   })();
 </script>
 
@@ -8146,6 +8152,122 @@ if (typeof origGoResetReports === 'function') {
 })();
 // Dedicated Non-Scrollable Login View (#vLogin) + Unified Web & Native Android Sign-In
 (function initCleanLoginViewAndSignIn() {
+  const vLogin = document.getElementById('vLogin');
+  const gate = document.getElementById('loginGateModal');
+
+  function syncLoginViewVisibility() {
+    const token = localStorage.getItem('gToken') || '';
+    const exp = Number(localStorage.getItem('gTokenExp') || 0);
+    const hasValidToken = Boolean(token && exp > Date.now() + 60000);
+    const gateWantsLogin = Boolean(gate && !gate.classList.contains('hidden'));
+    const shouldShowLogin = gateWantsLogin || !hasValidToken;
+
+    if (vLogin) vLogin.classList.toggle('hidden', !shouldShowLogin);
+    document.body.classList.toggle('auth-locked', shouldShowLogin);
+  }
+
+  if (gate && typeof MutationObserver !== 'undefined') {
+    new MutationObserver(syncLoginViewVisibility).observe(gate, { attributes: true, attributeFilter: ['class', 'style'] });
+  }
+  syncLoginViewVisibility();
+  setTimeout(syncLoginViewVisibility, 250);
+
+  const isNative = Boolean(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
+  let socialInitialized = false;
+
+  async function ensureSocialLogin() {
+    const plugins = (window.Capacitor && window.Capacitor.Plugins) || {};
+    const SocialLogin = plugins.SocialLogin || plugins.CapacitorSocialLogin;
+    if (!SocialLogin) return null;
+    if (!socialInitialized) {
+      let webId = '';
+      try { if (typeof CLIENT_ID !== 'undefined') webId = CLIENT_ID; } catch (e) {}
+      if (!webId && window.CLIENT_ID) webId = window.CLIENT_ID;
+      await SocialLogin.initialize({
+        google: {
+          webClientId: webId,
+          mode: 'online'
+        }
+      });
+      socialInitialized = true;
+    }
+    return SocialLogin;
+  }
+
+  window.triggerUnifiedGoogleSignIn = async function(e) {
+    if (e && typeof e.preventDefault === 'function') e.preventDefault();
+    const statusEl = document.getElementById('vLoginStatus');
+
+    // 1. Web Browser Flow: call existing signInWithGoogle('select_account') directly
+    if (!isNative) {
+      if (statusEl) statusEl.textContent = 'Opening Google Sign-In...';
+      try {
+        if (typeof signInWithGoogle === 'function') {
+          await signInWithGoogle('select_account');
+          return;
+        }
+        if (typeof tokenClient !== 'undefined' && tokenClient && typeof tokenClient.requestAccessToken === 'function') {
+          tokenClient.requestAccessToken({ prompt: 'select_account' });
+          return;
+        }
+        if (statusEl) statusEl.textContent = 'Google Sign-In library still loading—tap again in 1 second.';
+      } catch (err) {
+        if (statusEl) statusEl.textContent = 'Web Sign-In error: ' + (err && err.message ? err.message : String(err));
+      }
+      return;
+    }
+
+    // 2. Native Android APK Flow: 1-Tap Credential Manager Account Picker
+    if (statusEl) statusEl.textContent = 'Opening Android Google account picker...';
+    try {
+      const SocialLogin = await ensureSocialLogin();
+      if (!SocialLogin) {
+        if (statusEl) statusEl.textContent = 'Native SocialLogin plugin not detected—falling back to web sign-in...';
+        if (typeof signInWithGoogle === 'function') await signInWithGoogle('select_account');
+        return;
+      }
+
+      const apiBase = ['https://', 'www.', 'googleapis.com', '/auth/'].join('');
+      const res = await SocialLogin.login({
+        provider: 'google',
+        options: {
+          scopes: [
+            apiBase + 'drive.file',
+            apiBase + 'userinfo.profile',
+            apiBase + 'userinfo.email'
+          ]
+        }
+      });
+
+      const result = (res && res.result) || res || {};
+      const tokenObj = result.accessToken || {};
+      const token = typeof tokenObj === 'string' ? tokenObj : (tokenObj.token || result.token || '');
+      const profile = result.profile || {};
+
+      if (!token) throw new Error('No access token returned from Google.');
+
+      if (typeof accessToken !== 'undefined') accessToken = token;
+      localStorage.setItem('gToken', token);
+      localStorage.setItem('gTokenExp', String(Date.now() + 3500 * 1000));
+
+      if (profile.imageUrl || profile.picture) {
+        localStorage.setItem('gUserPic', profile.imageUrl || profile.picture);
+      }
+      if (profile.name || profile.givenName) {
+        localStorage.setItem('gUserName', profile.name || profile.givenName);
+      }
+
+      if (gate) gate.classList.add('hidden');
+      syncLoginViewVisibility();
+
+      if (typeof updateTopAvatarUI === 'function') updateTopAvatarUI();
+      if (typeof ensureUserSpreadsheet === 'function') await ensureUserSpreadsheet();
+      if (typeof sync === 'function') await sync();
+    } catch (err) {
+      if (statusEl) statusEl.textContent = 'Sign-in message: ' + (err && err.message ? err.message : String(err));
+    }
+  };
+})();
   const vLogin = document.getElementById('vLogin');
   const gate = document.getElementById('loginGateModal');
   let origWebSignIn = typeof window.signInWithGoogle === 'function' ? window.signInWithGoogle : null;
