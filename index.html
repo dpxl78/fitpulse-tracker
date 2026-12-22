@@ -1750,6 +1750,7 @@ body.theme-crossfading .topbar::before {
       <div class="kpi-grid">
         <div class="kpi" id="kpiCaloriesCard" onclick="openCaloriesMealViewer(this)" style="border-color:var(--rose);cursor:pointer;"><small>Calories Eaten</small><b id="sEat">0 kcal</b></div>
         <div class="kpi" onclick="switchDashChartFromPie('pie')" style="border-color:var(--emerald);cursor:pointer;"><small>Exercise + Auto Burn</small><b id="sBurn" style="color:var(--emerald);">0 kcal</b></div>
+        <div class="kpi" onclick="if(typeof syncNativeAndroidSteps==='function')syncNativeAndroidSteps();" style="border-color:#f97316;cursor:pointer;"><small>Steps Taken</small><b id="sSteps" style="color:#f97316;">0</b><span id="sStepsSub" style="font-size:10.5px;color:var(--muted);display:block;margin-top:2px;">0 kcal active burn</span></div>
         <div class="kpi" onclick="switchDashChartFromPie('bar')" style="border-color:var(--cyan);cursor:pointer;"><small>Net Energy Balance</small><b id="sNet" style="color:var(--cyan);">0 kcal</b></div>
         <div class="kpi" onclick="switchDashChartFromPie('line')" style="border-color:var(--amber);cursor:pointer;"><small>Total Protein</small><b id="sProt" style="color:var(--amber);">0 g</b></div>
         <div class="kpi" onclick="switchDashChartFromPie('lipid')" style="border-color:#f97316;cursor:pointer;"><small>Sat / Trans Fat</small><b id="sFats" style="font-size:17px;">0g / 0g</b><span id="limFats" style="font-size:11px;color:var(--muted);">Limit: ≤20g Sat / 0g Trans</span></div>
@@ -7841,8 +7842,23 @@ if (typeof origGoResetReports === 'function') {
     if (actionBtn) actionBtn.style.display = 'none';
     banner.classList.remove('hidden');
   }
+  const isAndroidBrowser = /Android/i.test(navigator.userAgent || '') && !(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
+  if (isAndroidBrowser && !isStandalone && !isDismissed) {
+    if (subLbl) subLbl.textContent = 'Download Android APK with Health Connect step sync';
+    if (actionBtn) actionBtn.textContent = 'Download APK';
+    banner.classList.remove('hidden');
+  }
 
   window.triggerPwaInstall = async function() {
+    if (isAndroidBrowser) {
+      const a = document.createElement('a');
+      a.href = 'kCalibrate.apk';
+      a.download = 'kCalibrate.apk';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      return;
+    }
     if (!deferredInstallPrompt) return;
     deferredInstallPrompt.prompt();
     try {
@@ -7859,6 +7875,181 @@ if (typeof origGoResetReports === 'function') {
     banner.classList.add('hidden');
     localStorage.setItem('kcalInstallDismissed', '1');
   };
+})();
+// Native Capacitor Android Health Connect Step Sync (Zero Google Cloud OAuth Scopes)
+(function initNativeAndroidStepSync() {
+  if (!window.Capacitor || !window.Capacitor.isNativePlatform || !window.Capacitor.isNativePlatform()) return;
+
+  async function syncNativeAndroidSteps() {
+    if (window._nativeStepsSyncing || !userSpreadsheetId) return;
+    window._nativeStepsSyncing = true;
+    try {
+      const Health = window.Capacitor.Plugins && (window.Capacitor.Plugins.Health || window.Capacitor.Plugins.CapacitorHealth);
+      if (!Health) return;
+
+      if (typeof Health.requestAuthorization === 'function') {
+        await Health.requestAuthorization({ read: ['steps'], write: [] });
+      } else if (typeof Health.requestHealthPermissions === 'function') {
+        await Health.requestHealthPermissions({ permissions: ['READ_STEPS'] });
+      }
+
+      const endDate = new Date();
+      const startDate = new Date();
+      startDate.setDate(startDate.getDate() - 6);
+      startDate.setHours(0, 0, 0, 0);
+
+      let samples = [];
+      if (typeof Health.queryAggregated === 'function') {
+        const res = await Health.queryAggregated({
+          startDate: startDate.toISOString(),
+          endDate: endDate.toISOString(),
+          dataType: 'steps',
+          bucket: 'day'
+        });
+        samples = (res && (res.aggregatedData || res.samples || res.data)) || [];
+      } else if (typeof Health.readSamples === 'function') {
+        const res = await Health.readSamples({
+          startDate: startDate.toISOString(),
+          endDate: endDate.toISOString(),
+          dataType: 'steps'
+        });
+        samples = (res && (res.samples || res.data)) || [];
+      }
+
+      const dailyMap = {};
+      samples.forEach(s => {
+        const rawTs = s.startDate || s.startTime || s.date || s.timestamp;
+        if (!rawTs) return;
+        const dtStr = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Grenada' }).format(new Date(rawTs));
+        const val = Number(s.value || s.count || s.steps || 0);
+        if (val > 0) dailyMap[dtStr] = (dailyMap[dtStr] || 0) + Math.round(val);
+      });
+
+      const sheetRes = await gFetch(S_API + '/v4/spreadsheets/' + userSpreadsheetId + '/values/DailyLog!A:J');
+      if (!sheetRes || !sheetRes.ok) return;
+      const sheetJson = await sheetRes.json();
+      const rows = Array.isArray(sheetJson.values) ? sheetJson.values : [];
+      let changed = false;
+
+      for (const [dtStr, steps] of Object.entries(dailyMap)) {
+        const wt = typeof getWeightOnDate === 'function' ? getWeightOnDate(dtStr) : (Number(currentWeight) || 270);
+        const kcal = Math.max(1, Math.round(steps * wt * 0.00057));
+        const itemTitle = `Daily Steps (${steps.toLocaleString()} steps)`;
+        const noteText = `${steps.toLocaleString()} steps • Synced via Android Health Connect`;
+
+        let matchRow = -1;
+        for (let r = 1; r < rows.length; r++) {
+          const rDate = String(rows[r][0] || '').slice(0, 10);
+          const rType = String(rows[r][1] || '');
+          const rItem = String(rows[r][3] || '');
+          if (rDate === dtStr && rType === 'Exercise' && rItem.startsWith('Daily Steps')) {
+            matchRow = r;
+            break;
+          }
+        }
+
+        if (matchRow !== -1) {
+          const oldItem = String(rows[matchRow][3] || '');
+          const oldKcal = Number(rows[matchRow][5] || 0);
+          if (oldItem !== itemTitle || oldKcal !== kcal) {
+            const rowNum = matchRow + 1;
+            await gFetch(S_API + '/v4/spreadsheets/' + userSpreadsheetId + `/values/DailyLog!A${rowNum}:J${rowNum}?valueInputOption=USER_ENTERED`, {
+              method: 'PUT',
+              body: JSON.stringify({ values: [[dtStr, 'Exercise', 'Workout', itemTitle, noteText, kcal, 0, 0, 0, 0]] })
+            });
+            changed = true;
+          }
+        } else {
+          await gFetch(S_API + '/v4/spreadsheets/' + userSpreadsheetId + '/values/DailyLog!A:J:append?valueInputOption=USER_ENTERED', {
+            method: 'POST',
+            body: JSON.stringify({ values: [[dtStr, 'Exercise', 'Workout', itemTitle, noteText, kcal, 0, 0, 0, 0]] })
+          });
+          changed = true;
+        }
+      }
+
+      if (changed && typeof window._nativeOrigSync === 'function') {
+        await window._nativeOrigSync();
+      }
+    } catch (err) {
+    } finally {
+      window._nativeStepsSyncing = false;
+    }
+  }
+
+  window.syncNativeAndroidSteps = syncNativeAndroidSteps;
+  const origSync = window.sync;
+  if (typeof origSync === 'function') {
+    window._nativeOrigSync = origSync;
+    window.sync = async function() {
+      const out = await origSync.apply(this, arguments);
+      await syncNativeAndroidSteps();
+      return out;
+    };
+  }
+})();
+// Populate the Period Summary "Steps Taken" KPI card for the active Dashboard date/period
+(function initDashboardStepsCardUpdater() {
+  function refreshStepsCard() {
+    const stepsEl = document.getElementById('sSteps');
+    const subEl = document.getElementById('sStepsSub');
+    if (!stepsEl) return;
+
+    const selDateEl = document.getElementById('dashDate');
+    const activeDate = (selDateEl && selDateEl.value)
+      ? selDateEl.value
+      : (typeof todayStr !== 'undefined' ? todayStr : new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Grenada' }).format(new Date()));
+
+    let totalSteps = 0;
+    let stepKcal = 0;
+
+    if (typeof logs !== 'undefined' && Array.isArray(logs)) {
+      logs.forEach(entry => {
+        const d = String(entry.date || entry[0] || '').slice(0, 10);
+        const type = String(entry.type || entry[1] || '');
+        const item = String(entry.item || entry[3] || '');
+        const kcal = Number(entry.calories || entry.kcal || entry[5] || 0);
+        if (d === activeDate && type === 'Exercise' && item.startsWith('Daily Steps')) {
+          const m = item.match(/\(([\d,]+)\s*steps?\)/i);
+          if (m) totalSteps += parseInt(m[1].replace(/,/g, ''), 10) || 0;
+          stepKcal += kcal;
+        }
+      });
+    }
+
+    if (totalSteps === 0) {
+      document.querySelectorAll('#todayEx .today-row, #dashExList .today-row').forEach(row => {
+        const txt = row.textContent || '';
+        if (txt.includes('Daily Steps')) {
+          const m = txt.match(/\(([\d,]+)\s*steps?\)/i);
+          if (m) totalSteps += parseInt(m[1].replace(/,/g, ''), 10) || 0;
+          const km = txt.match(/(\d+)\s*kcal/i);
+          if (km) stepKcal += parseInt(km[1], 10) || 0;
+        }
+      });
+    }
+
+    stepsEl.textContent = totalSteps.toLocaleString();
+    if (subEl) {
+      subEl.textContent = totalSteps > 0
+        ? `${stepKcal.toLocaleString()} kcal active burn`
+        : 'Tap to sync Android steps';
+    }
+  }
+
+  window.refreshStepsCard = refreshStepsCard;
+
+  const origRender = window.render;
+  if (typeof origRender === 'function') {
+    window.render = function() {
+      const out = origRender.apply(this, arguments);
+      refreshStepsCard();
+      return out;
+    };
+  }
+
+  document.addEventListener('DOMContentLoaded', () => setTimeout(refreshStepsCard, 400));
+  setTimeout(refreshStepsCard, 800);
 })();
 </script>
 </body>
