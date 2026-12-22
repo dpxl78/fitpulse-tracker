@@ -8486,14 +8486,136 @@ if (typeof origGoResetReports === 'function') {
 
   async function syncNativeAndroidSteps(manualTap = false) {
     const subEl = document.getElementById('sStepsSub');
-    if (window._nativeStepsSyncing) {
-      if (manualTap) setStepDiag('Sync already running...');
-      return;
+    if (window._nativeStepsSyncing || !userSpreadsheetId) return;
+
+    window._nativeStepsSyncing = true;
+    if (manualTap && subEl) subEl.textContent = 'Syncing steps...';
+    setStepDiag('');
+
+    try {
+      const plugins = (window.Capacitor && window.Capacitor.Plugins) || {};
+      const dailyMap = {};
+      let sourceLabel = '';
+
+      // 1. Primary Source: Built-in Android Hardware Step Sensor (Zero external apps needed)
+      let HardwareSteps = plugins['HardwareSteps'] || window.HardwareSteps;
+      if (!HardwareSteps && window.Capacitor && typeof window.Capacitor.registerPlugin === 'function') {
+        try { HardwareSteps = window.Capacitor.registerPlugin('HardwareSteps'); } catch (e) {}
+      }
+
+      if (HardwareSteps && typeof HardwareSteps.getTodaySteps === 'function') {
+        try {
+          const hwRes = await HardwareSteps.getTodaySteps();
+          if (hwRes && hwRes.date && Number(hwRes.steps) >= 0) {
+            dailyMap[hwRes.date] = Math.round(Number(hwRes.steps));
+            sourceLabel = 'Device Sensor';
+          }
+        } catch (hwErr) {
+          if (manualTap) {
+            setStepDiag('Sensor: ' + (hwErr && hwErr.message ? hwErr.message : 'Allow Physical Activity permission'), true);
+          }
+        }
+      }
+
+      // 2. Secondary Source: Optional Android Health Connect (merges historical/watch steps if present)
+      let Health = plugins['HealthPlugin'] || plugins['Health'] || plugins['CapacitorHealth'];
+      if (!Health && window.Capacitor && typeof window.Capacitor.registerPlugin === 'function') {
+        try { Health = window.Capacitor.registerPlugin('HealthPlugin'); } catch (e) {}
+      }
+
+      if (Health && typeof Health.isHealthAvailable === 'function') {
+        try {
+          const avail = await Health.isHealthAvailable();
+          if (avail && avail.available !== false && typeof Health.queryAggregated === 'function') {
+            const endDate = new Date();
+            const startDate = new Date(Date.now() - 29 * 86400000);
+            startDate.setHours(0, 0, 0, 0);
+            const hcRes = await Health.queryAggregated({
+              startDate: startDate.toISOString(),
+              endDate: endDate.toISOString(),
+              dataType: 'steps',
+              bucket: 'day'
+            });
+            const hcSamples = (hcRes && (hcRes.aggregatedData || hcRes.samples || hcRes.data)) || [];
+            hcSamples.forEach(s => {
+              const rawTs = s.startDate || s.startTime || s.date || s.timestamp;
+              if (!rawTs) return;
+              const dtStr = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Grenada' }).format(new Date(rawTs));
+              const val = Math.round(Number(s.value || s.count || s.steps || 0));
+              if (val > 0) {
+                dailyMap[dtStr] = Math.max(dailyMap[dtStr] || 0, val);
+                sourceLabel = sourceLabel ? 'Device Sensor + Health Connect' : 'Health Connect';
+              }
+            });
+          }
+        } catch (hcErr) {}
+      }
+
+      // 3. Persist merged daily steps into Steps!A:B
+      await ensureStepsSheetTab();
+      const stepSheetJson = await gFetch(S_API + '/v4/spreadsheets/' + userSpreadsheetId + '/values/Steps!A:B');
+      const stepRows = (stepSheetJson && Array.isArray(stepSheetJson.values)) ? stepSheetJson.values : [];
+      let changed = false;
+
+      for (const [dtStr, steps] of Object.entries(dailyMap)) {
+        if (steps <= 0) continue;
+        let matchRow = -1;
+        for (let r = 1; r < stepRows.length; r++) {
+          const rDate = String(stepRows[r][0] || '').trim().slice(0, 10);
+          if (rDate === dtStr) {
+            matchRow = r;
+            break;
+          }
+        }
+
+        if (matchRow !== -1) {
+          const oldSteps = Math.round(Number(stepRows[matchRow][1]) || 0);
+          if (oldSteps !== steps) {
+            const rowNum = matchRow + 1;
+            await gFetch(S_API + '/v4/spreadsheets/' + userSpreadsheetId + `/values/Steps!A${rowNum}:B${rowNum}?valueInputOption=USER_ENTERED`, {
+              method: 'PUT',
+              body: JSON.stringify({ values: [[dtStr, steps]] })
+            });
+            changed = true;
+          }
+        } else {
+          await gFetch(S_API + '/v4/spreadsheets/' + userSpreadsheetId + '/values/Steps!A:B:append?valueInputOption=USER_ENTERED', {
+            method: 'POST',
+            body: JSON.stringify({ values: [[dtStr, steps]] })
+          });
+          changed = true;
+        }
+      }
+
+      if (changed) {
+        if (typeof window._nativeOrigSync === 'function') await window._nativeOrigSync();
+        if (typeof draw === 'function') draw();
+      } else if (manualTap && typeof draw === 'function') {
+        draw();
+      }
+
+      if (manualTap && sourceLabel) {
+        setStepDiag('Synced via ' + sourceLabel);
+        setTimeout(() => setStepDiag(''), 3000);
+      }
+    } catch (err) {
+      if (manualTap) setStepDiag('Step sync notice: ' + (err && err.message ? err.message : String(err)), true);
+    } finally {
+      window._nativeStepsSyncing = false;
     }
-    if (!userSpreadsheetId) {
-      setStepDiag('Waiting for Google Sheet ID (sign in / sync first)', true);
-      return;
-    }
+  }
+
+  window.syncNativeAndroidSteps = syncNativeAndroidSteps;
+  const origSync = window.sync;
+  if (typeof origSync === 'function') {
+    window._nativeOrigSync = origSync;
+    window.sync = async function() {
+      const out = await origSync.apply(this, arguments);
+      await syncNativeAndroidSteps(false);
+      return out;
+    };
+  }
+})();
 
     window._nativeStepsSyncing = true;
     if (manualTap && subEl) subEl.textContent = 'Checking Health Connect...';
