@@ -8413,7 +8413,15 @@ if (typeof origGoResetReports === 'function') {
       if (HardwareSteps && typeof HardwareSteps.getTodaySteps === 'function') {
         try {
           const hwRes = await HardwareSteps.getTodaySteps();
-          if (hwRes && hwRes.date && Number(hwRes.steps) >= 0) {
+          if (hwRes && hwRes.days && typeof hwRes.days === 'object') {
+            Object.entries(hwRes.days).forEach(([dt, val]) => {
+              const sCount = Math.round(Number(val) || 0);
+              if (/^\d{4}-\d{2}-\d{2}$/.test(dt) && sCount > 0) {
+                dailyMap[dt] = Math.max(dailyMap[dt] || 0, sCount);
+              }
+            });
+            sourceLabel = 'Device Sensor';
+          } else if (hwRes && hwRes.date && Number(hwRes.steps) > 0) {
             dailyMap[hwRes.date] = Math.round(Number(hwRes.steps));
             sourceLabel = 'Device Sensor';
           }
