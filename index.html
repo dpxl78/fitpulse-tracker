@@ -3864,17 +3864,52 @@ function parseDefaultMeasure(name, type) {
   return { qty: 1, unit: 'serving' };
 }
 
-// Converts between g, ml, tsp, tbsp, cup, and oz accurately
-function getUnitFactor(baseUnit, targetUnit) {
-  const toGrams = { g: 1, ml: 1, tsp: 5, tbsp: 15, oz: 28.35, cup: 240 };
-  if (toGrams[baseUnit] && toGrams[targetUnit]) {
-    return toGrams[targetUnit] / toGrams[baseUnit];
+// Extract embedded gram/ml weight per base unit from AI item title or ingredients (e.g., "1 can / 235 g" -> 235g)
+function extractBaseUnitGrams(name, ing, baseQty, baseUnit) {
+  const stdGrams = { g: 1, gram: 1, grams: 1, ml: 1, tsp: 5, tbsp: 15, oz: 28.35, cup: 240, cups: 240 };
+  const uLow = String(baseUnit || '').toLowerCase();
+  if (stdGrams[uLow]) return stdGrams[uLow];
+
+  const combined = String(name || '') + ' ' + String(ing || '');
+  const gMatch = combined.match(/(\d+(?:\.\d+)?)\s*(?:g|grams?|ml)\b/i);
+  if (gMatch) {
+    const totalG = parseFloat(gMatch[1]);
+    if (totalG > 0) return totalG / (Number(baseQty) || 1);
+  }
+  const ozMatch = combined.match(/(\d+(?:\.\d+)?)\s*oz\b/i);
+  if (ozMatch) {
+    const totalG = parseFloat(ozMatch[1]) * 28.35;
+    if (totalG > 0) return totalG / (Number(baseQty) || 1);
+  }
+  return null;
+}
+
+// Converts accurately across g, ml, tsp, tbsp, cup, oz, AND AI-anchored can/tin/piece/slice/serving
+function getUnitFactor(baseUnit, targetUnit, item = null) {
+  const toGrams = { g: 1, gram: 1, grams: 1, ml: 1, tsp: 5, tbsp: 15, oz: 28.35, cup: 240, cups: 240 };
+  const bLow = String(baseUnit || '').toLowerCase();
+  const tLow = String(targetUnit || '').toLowerCase();
+
+  let bGrams = toGrams[bLow] || null;
+  let tGrams = toGrams[tLow] || null;
+
+  if (item) {
+    const customUnit = String(item.baseUnit || '').toLowerCase();
+    const customGrams = Number(item.unitGrams) || extractBaseUnitGrams(item.name, item.ing, item.baseQty, item.baseUnit);
+    if (customGrams && customGrams > 0) {
+      if (!bGrams && bLow === customUnit) bGrams = customGrams;
+      if (!tGrams && tLow === customUnit) tGrams = customGrams;
+    }
+  }
+
+  if (bGrams && tGrams) {
+    return tGrams / bGrams;
   }
   return 1;
 }
 
 function getItemCalc(m) {
-  const ratio = (m.qty / m.baseQty) * getUnitFactor(m.baseUnit, m.unit);
+  const ratio = (m.qty / m.baseQty) * getUnitFactor(m.baseUnit, m.unit, m);
   return {
     cal: Math.round(m.baseCal * ratio),
     prot: Math.round(m.baseProt * ratio),
@@ -3887,11 +3922,12 @@ function getItemCalc(m) {
 function addToTray(item) {
   if (item.isNew) saveToIngDB(item);
   const parsed = parseDefaultMeasure(item.name, item.type);
+  const unitGrams = extractBaseUnitGrams(item.name, item.ing, parsed.qty, parsed.unit);
   tray.push({
     name: item.name, type: item.type,
     baseCal: item.cal, baseProt: item.prot,
     baseSat: +item.sat || 0, baseTrans: +item.trans || 0, baseChol: +item.chol || 0,
-    baseQty: parsed.qty, baseUnit: parsed.unit,
+    baseQty: parsed.qty, baseUnit: parsed.unit, unitGrams: unitGrams,
     qty: parsed.qty, unit: parsed.unit,
     ing: item.ing
   });
@@ -3906,15 +3942,16 @@ function setExactQty(idx, val) {
 }
 
 function stepQty(idx, delta) {
-  const step = (tray[idx].baseUnit === 'g' || tray[idx].baseUnit === 'ml') ? (delta > 0 ? 10 : -10) : delta;
-  tray[idx].qty = Math.max(0.25, +(tray[idx].qty + step).toFixed(2));
+  const activeUnit = String(tray[idx].unit || tray[idx].baseUnit || '').toLowerCase();
+  const step = (activeUnit === 'g' || activeUnit === 'ml') ? (delta > 0 ? 10 : -10) : delta;
+  tray[idx].qty = Math.max(0.1, Math.round((tray[idx].qty + step) * 10) / 10);
   renderTray();
 }
 
 function changeUnit(idx, newUnit) {
   const item = tray[idx];
   const oldUnit = item.unit;
-  const factor = getUnitFactor(oldUnit, newUnit);
+  const factor = getUnitFactor(oldUnit, newUnit, item);
   if (factor !== 1) {
     const rawQty = item.qty / factor;
     item.qty = Math.max(0.1, Math.round(rawQty * 10) / 10);
@@ -3924,7 +3961,6 @@ function changeUnit(idx, newUnit) {
   item.unit = newUnit;
   renderTray();
 }
-
 
 function removeFromTray(idx) { tray.splice(idx, 1); renderTray(); }
 function clearTray() { tray = []; renderTray(); }
@@ -8809,7 +8845,6 @@ if (typeof origGoResetReports === 'function') {
     tracking = true;
   }, { passive: true });
 
-  
   document.addEventListener('touchend', (e) => {
     if (!tracking || !e.changedTouches || e.changedTouches.length !== 1) return;
     tracking = false;
