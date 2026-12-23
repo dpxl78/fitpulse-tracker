@@ -3054,34 +3054,41 @@ async function gFetch(url, opts = {}, _retried = false) {
   if (!res.ok) {
     if (res.status === 401 && !_retried) {
       try {
-        const isNative = Boolean(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
-        const plugins = (window.Capacitor && window.Capacitor.Plugins) || {};
-        const SocialLogin = plugins.SocialLogin || plugins.CapacitorSocialLogin;
-        if (isNative && SocialLogin) {
-          const webId = (typeof GOOGLE_CLIENT_ID !== 'undefined' && GOOGLE_CLIENT_ID)
-            ? GOOGLE_CLIENT_ID
-            : 'https://googleusercontent.com';
-          await SocialLogin.initialize({
-            google: { webClientId: webId, mode: 'online', filterByAuthorizedAccounts: true }
-          });
-          const apiBase = ['https://', 'www.', 'googleapis.com', '/auth/'].join('');
-          const reRes = await SocialLogin.login({
-            provider: 'google',
-            options: { scopes: [apiBase + 'drive.file', apiBase + 'userinfo.profile', apiBase + 'userinfo.email'] }
-          });
-          const rObj = (reRes && reRes.result) || reRes || {};
-          const tObj = rObj.accessToken || {};
-          const freshTok = typeof tObj === 'string' ? tObj : (tObj.token || rObj.token || '');
-          if (freshTok) {
-            googleAccessToken = freshTok;
-            localStorage.setItem('fpGoogleToken', freshTok);
-            localStorage.setItem('fpGoogleTokenExp', String(Date.now() + 3500 * 1000));
-            return gFetch(url, opts, true);
-          }
-        } else if (typeof signInWithGoogle === 'function') {
-          await signInWithGoogle('none', true);
-          if (googleAccessToken) return gFetch(url, opts, true);
+        if (!window._googleRefreshPromise) {
+          window._googleRefreshPromise = (async () => {
+            const isNative = Boolean(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
+            const plugins = (window.Capacitor && window.Capacitor.Plugins) || {};
+            const SocialLogin = plugins.SocialLogin || plugins.CapacitorSocialLogin;
+            if (isNative && SocialLogin) {
+              const webId = (typeof GOOGLE_CLIENT_ID !== 'undefined' && GOOGLE_CLIENT_ID)
+                ? GOOGLE_CLIENT_ID
+                : 'https://googleusercontent.com';
+              await SocialLogin.initialize({
+                google: { webClientId: webId, mode: 'online', filterByAuthorizedAccounts: true }
+              });
+              const apiBase = ['https://', 'www.', 'googleapis.com', '/auth/'].join('');
+              const reRes = await SocialLogin.login({
+                provider: 'google',
+                options: { scopes: [apiBase + 'drive.file', apiBase + 'userinfo.profile', apiBase + 'userinfo.email'] }
+              });
+              const rObj = (reRes && reRes.result) || reRes || {};
+              const tObj = rObj.accessToken || {};
+              const freshTok = typeof tObj === 'string' ? tObj : (tObj.token || rObj.token || '');
+              if (freshTok) {
+                googleAccessToken = freshTok;
+                localStorage.setItem('fpGoogleToken', freshTok);
+                localStorage.setItem('fpGoogleTokenExp', String(Date.now() + 3500 * 1000));
+                return freshTok;
+              }
+            } else if (typeof signInWithGoogle === 'function') {
+              await signInWithGoogle('none', true);
+              return googleAccessToken || '';
+            }
+            return '';
+          })().finally(() => { window._googleRefreshPromise = null; });
         }
+        const newTok = await window._googleRefreshPromise;
+        if (newTok) return gFetch(url, opts, true);
       } catch (e) {}
     }
     const msg = (data && data.error && data.error.message) ? data.error.message : ('HTTP ' + res.status);
@@ -8570,12 +8577,17 @@ if (typeof origGoResetReports === 'function') {
     };
   }
 
-  setTimeout(() => syncNativeAndroidSteps(false), 1200);
+  function safeAutoStepSync() {
+    const vLogin = document.getElementById('vLogin');
+    if ((vLogin && !vLogin.classList.contains('hidden')) || window._googleRefreshPromise || !googleAccessToken) return;
+    syncNativeAndroidSteps(false);
+  }
+  setTimeout(safeAutoStepSync, 2500);
   document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'visible') syncNativeAndroidSteps(false);
+    if (document.visibilityState === 'visible') safeAutoStepSync();
   });
   setInterval(() => {
-    if (document.visibilityState === 'visible') syncNativeAndroidSteps(false);
+    if (document.visibilityState === 'visible') safeAutoStepSync();
   }, 60000);
 })();
 
