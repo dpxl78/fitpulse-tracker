@@ -8809,6 +8809,7 @@ if (typeof origGoResetReports === 'function') {
     tracking = true;
   }, { passive: true });
 
+  
   document.addEventListener('touchend', (e) => {
     if (!tracking || !e.changedTouches || e.changedTouches.length !== 1) return;
     tracking = false;
