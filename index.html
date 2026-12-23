@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' https://github.io capacitor: http://localhost https://localhost; script-src 'self' 'unsafe-inline' https://google.com https://google.com https://gstatic.com; style-src 'self' 'unsafe-inline' https://googleapis.com; font-src 'self' https://gstatic.com data:; img-src 'self' data: blob: https://*.googleusercontent.com https://gstatic.com https://gstatic.com; connect-src 'self' https://googleapis.com https://googleapis.com https://google.com https://googleusercontent.com https://google.com https://googleusercontent.com; frame-src https://google.com; object-src 'none'; base-uri 'self';">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="google-site-verification" content="ZiuqwF09EIYLfSz1PtUGfQ2AvRVU0iHDRvgfih7v7E8" />
 <title>⁘ kCalibrate</title>
@@ -4242,7 +4243,7 @@ async function searchAI() {
   st.innerHTML = getPulseLoaderHTML('Searching AI for "' + q + '"...');
   try {
     const sep = u.indexOf('?') === -1 ? '?' : '&';
-    const r = await fetch(u + sep + 'action=askAI&q=' + encodeURIComponent(q + ' (person weighs ' + currentWeight + ' lbs)'));
+    const r = await fetch(u + sep + 'action=askAI&q=' + encodeURIComponent(q + ' (person weighs ' + currentWeight + ' lbs)') + '&authToken=' + encodeURIComponent(googleAccessToken || ''));
     const d = await r.json();
     if (d.status === 'ok' && Array.isArray(d.items)) {
       const dbOnly = currentMatches.filter(m => !m.isNew);
@@ -4348,7 +4349,7 @@ async function askAICoach() {
   box.innerHTML = getPulseLoaderHTML('Auditing ' + curMonthPrefix + '...');
   try {
     const sep = u.indexOf('?') === -1 ? '?' : '&';
-    const r = await fetch(u + sep + 'action=coach&summary=' + encodeURIComponent(summary));
+    const r = await fetch(u + sep + 'action=coach&summary=' + encodeURIComponent(summary) + '&authToken=' + encodeURIComponent(googleAccessToken || ''));
     const d = await r.json();
     if (d.status === 'ok' && d.advice) {
       const formatted = d.advice
@@ -8381,66 +8382,84 @@ if (typeof origGoResetReports === 'function') {
   };
 })();
 
-// Hybrid Native Android Step Sync: Built-in Hardware Step Sensor + Optional Health Connect
+// Hybrid Native Android Step Sync + Tappable Diagnostic Error Log
 (function initNativeAndroidStepSync() {
-  function setStepDiag(msg, isError = false) {
+  window.stepSyncLog = window.stepSyncLog || [];
+
+  function logStepTrace(msg, isError = false) {
+    const ts = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+    const entry = `[${ts}] ${msg}`;
+    window.stepSyncLog.unshift(entry);
+    if (window.stepSyncLog.length > 15) window.stepSyncLog.length = 15;
+
     const el = document.getElementById('stepsDiagBar');
     if (!el) return;
-    if (!msg) {
-      el.textContent = '';
-      return;
-    }
-    el.style.color = isError ? 'var(--rose)' : 'var(--muted)';
+    el.style.color = isError ? 'var(--rose)' : 'var(--amber)';
     el.textContent = msg;
   }
-  window.setStepDiag = setStepDiag;
+  window.setStepDiag = logStepTrace;
 
   const isNative = Boolean(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
-  if (!isNative) return;
-
 
   async function syncNativeAndroidSteps(manualTap = false) {
     const subEl = document.getElementById('sStepsSub');
-    if (window._nativeStepsSyncing || !userSpreadsheetId) return;
+    if (!isNative) {
+      if (manualTap) logStepTrace('Web browser mode: open Android APK to read phone step sensor.', true);
+      return;
+    }
+    if (window._nativeStepsSyncing) {
+      if (manualTap) logStepTrace('Sync already in progress...');
+      return;
+    }
+    if (!userSpreadsheetId) {
+      if (manualTap) logStepTrace('ERR: No Google Sheet ID yet — sign in & sync first.', true);
+      return;
+    }
 
     window._nativeStepsSyncing = true;
-    if (manualTap && subEl) subEl.textContent = 'Syncing steps...';
-    setStepDiag('');
+    if (manualTap && subEl) subEl.textContent = 'Reading step sensors...';
+    if (manualTap) logStepTrace('1/4 Checking Capacitor plugins...');
 
     try {
       const plugins = (window.Capacitor && window.Capacitor.Plugins) || {};
+      const loadedNames = Object.keys(plugins);
       const dailyMap = {};
       let sourceLabel = '';
 
-      // 1. Primary Source: Built-in Android Hardware Step Sensor (Zero external apps needed)
+      // 1. Hardware Pedometer Sensor (Sensor.TYPE_STEP_COUNTER)
       let HardwareSteps = plugins['HardwareSteps'] || window.HardwareSteps;
       if (!HardwareSteps && window.Capacitor && typeof window.Capacitor.registerPlugin === 'function') {
         try { HardwareSteps = window.Capacitor.registerPlugin('HardwareSteps'); } catch (e) {}
       }
 
-      if (HardwareSteps && typeof HardwareSteps.getTodaySteps === 'function') {
+      if (!HardwareSteps || typeof HardwareSteps.getTodaySteps !== 'function') {
+        if (manualTap) {
+          logStepTrace('ERR 1/4: HardwareSteps missing in APK (Loaded: ' + loadedNames.join(', ') + '). Rebuild & install APK.', true);
+        }
+      } else {
         try {
+          if (manualTap) logStepTrace('2/4 Requesting Physical Activity & reading sensor...');
           const hwRes = await HardwareSteps.getTodaySteps();
           if (hwRes && hwRes.days && typeof hwRes.days === 'object') {
             Object.entries(hwRes.days).forEach(([dt, val]) => {
               const sCount = Math.round(Number(val) || 0);
-              if (/^\d{4}-\d{2}-\d{2}$/.test(dt) && sCount > 0) {
+              if (/^\d{4}-\d{2}-\d{2}$/.test(dt) && sCount >= 0) {
                 dailyMap[dt] = Math.max(dailyMap[dt] || 0, sCount);
               }
             });
-            sourceLabel = 'Device Sensor';
-          } else if (hwRes && hwRes.date && Number(hwRes.steps) > 0) {
-            dailyMap[hwRes.date] = Math.round(Number(hwRes.steps));
-            sourceLabel = 'Device Sensor';
+            sourceLabel = 'Device Sensor (' + (hwRes.steps || 0) + ' today)';
+          } else if (hwRes && hwRes.date) {
+            dailyMap[hwRes.date] = Math.round(Number(hwRes.steps) || 0);
+            sourceLabel = 'Device Sensor (' + (hwRes.steps || 0) + ' today)';
+          } else if (manualTap) {
+            logStepTrace('WARN 2/4: Empty sensor payload: ' + JSON.stringify(hwRes), true);
           }
         } catch (hwErr) {
-          if (manualTap) {
-            setStepDiag('Sensor: ' + (hwErr && hwErr.message ? hwErr.message : 'Allow Physical Activity permission'), true);
-          }
+          logStepTrace('ERR 2/4 Sensor: ' + (hwErr && hwErr.message ? hwErr.message : JSON.stringify(hwErr)), true);
         }
       }
 
-      // 2. Secondary Source: Optional Android Health Connect (merges historical/watch steps if present)
+      // 2. Optional Health Connect Merge
       let Health = plugins['HealthPlugin'] || plugins['Health'] || plugins['CapacitorHealth'];
       if (!Health && window.Capacitor && typeof window.Capacitor.registerPlugin === 'function') {
         try { Health = window.Capacitor.registerPlugin('HealthPlugin'); } catch (e) {}
@@ -8467,28 +8486,40 @@ if (typeof origGoResetReports === 'function') {
               const val = Math.round(Number(s.value || s.count || s.steps || 0));
               if (val > 0) {
                 dailyMap[dtStr] = Math.max(dailyMap[dtStr] || 0, val);
-                sourceLabel = sourceLabel ? 'Device Sensor + Health Connect' : 'Health Connect';
+                sourceLabel = sourceLabel ? sourceLabel + ' + Health Connect' : 'Health Connect';
               }
             });
           }
         } catch (hcErr) {}
       }
 
-      // 3. Persist merged daily steps into Steps!A:B
+      // 3. Save to Steps!A:B & update in-memory stepsLog
+      if (manualTap) logStepTrace('3/4 Writing to Steps sheet (' + Object.keys(dailyMap).length + ' day(s))...');
       await ensureStepsSheetTab();
       const stepSheetJson = await gFetch(S_API + '/v4/spreadsheets/' + userSpreadsheetId + '/values/Steps!A:B');
       const stepRows = (stepSheetJson && Array.isArray(stepSheetJson.values)) ? stepSheetJson.values : [];
       let changed = false;
 
+      if (!Array.isArray(stepsLog)) stepsLog = [];
+
       for (const [dtStr, steps] of Object.entries(dailyMap)) {
         if (steps <= 0) continue;
+
+        const memIdx = stepsLog.findIndex(item => item.Date === dtStr);
+        if (memIdx !== -1) {
+          if (stepsLog[memIdx].Steps !== steps) {
+            stepsLog[memIdx].Steps = steps;
+            changed = true;
+          }
+        } else {
+          stepsLog.push({ _row: stepRows.length + 1, Date: dtStr, Steps: steps });
+          changed = true;
+        }
+
         let matchRow = -1;
         for (let r = 1; r < stepRows.length; r++) {
           const rDate = String(stepRows[r][0] || '').trim().slice(0, 10);
-          if (rDate === dtStr) {
-            matchRow = r;
-            break;
-          }
+          if (rDate === dtStr) { matchRow = r; break; }
         }
 
         if (matchRow !== -1) {
@@ -8510,19 +8541,20 @@ if (typeof origGoResetReports === 'function') {
         }
       }
 
-      if (changed) {
-        if (typeof window._nativeOrigSync === 'function') await window._nativeOrigSync();
-        if (typeof draw === 'function') draw();
-      } else if (manualTap && typeof draw === 'function') {
-        draw();
-      }
+      if (changed && typeof persistLocalCache === 'function') persistLocalCache();
+      if (typeof draw === 'function') draw();
 
-      if (manualTap && sourceLabel) {
-        setStepDiag('Synced via ' + sourceLabel);
-        setTimeout(() => setStepDiag(''), 3000);
+      if (manualTap) {
+        const totalToday = dailyMap[todayStr] || 0;
+        logStepTrace(
+          sourceLabel
+            ? `OK 4/4: ${sourceLabel} • Today: ${totalToday.toLocaleString()} steps`
+            : 'WARN 4/4: 0 steps returned — walk a few steps & tap again',
+          !sourceLabel
+        );
       }
     } catch (err) {
-      if (manualTap) setStepDiag('Step sync notice: ' + (err && err.message ? err.message : String(err)), true);
+      logStepTrace('ERR 4/4: ' + (err && err.message ? err.message : String(err)), true);
     } finally {
       window._nativeStepsSyncing = false;
     }
@@ -8538,6 +8570,14 @@ if (typeof origGoResetReports === 'function') {
       return out;
     };
   }
+
+  setTimeout(() => syncNativeAndroidSteps(false), 1200);
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') syncNativeAndroidSteps(false);
+  });
+  setInterval(() => {
+    if (document.visibilityState === 'visible') syncNativeAndroidSteps(false);
+  }, 60000);
 })();
 
     // Populate the Period Summary "Steps Taken" KPI card for the active Dashboard date/period
