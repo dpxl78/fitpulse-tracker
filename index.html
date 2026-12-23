@@ -3916,7 +3916,10 @@ function changeUnit(idx, newUnit) {
   const oldUnit = item.unit;
   const factor = getUnitFactor(oldUnit, newUnit);
   if (factor !== 1) {
-    item.qty = +(item.qty / factor).toFixed(2);
+    const rawQty = item.qty / factor;
+    item.qty = Math.max(0.1, Math.round(rawQty * 10) / 10);
+  } else {
+    item.qty = Math.max(0.1, Math.round(item.qty * 10) / 10);
   }
   item.unit = newUnit;
   renderTray();
