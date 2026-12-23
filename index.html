@@ -3052,12 +3052,20 @@ async function gFetch(url, opts = {}, _retried = false) {
   const res = await fetch(url, Object.assign({}, opts, { headers }));
   const data = await res.json();
   if (!res.ok) {
-    if (res.status === 401 && !_retried && localStorage.getItem('fpKeepSignedIn') === '1') {
+    if (res.status === 401 && !_retried) {
       try {
         const isNative = Boolean(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
-        if (isNative && window.Capacitor.Plugins && window.Capacitor.Plugins.SocialLogin) {
+        const plugins = (window.Capacitor && window.Capacitor.Plugins) || {};
+        const SocialLogin = plugins.SocialLogin || plugins.CapacitorSocialLogin;
+        if (isNative && SocialLogin) {
+          const webId = (typeof GOOGLE_CLIENT_ID !== 'undefined' && GOOGLE_CLIENT_ID)
+            ? GOOGLE_CLIENT_ID
+            : 'https://googleusercontent.com';
+          await SocialLogin.initialize({
+            google: { webClientId: webId, mode: 'online', filterByAuthorizedAccounts: true }
+          });
           const apiBase = ['https://', 'www.', 'googleapis.com', '/auth/'].join('');
-          const reRes = await window.Capacitor.Plugins.SocialLogin.login({
+          const reRes = await SocialLogin.login({
             provider: 'google',
             options: { scopes: [apiBase + 'drive.file', apiBase + 'userinfo.profile', apiBase + 'userinfo.email'] }
           });
