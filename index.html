@@ -8446,10 +8446,10 @@ if (typeof origGoResetReports === 'function') {
                 dailyMap[dt] = Math.max(dailyMap[dt] || 0, sCount);
               }
             });
-            sourceLabel = 'Device Sensor (' + (hwRes.steps || 0) + ' today)';
+            sourceLabel = 'Device Sensor (' + (hwRes.steps || 0) + ' today • Boot Chip: ' + (hwRes.totalSinceBoot || 0).toLocaleString() + ')';
           } else if (hwRes && hwRes.date) {
             dailyMap[hwRes.date] = Math.round(Number(hwRes.steps) || 0);
-            sourceLabel = 'Device Sensor (' + (hwRes.steps || 0) + ' today)';
+            sourceLabel = 'Device Sensor (' + (hwRes.steps || 0) + ' today • Boot Chip: ' + (hwRes.totalSinceBoot || 0).toLocaleString() + ')';
           } else if (manualTap) {
             logStepTrace('WARN 2/4: Empty sensor payload: ' + JSON.stringify(hwRes), true);
           }
