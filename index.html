@@ -1797,6 +1797,10 @@ body.light-mode .kpi-ripple {
   overflow: hidden;
   transition: max-height 0.65s ease, opacity 0.55s ease;
 }
+.cal-expand-group.is-animating {
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 14px, #000 calc(100% - 14px), transparent 100%);
+  mask-image: linear-gradient(to bottom, transparent 0%, #000 14px, #000 calc(100% - 14px), transparent 100%);
+}
 </style>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#06b6d4">
@@ -9459,11 +9463,13 @@ const ENABLE_QUICK_REPEAT_TRAY = true;
       }
       grp.style.display = 'flex';
       if (!animate) {
+        grp.classList.remove('is-animating');
         grp.style.transition = 'none';
         grp.style.maxHeight = expanded ? 'none' : '0px';
         grp.style.opacity = expanded ? '1' : '0';
         grp.style.marginTop = expanded ? '' : '-5px';
       } else if (expanded) {
+        grp.classList.add('is-animating');
         grp.style.transition = 'none';
         grp.style.maxHeight = '0px';
         grp.style.opacity = '0';
@@ -9478,9 +9484,13 @@ const ENABLE_QUICK_REPEAT_TRAY = true;
           });
         });
         setTimeout(() => {
-          if (window._builderCalExpanded) grp.style.maxHeight = 'none';
+          if (window._builderCalExpanded) {
+            grp.style.maxHeight = 'none';
+            grp.classList.remove('is-animating');
+          }
         }, 670);
       } else {
+        grp.classList.add('is-animating');
         const curH = grp.scrollHeight;
         grp.style.transition = 'none';
         grp.style.maxHeight = curH + 'px';
@@ -9494,6 +9504,9 @@ const ENABLE_QUICK_REPEAT_TRAY = true;
             grp.style.marginTop = '-5px';
           });
         });
+        setTimeout(() => {
+          if (!window._builderCalExpanded) grp.classList.remove('is-animating');
+        }, 670);
       }
     });
   }
