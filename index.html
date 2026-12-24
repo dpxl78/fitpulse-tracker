@@ -1987,12 +1987,12 @@ body.light-mode .kpi-ripple {
       <div id="vAdd">
     <div class="card" id="builderSearchCard" style="padding:4px 0;">
       <form action="javascript:void(0)" autocomplete="off" onsubmit="event.preventDefault();searchAI();" style="position:relative;display:flex;align-items:center;margin-bottom:2px;">
-        <input id="q" type="text" inputmode="search" name="food_search_query" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" onfocus="closeQuickRepeatTray();showSearchHistory();" onclick="closeQuickRepeatTray();showSearchHistory();" oninput="filterDBLive();toggleQClearBtn();" onkeydown="handleSearchKey(event)" placeholder="Lets build your meal/workout" style="width:100%;padding-right:126px;font-weight:300;">
-        <button type="button" id="qClearBtn" onclick="clearBuilderSearch()" title="Clear search" aria-label="Clear search" style="display:none;position:absolute;right:100px;top:50%;transform:translateY(-50%);z-index:5;width:22px;height:22px;min-height:22px;padding:0;border:none;border-radius:50%;background:rgba(148,163,184,0.24);color:var(--text);font-size:11px;align-items:center;justify-content:center;cursor:pointer;">✕</button>
-        <button type="button" id="btnQuickRepeatPill" onclick="toggleQuickRepeatTray(event)" title="Quick Repeats" aria-label="Quick Repeats" style="position:absolute;right:41px;top:50%;transform:translateY(-50%);height:28px;min-height:28px;padding:0 9px;border:1px solid rgba(56,189,248,0.34);border-radius:999px;background:rgba(56,189,248,0.12);color:var(--cyan);font-size:11px;font-weight:600;display:inline-flex;align-items:center;gap:3px;cursor:pointer;white-space:nowrap;">⚡ Quick</button>
-        <button type="button" onclick="searchAI()" title="Search AI" aria-label="Search AI" style="position:absolute;right:5px;top:50%;transform:translateY(-50%);width:32px;height:32px;min-height:32px;padding:0;border:none;border-radius:8px;background:var(--purple,#8b5cf6);color:#fff;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="display:block;"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <input id="q" type="text" inputmode="search" name="food_search_query" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" onfocus="closeQuickRepeatTray();showSearchHistory();" onclick="closeQuickRepeatTray();showSearchHistory();" oninput="filterDBLive();toggleQClearBtn();" onkeydown="handleSearchKey(event)" placeholder="Lets build your meal/workout" style="width:100%;padding-right:134px;font-weight:300;">
+        <button type="button" id="qClearBtn" onclick="clearBuilderSearch()" title="Clear search" aria-label="Clear search" style="display:none;position:absolute;right:108px;top:50%;transform:translateY(-50%);z-index:5;width:22px;height:22px;min-height:22px;padding:0;border:none;border-radius:50%;background:rgba(148,163,184,0.24);color:var(--text);font-size:11px;align-items:center;justify-content:center;cursor:pointer;">✕</button>
+        <button type="button" onclick="searchAI()" title="Search AI" aria-label="Search AI" style="position:absolute;right:72px;top:50%;transform:translateY(-50%);width:30px;height:30px;min-height:30px;padding:0;border:none;border-radius:8px;background:var(--purple,#8b5cf6);color:#fff;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="display:block;"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
         </button>
+        <button type="button" id="btnQuickRepeatPill" onclick="toggleQuickRepeatTray(event)" title="Quick Repeats" aria-label="Quick Repeats" style="position:absolute;right:5px;top:50%;transform:translateY(-50%);height:30px;min-height:30px;padding:0 9px;border:1px solid rgba(56,189,248,0.34);border-radius:9px;background:rgba(56,189,248,0.12);color:var(--cyan);font-size:11px;font-weight:600;display:inline-flex;align-items:center;gap:3px;cursor:pointer;white-space:nowrap;">⚡ Quick</button>
       </form>
       <div id="quickCategoryTray" style="overflow:hidden;max-height:0px;opacity:0;transform:translateY(-8px);pointer-events:none;transition:max-height 0.28s cubic-bezier(0.22,1,0.36,1),opacity 0.22s ease,transform 0.26s cubic-bezier(0.22,1,0.36,1);background:var(--panel2);border-radius:12px;margin-top:2px;">
         <div id="quickCatTabs" style="display:flex;align-items:center;justify-content:space-between;gap:4px;padding:8px 10px 6px 10px;border-bottom:1px solid var(--border);overflow-x:auto;scrollbar-width:none;"></div>
@@ -2042,10 +2042,10 @@ body.light-mode .kpi-ripple {
       </div>
     </div>
 
-    <div class="card">
+    <div class="card" id="builderCalendarCard" style="border:none;background:transparent;padding:6px 0;box-shadow:none;">
       <input type="date" id="builderFilterDate" class="hidden" onchange="draw()">
-      <div style="display:flex;flex-direction:column;align-items:center;gap:8px;margin-bottom:8px;">
-        <div style="display:flex;align-items:center;justify-content:center;gap:8px;">
+      <div style="display:flex;flex-direction:column;align-items:center;gap:6px;margin-bottom:6px;">
+        <div id="calMonthNavRow" style="display:none;align-items:center;justify-content:center;gap:8px;">
           <button type="button" class="sm-btn" onclick="shiftCalMonth(-1)">◀</button>
           <b id="calMonthTitle" style="font-size:14px;min-width:130px;text-align:center;">Month</b>
           <button type="button" class="sm-btn" onclick="shiftCalMonth(1)">▶</button>
@@ -2057,7 +2057,12 @@ body.light-mode .kpi-ripple {
           <span><b style="color:#10b981;">◎</b> 3 Meals + Exercise</span>
         </div>
       </div>
-      <div id="visualCalendarGrid" style="display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-bottom:14px;background:#0b1120;padding:10px;border-radius:12px;border:1px solid var(--border);"></div>
+      <div style="display:flex;align-items:flex-end;gap:6px;margin-bottom:12px;">
+        <div id="visualCalendarGrid" style="flex:1;min-width:0;display:grid;grid-template-columns:repeat(7,1fr);gap:5px;background:transparent;padding:4px 0;border:none;transition:all 0.28s cubic-bezier(0.22,1,0.36,1);"></div>
+        <button type="button" id="btnToggleBuilderCalExpand" onclick="toggleBuilderCalendarExpand(event)" title="Expand or collapse full calendar" aria-label="Expand or collapse full calendar" style="width:28px;height:36px;min-height:36px;padding:0;border:none;border-radius:9px;background:rgba(56,189,248,0.12);color:var(--cyan);display:inline-flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0;margin-bottom:2px;">
+          <svg id="builderCalExpandSvg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="display:block;transition:transform 0.3s cubic-bezier(0.22,1,0.36,1);"><polyline points="6 9 12 15 18 9"/></svg>
+        </button>
+      </div>
       <div id="builderTodayList"></div>
     </div>
       </div>
@@ -9094,7 +9099,7 @@ if (typeof origGoResetReports === 'function') {
     return out;
   };
 })();
-// Section 2 of 2: Toggleable Quick Repeat Category Tray (v3.11.2 — Flip ENABLE_QUICK_REPEAT_TRAY = false to turn off)
+// Section 2 of 2: Toggleable Quick Repeat Category Tray (v3.12.0 — Flip ENABLE_QUICK_REPEAT_TRAY = false to turn off)
 const ENABLE_QUICK_REPEAT_TRAY = true;
 
 (function initQuickRepeatCategoryTray() {
@@ -9102,9 +9107,11 @@ const ENABLE_QUICK_REPEAT_TRAY = true;
     const pill = document.getElementById('btnQuickRepeatPill');
     const qInp = document.getElementById('q');
     const clearBtn = document.getElementById('qClearBtn');
+    const magBtn = pill ? pill.previousElementSibling : null;
     if (pill) pill.style.display = ENABLE_QUICK_REPEAT_TRAY ? 'inline-flex' : 'none';
-    if (qInp) qInp.style.paddingRight = ENABLE_QUICK_REPEAT_TRAY ? '126px' : '68px';
-    if (clearBtn) clearBtn.style.right = ENABLE_QUICK_REPEAT_TRAY ? '100px' : '42px';
+    if (qInp) qInp.style.paddingRight = ENABLE_QUICK_REPEAT_TRAY ? '134px' : '68px';
+    if (clearBtn) clearBtn.style.right = ENABLE_QUICK_REPEAT_TRAY ? '108px' : '42px';
+    if (magBtn) magBtn.style.right = ENABLE_QUICK_REPEAT_TRAY ? '72px' : '5px';
   }
   document.addEventListener('DOMContentLoaded', syncQuickPillVisibility);
   setTimeout(syncQuickPillVisibility, 150);
@@ -9118,6 +9125,7 @@ const ENABLE_QUICK_REPEAT_TRAY = true;
     marqueeTimers = [];
   }
 
+  // Strictly match items logged under the exact selected category (no cross-meal bleeding)
   function getTopThreeForCategory(cat) {
     const isWorkout = cat === 'Workout';
     const scoreMap = new Map();
@@ -9126,7 +9134,9 @@ const ENABLE_QUICK_REPEAT_TRAY = true;
       logs.forEach(l => {
         if (!l || !l.Item) return;
         const rowType = String(l.Type || '').trim();
-        const matches = isWorkout ? (rowType === 'Exercise') : (rowType.toLowerCase() === cat.toLowerCase());
+        const matches = isWorkout
+          ? (rowType.toLowerCase() === 'exercise' || rowType.toLowerCase() === 'workout')
+          : (rowType.toLowerCase() === cat.toLowerCase());
         if (!matches) return;
         const cleanName = String(l.Item).trim();
         const key = cleanName.toLowerCase();
@@ -9141,37 +9151,13 @@ const ENABLE_QUICK_REPEAT_TRAY = true;
             chol: Math.round(Number(l.Cholesterol) || 0),
             qty: 1,
             unit: isWorkout ? 'min' : 'serving',
-            score: 2
+            score: 1
           });
         } else {
           const cur = scoreMap.get(key);
-          cur.score += 2;
+          cur.score += 1;
           cur.cal = Math.round(Number(l.Calories) || cur.cal);
           cur.prot = Math.round(Number(l.Protein) || cur.prot);
-        }
-      });
-    }
-
-    if (scoreMap.size < 3 && Array.isArray(ings)) {
-      ings.forEach(it => {
-        if (!it || !it.Name) return;
-        const itemType = String(it.Type || 'Food').trim();
-        if (isWorkout && itemType !== 'Exercise') return;
-        if (!isWorkout && itemType === 'Exercise') return;
-        const key = String(it.Name).trim().toLowerCase();
-        if (!scoreMap.has(key)) {
-          scoreMap.set(key, {
-            name: String(it.Name).trim(),
-            type: isWorkout ? 'Exercise' : 'Food',
-            cal: Math.round(Number(it.Calories) || 0),
-            prot: Math.round(Number(it.Protein) || 0),
-            satFat: Number(it.SatFat) || 0,
-            transFat: Number(it.TransFat) || 0,
-            chol: Math.round(Number(it.Cholesterol) || 0),
-            qty: 1,
-            unit: isWorkout ? 'min' : 'serving',
-            score: 1
-          });
         }
       });
     }
@@ -9218,17 +9204,39 @@ const ENABLE_QUICK_REPEAT_TRAY = true;
     if (!tabsEl || !itemsEl) return;
 
     clearMarqueeTimers();
-    tabsEl.innerHTML = '';
+    tabsEl.style.position = 'relative';
+    let slider = document.getElementById('quickCatSlidePill');
+    if (!slider) {
+      tabsEl.innerHTML = '';
+      slider = document.createElement('div');
+      slider.id = 'quickCatSlidePill';
+      slider.style.cssText = 'position:absolute;top:7px;height:24px;border-radius:999px;background:rgba(56,189,248,0.18);border:1px solid rgba(56,189,248,0.38);pointer-events:none;transition:left 0.26s cubic-bezier(0.22,1,0.36,1),width 0.26s cubic-bezier(0.22,1,0.36,1);z-index:0;';
+      tabsEl.appendChild(slider);
 
-    CATEGORIES.forEach(cat => {
-      const isSel = cat === activeCat;
-      const tab = document.createElement('button');
-      tab.type = 'button';
-      tab.textContent = cat;
-      tab.style.cssText = 'border:none;background:' + (isSel ? 'rgba(56,189,248,0.16)' : 'transparent') + ';color:' + (isSel ? 'var(--cyan)' : 'var(--muted)') + ';font-size:11.5px;font-weight:' + (isSel ? '700' : '500') + ';padding:4px 9px;border-radius:999px;cursor:pointer;white-space:nowrap;transition:all 0.18s ease;';
-      tab.onclick = (e) => { e.stopPropagation(); activeCat = cat; renderQuickCategoryTray(); };
-      tabsEl.appendChild(tab);
+      CATEGORIES.forEach(cat => {
+        const tab = document.createElement('button');
+        tab.type = 'button';
+        tab.dataset.cat = cat;
+        tab.textContent = cat;
+        tab.style.cssText = 'position:relative;z-index:1;border:none;background:transparent;font-size:11.5px;padding:4px 9px;border-radius:999px;cursor:pointer;white-space:nowrap;transition:color 0.2s ease;';
+        tab.onclick = (e) => { e.stopPropagation(); activeCat = cat; renderQuickCategoryTray(); };
+        tabsEl.appendChild(tab);
+      });
+    }
+
+    let activeBtn = null;
+    tabsEl.querySelectorAll('button[data-cat]').forEach(btn => {
+      const isSel = btn.dataset.cat === activeCat;
+      btn.style.color = isSel ? 'var(--cyan)' : 'var(--muted)';
+      btn.style.fontWeight = isSel ? '700' : '500';
+      if (isSel) activeBtn = btn;
     });
+    if (activeBtn && slider) {
+      requestAnimationFrame(() => {
+        slider.style.left = activeBtn.offsetLeft + 'px';
+        slider.style.width = activeBtn.offsetWidth + 'px';
+      });
+    }
 
     const topItems = getTopThreeForCategory(activeCat);
     itemsEl.innerHTML = '';
@@ -9285,6 +9293,11 @@ const ENABLE_QUICK_REPEAT_TRAY = true;
       const resBox = document.getElementById('res');
       if (resBox) resBox.style.display = 'none';
 
+      const modalBackdrop = document.getElementById('builderModalBackdrop');
+      if (modalBackdrop) {
+        modalBackdrop.style.alignItems = 'flex-start';
+        modalBackdrop.style.paddingTop = '20px';
+      }
       renderQuickCategoryTray();
       trayBox.dataset.open = '1';
       trayBox.style.maxHeight = '230px';
@@ -9307,6 +9320,11 @@ const ENABLE_QUICK_REPEAT_TRAY = true;
       if (trayBox.dataset.open !== '1') {
         const belowWrap = document.getElementById('builderBelowSearchWrap');
         if (belowWrap) belowWrap.style.display = '';
+        const modalBackdrop = document.getElementById('builderModalBackdrop');
+        if (modalBackdrop) {
+          modalBackdrop.style.alignItems = '';
+          modalBackdrop.style.paddingTop = '';
+        }
       }
     }, 240);
   };
@@ -9315,6 +9333,77 @@ const ENABLE_QUICK_REPEAT_TRAY = true;
     const card = document.getElementById('builderSearchCard');
     if (card && !card.contains(e.target)) window.closeQuickRepeatTray();
   });
+})();
+
+// Compressed Sun–Sat Weekly Calendar View + Animated Expand/Collapse Chevron in Daily Builder (v3.12.1)
+(function initBuilderWeeklyCalendarCompress() {
+  window._builderCalExpanded = false;
+
+  function applyBuilderCalendarCompression() {
+    const grid = document.getElementById('visualCalendarGrid');
+    const navRow = document.getElementById('calMonthNavRow');
+    const svg = document.getElementById('builderCalExpandSvg');
+    if (!grid) return;
+
+    const expanded = Boolean(window._builderCalExpanded);
+    if (navRow) navRow.style.display = expanded ? 'flex' : 'none';
+    if (svg) svg.style.transform = expanded ? 'rotate(180deg)' : 'rotate(0deg)';
+
+    const children = Array.from(grid.children);
+    if (children.length <= 7) return;
+
+    // First 7 cells are Sun..Sat weekday headers; remaining cells are day tiles in rows of 7
+    const headerCells = children.slice(0, 7);
+    const dayCells = children.slice(7);
+    headerCells.forEach(h => { h.style.display = ''; });
+
+    if (expanded) {
+      dayCells.forEach(c => { c.style.display = ''; });
+      return;
+    }
+
+    // Find which 7-day row contains the active/today date (fallback to current calendar week row)
+    const activeDateStr = (document.getElementById('builderFilterDate') && document.getElementById('builderFilterDate').value)
+      || (document.getElementById('d') && document.getElementById('d').value)
+      || (typeof todayStr !== 'undefined' ? todayStr : new Intl.DateTimeFormat('en-CA').format(new Date()));
+    const targetDayNum = String(Number(activeDateStr.slice(8, 10)));
+
+    let targetRowIdx = 0;
+    for (let r = 0; r < Math.ceil(dayCells.length / 7); r++) {
+      const slice = dayCells.slice(r * 7, r * 7 + 7);
+      const hasMatch = slice.some(cell => {
+        const txt = (cell.textContent || '').trim().replace(/[^\d]/g, '');
+        return txt === targetDayNum || cell.style.borderColor === 'var(--cyan)' || cell.classList.contains('active');
+      });
+      if (hasMatch) {
+        targetRowIdx = r;
+        break;
+      }
+    }
+
+    dayCells.forEach((cell, i) => {
+      const rowIdx = Math.floor(i / 7);
+      cell.style.display = (rowIdx === targetRowIdx) ? '' : 'none';
+    });
+  }
+
+  window.toggleBuilderCalendarExpand = function(ev) {
+    if (ev) ev.stopPropagation();
+    window._builderCalExpanded = !window._builderCalExpanded;
+    applyBuilderCalendarCompression();
+  };
+
+  const origDraw = window.draw;
+  if (typeof origDraw === 'function') {
+    window.draw = function() {
+      const out = origDraw.apply(this, arguments);
+      applyBuilderCalendarCompression();
+      return out;
+    };
+  }
+
+  document.addEventListener('DOMContentLoaded', () => setTimeout(applyBuilderCalendarCompression, 300));
+  setTimeout(applyBuilderCalendarCompression, 700);
 })();
 
 
