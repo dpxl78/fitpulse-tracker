@@ -1803,8 +1803,17 @@ body.light-mode .kpi-ripple {
 }
 .cal-anchor-row > * {
   position: relative;
+  aspect-ratio: 1 / 1 !important;
+  max-width: 40px !important;
+  max-height: 40px !important;
+  margin: 0 auto !important;
   border-radius: 50% !important;
-  box-shadow: 0 0 8px 2px rgba(56, 189, 248, 0.14) !important;
+  box-shadow: none !important;
+  -webkit-mask-image: radial-gradient(circle, #000 72%, rgba(0,0,0,0.45) 88%, transparent 100%);
+  mask-image: radial-gradient(circle, #000 72%, rgba(0,0,0,0.45) 88%, transparent 100%);
+}
+#builderModalSheet {
+  transition: height 0.26s cubic-bezier(0.22, 1, 0.36, 1);
 }
 .cal-expand-group {
   display: flex;
@@ -8795,11 +8804,16 @@ if (typeof origGoResetReports === 'function') {
   function syncLoginViewVisibility() {
     const token = localStorage.getItem('fpGoogleToken') || (typeof googleAccessToken !== 'undefined' ? googleAccessToken : '') || '';
     const keepSignedIn = localStorage.getItem('fpKeepSignedIn') === '1';
+    const savedEmail = localStorage.getItem('fpUserEmail') || '';
     const sheetId = localStorage.getItem('fpSheetId') || (typeof userSpreadsheetId !== 'undefined' ? userSpreadsheetId : '') || '';
+    const hasPersistentSession = Boolean(keepSignedIn && (savedEmail || sheetId || token));
     const gateIsHidden = Boolean(gate && gate.classList.contains('hidden'));
-    const isSignedIn = Boolean((token || keepSignedIn || sheetId) && gateIsHidden);
+    const isSignedIn = Boolean(hasPersistentSession || ((token || sheetId) && gateIsHidden));
     const shouldShowLogin = !isSignedIn;
 
+    if (hasPersistentSession && gate && !gate.classList.contains('hidden')) {
+      gate.classList.add('hidden');
+    }
     if (vLogin) vLogin.classList.toggle('hidden', !shouldShowLogin);
     document.body.classList.toggle('auth-locked', shouldShowLogin);
   }
@@ -9146,6 +9160,121 @@ if (typeof origGoResetReports === 'function') {
     return out;
   };
 })();
+// Seamless Dormant Session Restore Splash + 1-Second Auto Android Step Sync (v3.16.0)
+(function initSeamlessResumeAndAutoStepSync() {
+  let lastActiveAt = Date.now();
+  let isRestoringSession = false;
+
+  function showSessionRestoreSplash(show) {
+    let splash = document.getElementById('fpSessionRestoreSplash');
+    if (!show) {
+      if (splash) {
+        splash.style.opacity = '0';
+        setTimeout(() => splash && splash.remove(), 260);
+      }
+      return;
+    }
+    if (!splash) {
+      splash = document.createElement('div');
+      splash.id = 'fpSessionRestoreSplash';
+      splash.style.cssText = 'position:fixed;inset:0;z-index:26000;background:rgba(2,6,23,0.72);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;opacity:0;transition:opacity 0.22s ease;';
+      splash.innerHTML = `
+        <div style="width:36px;height:36px;border-radius:50%;border:3px solid rgba(56,189,248,0.22);border-top-color:var(--cyan);animation:fpSpin 0.8s linear infinite;"></div>
+        <div style="font-size:13.5px;font-weight:500;color:var(--text);letter-spacing:0.2px;">Restoring your session...</div>
+      `;
+      document.body.appendChild(splash);
+      requestAnimationFrame(() => { splash.style.opacity = '1'; });
+    }
+  }
+
+  async function silentRefreshExpiredSession(showSplash) {
+    if (isRestoringSession) return;
+    if (localStorage.getItem('fpKeepSignedIn') !== '1') return;
+
+    const exp = Number(localStorage.getItem('fpGoogleTokenExp') || 0);
+    const tokenStillFresh = Boolean(
+      (typeof googleAccessToken !== 'undefined' && googleAccessToken) &&
+      exp > Date.now() + 120000
+    );
+    if (tokenStillFresh) return;
+
+    isRestoringSession = true;
+    if (showSplash) showSessionRestoreSplash(true);
+    try {
+      const isNative = Boolean(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
+      const plugins = (window.Capacitor && window.Capacitor.Plugins) || {};
+      const SocialLogin = plugins.SocialLogin || plugins.CapacitorSocialLogin;
+
+      if (isNative && SocialLogin) {
+        // Silent 1-account restore without showing account picker when possible
+        const apiBase = ['https://', 'www.', 'googleapis.com', '/auth/'].join('');
+        const res = await SocialLogin.login({
+          provider: 'google',
+          options: {
+            scopes: [apiBase + 'drive.file', apiBase + 'userinfo.profile', apiBase + 'userinfo.email'],
+            filterByAuthorizedAccounts: true
+          }
+        });
+        const result = (res && res.result) || res || {};
+        const tokenObj = result.accessToken || {};
+        const token = typeof tokenObj === 'string' ? tokenObj : (tokenObj.token || result.token || '');
+        if (token) {
+          if (typeof googleAccessToken !== 'undefined') googleAccessToken = token;
+          localStorage.setItem('fpGoogleToken', token);
+          localStorage.setItem('fpGoogleTokenExp', String(Date.now() + 3500 * 1000));
+          if (typeof sync === 'function') await sync();
+        }
+      } else if (typeof signInWithGoogle === 'function') {
+        await signInWithGoogle('', false);
+      }
+    } catch (e) {
+      // Keep cached dashboard accessible offline/transiently without forcing logout
+    } finally {
+      isRestoringSession = false;
+      if (showSplash) showSessionRestoreSplash(false);
+    }
+  }
+
+  function scheduleAutoStepSync(delayMs = 1000) {
+    setTimeout(() => {
+      if (typeof syncNativeAndroidSteps === 'function') {
+        syncNativeAndroidSteps(false);
+      }
+    }, delayMs);
+  }
+
+  async function handleAppWakeOrOpen(fromDormant) {
+    const awayMs = Date.now() - lastActiveAt;
+    lastActiveAt = Date.now();
+    const wasDormant = fromDormant || awayMs > 5 * 60 * 1000; // >5 mins away
+
+    await silentRefreshExpiredSession(wasDormant);
+    scheduleAutoStepSync(1000);
+  }
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') {
+      lastActiveAt = Date.now();
+    } else if (document.visibilityState === 'visible') {
+      handleAppWakeOrOpen(true);
+    }
+  });
+
+  if (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.App && typeof window.Capacitor.Plugins.App.addListener === 'function') {
+    window.Capacitor.Plugins.App.addListener('appStateChange', (state) => {
+      if (state && state.isActive) {
+        handleAppWakeOrOpen(true);
+      } else {
+        lastActiveAt = Date.now();
+      }
+    });
+  }
+
+  document.addEventListener('DOMContentLoaded', () => {
+    handleAppWakeOrOpen(false);
+  });
+})();
+
 // ============================================================================
 // CENTRAL FEATURE CONTROL PANEL (v3.14.1 — Edit defaults here or 7-tap logo)
 // ============================================================================
@@ -9624,8 +9753,37 @@ const ENABLE_QUICK_REPEAT_TRAY = window.isFeatureEnabled('QUICK_REPEAT_TRAY');
 
   window.toggleBuilderCalendarExpand = function(ev) {
     if (ev) ev.stopPropagation();
+    const sheet = document.getElementById('builderModalSheet');
+    const startH = sheet ? sheet.offsetHeight : 0;
+
+    if (sheet && startH > 0) {
+      sheet.style.transition = 'none';
+      sheet.style.height = startH + 'px';
+      sheet.style.overflow = 'hidden';
+    }
+
     window._builderCalExpanded = !window._builderCalExpanded;
     structureAnchoredCalendar(true);
+
+    if (sheet && startH > 0) {
+      // Measure natural target height with expanded/collapsed rows in layout
+      sheet.style.height = 'auto';
+      const endH = sheet.offsetHeight;
+      sheet.style.height = startH + 'px';
+
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          sheet.style.transition = 'height 0.26s cubic-bezier(0.22, 1, 0.36, 1)';
+          sheet.style.height = endH + 'px';
+        });
+      });
+
+      setTimeout(() => {
+        sheet.style.transition = '';
+        sheet.style.height = '';
+        sheet.style.overflow = '';
+      }, 280);
+    }
   };
 
   const origDraw = window.draw;
