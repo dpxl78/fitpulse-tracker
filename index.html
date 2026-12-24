@@ -9741,12 +9741,12 @@ const ENABLE_QUICK_REPEAT_TRAY = window.isFeatureEnabled('QUICK_REPEAT_TRAY');
         });
       } else {
         grp.style.transformOrigin = isAbove ? 'bottom center' : 'top center';
-        grp.style.transition = `transform 0.22s ${snapCurve}, opacity 0.18s ease`;
+        grp.style.transition = `transform 0.36s ${snapCurve}, opacity 0.3s ease`;
         grp.style.opacity = '0';
         grp.style.transform = `translateY(${slideOffset}) scaleY(0.94)`;
         setTimeout(() => {
           if (!window._builderCalExpanded) grp.style.display = 'none';
-        }, 220);
+        }, 360);
       }
     });
   }
@@ -9754,7 +9754,13 @@ const ENABLE_QUICK_REPEAT_TRAY = window.isFeatureEnabled('QUICK_REPEAT_TRAY');
   window.toggleBuilderCalendarExpand = function(ev) {
     if (ev) ev.stopPropagation();
     const sheet = document.getElementById('builderModalSheet');
+    const above = document.getElementById('calAboveWeeks');
+    const below = document.getElementById('calBelowWeeks');
     const startH = sheet ? sheet.offsetHeight : 0;
+
+    // Measure collapsible height before toggling so collapse endH is exact immediately
+    const collapsibleH = ((above && above.style.display !== 'none') ? above.offsetHeight + 4 : 0)
+      + ((below && below.style.display !== 'none') ? below.offsetHeight + 4 : 0);
 
     if (sheet && startH > 0) {
       sheet.style.transition = 'none';
@@ -9762,18 +9768,23 @@ const ENABLE_QUICK_REPEAT_TRAY = window.isFeatureEnabled('QUICK_REPEAT_TRAY');
       sheet.style.overflow = 'hidden';
     }
 
-    window._builderCalExpanded = !window._builderCalExpanded;
+    const expanding = !window._builderCalExpanded;
+    window._builderCalExpanded = expanding;
     structureAnchoredCalendar(true);
 
     if (sheet && startH > 0) {
-      // Measure natural target height with expanded/collapsed rows in layout
-      sheet.style.height = 'auto';
-      const endH = sheet.offsetHeight;
-      sheet.style.height = startH + 'px';
+      let endH = startH;
+      if (expanding) {
+        sheet.style.height = 'auto';
+        endH = sheet.offsetHeight;
+        sheet.style.height = startH + 'px';
+      } else {
+        endH = Math.max(200, startH - collapsibleH);
+      }
 
       requestAnimationFrame(() => {
         requestAnimationFrame(() => {
-          sheet.style.transition = 'height 0.26s cubic-bezier(0.22, 1, 0.36, 1)';
+          sheet.style.transition = 'height 0.36s cubic-bezier(0.22, 1, 0.36, 1)';
           sheet.style.height = endH + 'px';
         });
       });
@@ -9782,7 +9793,7 @@ const ENABLE_QUICK_REPEAT_TRAY = window.isFeatureEnabled('QUICK_REPEAT_TRAY');
         sheet.style.transition = '';
         sheet.style.height = '';
         sheet.style.overflow = '';
-      }, 280);
+      }, 375);
     }
   };
 
