@@ -1758,13 +1758,14 @@ body.light-mode .kpi-ripple {
   outline: none !important;
   box-shadow: none !important;
 }
-#topSettingsBtn svg {
-  transition: transform 0.28s ease, color 0.28s ease;
+#topSettingsBtn {
+  transition: transform 0.28s ease, color 0.28s ease, border-color 0.28s ease;
   transform-origin: center center;
 }
-#topSettingsBtn.is-settings-active svg {
-  transform: scale(1.08);
+#topSettingsBtn.is-settings-active {
+  transform: scale(1.12);
   color: var(--cyan);
+  border-color: var(--cyan);
 }
 </style>
 <link rel="manifest" href="manifest.json">
@@ -8292,11 +8293,10 @@ if (typeof origGoResetReports === 'function') {
 
 
 
-// Card-Slide View Transition + Tap-Only Gear Explosion + Persistent Gear Scale + Circular Avatar Ripple
+// Card-Slide View Transition + Tap-Only Gear Explosion + 12% Full-Button Scale + Darken Avatar Ripple
 (function initCardSlideTransitions() {
   window._gearDirectTap = false;
 
-  // Block any gear explosion/burst unless user directly tapped #topSettingsBtn
   document.addEventListener('pointerdown', (e) => {
     const gearHit = e.target && e.target.closest ? e.target.closest('#topSettingsBtn') : null;
     if (gearHit) {
@@ -8310,13 +8310,12 @@ if (typeof origGoResetReports === 'function') {
       const size = Math.max(rect.width, rect.height) * 1.5;
       const rip = document.createElement('span');
       rip.className = 'kpi-ripple';
-      rip.style.cssText = `position:absolute;border-radius:50%;pointer-events:none;z-index:5;width:${size}px;height:${size}px;left:${(e.clientX - rect.left) - size / 2}px;top:${(e.clientY - rect.top) - size / 2}px;background:radial-gradient(circle, rgba(255,255,255,0.45) 0%, rgba(56,189,248,0.22) 60%, transparent 100%);transform:scale(0);animation:kpiRippleExpand 0.55s cubic-bezier(0.22,1,0.36,1) forwards;`;
+      rip.style.cssText = `position:absolute;border-radius:50%;pointer-events:none;z-index:5;width:${size}px;height:${size}px;left:${(e.clientX - rect.left) - size / 2}px;top:${(e.clientY - rect.top) - size / 2}px;background:radial-gradient(circle, rgba(2,6,23,0.46) 0%, rgba(2,6,23,0.22) 60%, transparent 100%);transform:scale(0);animation:kpiRippleExpand 0.55s cubic-bezier(0.22,1,0.36,1) forwards;`;
       avatarBtn.appendChild(rip);
       setTimeout(() => rip.remove(), 600);
     }
   }, true);
 
-  // Strip any programmatic click on #topSettingsBtn during swipe gestures
   const gearEl = document.getElementById('topSettingsBtn');
   if (gearEl) {
     gearEl.addEventListener('click', (e) => {
@@ -8339,13 +8338,13 @@ if (typeof origGoResetReports === 'function') {
       }
       const gearBtn = document.getElementById('topSettingsBtn');
       if (gearBtn) {
-        const svg = gearBtn.querySelector('svg');
+        gearBtn.style.transition = 'transform 0.28s ease, color 0.28s ease, border-color 0.28s ease';
         if (screen === 'set') {
           gearBtn.classList.add('is-settings-active');
-          if (svg) { svg.style.transition = 'transform 0.28s ease, color 0.28s ease'; svg.style.transform = 'scale(1.08)'; }
+          gearBtn.style.transform = 'scale(1.12)';
         } else {
           gearBtn.classList.remove('is-settings-active');
-          if (svg) { svg.style.transition = 'transform 0.28s ease, color 0.28s ease'; svg.style.transform = 'scale(1)'; }
+          gearBtn.style.transform = 'scale(1)';
         }
       }
       return out;
