@@ -1768,6 +1768,31 @@ body.light-mode .kpi-ripple {
   border-color: var(--cyan) !important;
   background: rgba(56, 189, 248, 0.14) !important;
 }
+#visualCalendarGrid {
+  display: grid !important;
+  grid-template-columns: repeat(7, minmax(0, 1fr)) !important;
+  gap: 5px !important;
+  justify-items: stretch !important;
+  align-items: center !important;
+}
+#visualCalendarGrid > * {
+  width: 100% !important;
+  min-width: 0 !important;
+  box-sizing: border-box !important;
+  text-align: center !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  margin: 0 !important;
+}
+@keyframes calRowSlideOut {
+  from { opacity: 0; transform: translateY(-10px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.cal-row-reveal {
+  animation: calRowSlideOut 0.8s ease forwards;
+}
 </style>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#06b6d4">
@@ -2045,7 +2070,7 @@ body.light-mode .kpi-ripple {
     <div class="card" id="builderCalendarCard" style="border:none;background:transparent;padding:6px 0;box-shadow:none;">
       <input type="date" id="builderFilterDate" class="hidden" onchange="draw()">
       <div style="display:flex;flex-direction:column;align-items:center;gap:6px;margin-bottom:6px;">
-        <div id="calMonthNavRow" style="display:none;align-items:center;justify-content:center;gap:8px;">
+        <div id="calMonthNavRow" style="display:flex;align-items:center;justify-content:center;gap:8px;">
           <button type="button" class="sm-btn" onclick="shiftCalMonth(-1)">◀</button>
           <b id="calMonthTitle" style="font-size:14px;min-width:130px;text-align:center;">Month</b>
           <button type="button" class="sm-btn" onclick="shiftCalMonth(1)">▶</button>
@@ -9335,55 +9360,70 @@ const ENABLE_QUICK_REPEAT_TRAY = true;
   });
 })();
 
-// Compressed Sun–Sat Weekly Calendar View + Animated Expand/Collapse Chevron in Daily Builder (v3.12.1)
+// Compressed Sun–Sat Weekly Calendar View + 0.8s Ease Outward Slide Animation + Always-Visible Month Selector (v3.12.4)
 (function initBuilderWeeklyCalendarCompress() {
   window._builderCalExpanded = false;
 
-  function applyBuilderCalendarCompression() {
-    const grid = document.getElementById('visualCalendarGrid');
-    const navRow = document.getElementById('calMonthNavRow');
-    const svg = document.getElementById('builderCalExpandSvg');
-    if (!grid) return;
-
-    const expanded = Boolean(window._builderCalExpanded);
-    if (navRow) navRow.style.display = expanded ? 'flex' : 'none';
-    if (svg) svg.style.transform = expanded ? 'rotate(180deg)' : 'rotate(0deg)';
-
-    const children = Array.from(grid.children);
-    if (children.length <= 7) return;
-
-    // First 7 cells are Sun..Sat weekday headers; remaining cells are day tiles in rows of 7
-    const headerCells = children.slice(0, 7);
-    const dayCells = children.slice(7);
-    headerCells.forEach(h => { h.style.display = ''; });
-
-    if (expanded) {
-      dayCells.forEach(c => { c.style.display = ''; });
-      return;
-    }
-
-    // Find which 7-day row contains the active/today date (fallback to current calendar week row)
+  function getActiveWeekRowIndex(dayCells) {
     const activeDateStr = (document.getElementById('builderFilterDate') && document.getElementById('builderFilterDate').value)
       || (document.getElementById('d') && document.getElementById('d').value)
       || (typeof todayStr !== 'undefined' ? todayStr : new Intl.DateTimeFormat('en-CA').format(new Date()));
     const targetDayNum = String(Number(activeDateStr.slice(8, 10)));
 
-    let targetRowIdx = 0;
     for (let r = 0; r < Math.ceil(dayCells.length / 7); r++) {
       const slice = dayCells.slice(r * 7, r * 7 + 7);
       const hasMatch = slice.some(cell => {
         const txt = (cell.textContent || '').trim().replace(/[^\d]/g, '');
         return txt === targetDayNum || cell.style.borderColor === 'var(--cyan)' || cell.classList.contains('active');
       });
-      if (hasMatch) {
-        targetRowIdx = r;
-        break;
-      }
+      if (hasMatch) return r;
+    }
+    return 0;
+  }
+
+  function applyBuilderCalendarCompression(animateReveal = false) {
+    const grid = document.getElementById('visualCalendarGrid');
+    const navRow = document.getElementById('calMonthNavRow');
+    const svg = document.getElementById('builderCalExpandSvg');
+    if (!grid) return;
+
+    const expanded = Boolean(window._builderCalExpanded);
+    if (navRow) navRow.style.display = 'flex';
+    if (svg) {
+      svg.style.transition = 'transform 0.8s ease';
+      svg.style.transform = expanded ? 'rotate(180deg)' : 'rotate(0deg)';
+    }
+
+    const children = Array.from(grid.children);
+    if (children.length <= 7) return;
+
+    const headerCells = children.slice(0, 7);
+    const dayCells = children.slice(7);
+    headerCells.forEach(h => { h.style.setProperty('display', 'flex', 'important'); });
+
+    const activeRow = getActiveWeekRowIndex(dayCells);
+
+    if (expanded) {
+      dayCells.forEach((c, i) => {
+        const rowIdx = Math.floor(i / 7);
+        c.style.setProperty('display', 'flex', 'important');
+        if (animateReveal && rowIdx !== activeRow) {
+          c.classList.remove('cal-row-reveal');
+          void c.offsetWidth;
+          c.classList.add('cal-row-reveal');
+        }
+      });
+      return;
     }
 
     dayCells.forEach((cell, i) => {
       const rowIdx = Math.floor(i / 7);
-      cell.style.display = (rowIdx === targetRowIdx) ? '' : 'none';
+      cell.classList.remove('cal-row-reveal');
+      if (rowIdx === activeRow) {
+        cell.style.setProperty('display', 'flex', 'important');
+      } else {
+        cell.style.setProperty('display', 'none', 'important');
+      }
     });
   }
 
@@ -9394,38 +9434,51 @@ const ENABLE_QUICK_REPEAT_TRAY = true;
     window._builderCalExpanded = nextState;
 
     if (!grid) {
-      applyBuilderCalendarCompression();
+      applyBuilderCalendarCompression(false);
       return;
     }
 
     if (nextState) {
-      // Smooth ease outward expansion
-      grid.style.maxHeight = '76px';
-      applyBuilderCalendarCompression();
+      const collapsedH = grid.offsetHeight || 72;
+      grid.style.transition = 'none';
+      grid.style.maxHeight = collapsedH + 'px';
+      applyBuilderCalendarCompression(true);
+      const fullH = grid.scrollHeight;
       requestAnimationFrame(() => {
-        grid.style.transition = 'max-height 0.34s ease';
-        grid.style.maxHeight = '360px';
+        requestAnimationFrame(() => {
+          grid.style.transition = 'max-height 0.8s ease';
+          grid.style.maxHeight = fullH + 'px';
+        });
       });
       setTimeout(() => {
-        if (window._builderCalExpanded) grid.style.maxHeight = 'none';
-      }, 360);
+        if (window._builderCalExpanded) {
+          grid.style.transition = '';
+          grid.style.maxHeight = 'none';
+        }
+      }, 820);
     } else {
-      // Smooth ease inward collapse back to current Sun-Sat week
-      grid.style.maxHeight = grid.scrollHeight + 'px';
+      const currentH = grid.offsetHeight || grid.scrollHeight;
       const svg = document.getElementById('builderCalExpandSvg');
-      const navRow = document.getElementById('calMonthNavRow');
-      if (svg) svg.style.transform = 'rotate(0deg)';
-      if (navRow) navRow.style.display = 'none';
+      if (svg) {
+        svg.style.transition = 'transform 0.8s ease';
+        svg.style.transform = 'rotate(0deg)';
+      }
+
+      grid.style.transition = 'none';
+      grid.style.maxHeight = currentH + 'px';
       requestAnimationFrame(() => {
-        grid.style.transition = 'max-height 0.34s ease';
-        grid.style.maxHeight = '76px';
+        requestAnimationFrame(() => {
+          grid.style.transition = 'max-height 0.8s ease';
+          grid.style.maxHeight = '72px';
+        });
       });
       setTimeout(() => {
         if (!window._builderCalExpanded) {
-          applyBuilderCalendarCompression();
+          applyBuilderCalendarCompression(false);
+          grid.style.transition = '';
           grid.style.maxHeight = 'none';
         }
-      }, 340);
+      }, 800);
     }
   };
 
@@ -9433,13 +9486,13 @@ const ENABLE_QUICK_REPEAT_TRAY = true;
   if (typeof origDraw === 'function') {
     window.draw = function() {
       const out = origDraw.apply(this, arguments);
-      applyBuilderCalendarCompression();
+      applyBuilderCalendarCompression(false);
       return out;
     };
   }
 
-  document.addEventListener('DOMContentLoaded', () => setTimeout(applyBuilderCalendarCompression, 300));
-  setTimeout(applyBuilderCalendarCompression, 700);
+  document.addEventListener('DOMContentLoaded', () => setTimeout(() => applyBuilderCalendarCompression(false), 300));
+  setTimeout(() => applyBuilderCalendarCompression(false), 700);
 })();
 
 
