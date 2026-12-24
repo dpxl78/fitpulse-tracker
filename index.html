@@ -1801,16 +1801,23 @@ body.light-mode .kpi-ripple {
   border-radius: 999px !important;
   -webkit-tap-highlight-color: transparent !important;
 }
-.cal-anchor-row > * {
-  position: relative;
-  aspect-ratio: 1 / 1 !important;
-  max-width: 40px !important;
-  max-height: 40px !important;
+#visualCalendarGrid .cal-anchor-row > div,
+#visualCalendarGrid .cal-anchor-row > button,
+#visualCalendarGrid .cal-anchor-row > * {
+  position: relative !important;
+  width: 42px !important;
+  height: 42px !important;
+  min-width: 42px !important;
+  min-height: 42px !important;
+  max-width: 42px !important;
+  max-height: 42px !important;
   margin: 0 auto !important;
+  padding: 0 !important;
   border-radius: 50% !important;
   box-shadow: none !important;
-  -webkit-mask-image: radial-gradient(circle, #000 72%, rgba(0,0,0,0.45) 88%, transparent 100%);
-  mask-image: radial-gradient(circle, #000 72%, rgba(0,0,0,0.45) 88%, transparent 100%);
+  overflow: hidden !important;
+  -webkit-mask-image: radial-gradient(circle, #000 62%, rgba(0,0,0,0.45) 82%, transparent 96%) !important;
+  mask-image: radial-gradient(circle, #000 62%, rgba(0,0,0,0.45) 82%, transparent 96%) !important;
 }
 #builderModalSheet {
   transition: height 0.26s cubic-bezier(0.22, 1, 0.36, 1);
