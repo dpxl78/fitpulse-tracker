@@ -9062,6 +9062,42 @@ if (typeof origGoResetReports === 'function') {
     window.reportAppError('Async Promise', reason);
   });
 
+  // Central App Watchtower: automatically catches any HTTP 4xx/5xx, API {status:'error'}, or console.error
+  const origFetch = window.fetch;
+  if (typeof origFetch === 'function') {
+    window.fetch = async function(input, init) {
+      const urlStr = typeof input === 'string' ? input : (input && input.url ? input.url : '');
+      const isLogCall = urlStr.includes('action=logError');
+      try {
+        const res = await origFetch.apply(this, arguments);
+        if (!isLogCall && res && !res.ok && res.status !== 401) {
+          window.reportAppError('Network HTTP ' + res.status, urlStr.split('?')[0].slice(-60));
+        } else if (!isLogCall && res && res.ok) {
+          res.clone().json().then(data => {
+            if (data && data.status === 'error' && data.message) {
+              window.reportAppError('API Misfire', data.message);
+            }
+          }).catch(() => {});
+        }
+        return res;
+      } catch (netErr) {
+        if (!isLogCall) {
+          window.reportAppError('Fetch Failure', (netErr && netErr.message ? netErr.message : 'Network error') + ' (' + urlStr.split('?')[0].slice(-40) + ')');
+        }
+        throw netErr;
+      }
+    };
+  }
+
+  const origConsoleError = console.error;
+  console.error = function() {
+    try {
+      const msg = Array.from(arguments).map(a => (typeof a === 'object' ? JSON.stringify(a) : String(a))).join(' ');
+      if (msg && !msg.includes('favicon.ico')) window.reportAppError('Console Error', msg);
+    } catch (e) {}
+    return origConsoleError.apply(this, arguments);
+  };
+
   // Show one-time consent prompt 4 seconds after user signs into Dashboard
   setInterval(() => {
     const vLogin = document.getElementById('vLogin');
