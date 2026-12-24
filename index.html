@@ -9712,89 +9712,65 @@ const ENABLE_QUICK_REPEAT_TRAY = window.isFeatureEnabled('QUICK_REPEAT_TRAY');
     const above = document.getElementById('calAboveWeeks');
     const below = document.getElementById('calBelowWeeks');
     const snapCurve = 'cubic-bezier(0.22, 1, 0.36, 1)';
-    [above, below].forEach((grp, idx) => {
+    [above, below].forEach((grp) => {
       if (!grp) return;
       if (!grp.children.length) {
         grp.style.display = 'none';
         return;
       }
-      const isAbove = idx === 0;
-      const slideOffset = isAbove ? '8px' : '-8px';
 
       if (!animate) {
         grp.style.transition = 'none';
         grp.style.display = expanded ? 'flex' : 'none';
+        grp.style.maxHeight = expanded ? 'none' : '0px';
         grp.style.opacity = expanded ? '1' : '0';
-        grp.style.transform = expanded ? 'translateY(0)' : `translateY(${slideOffset})`;
+        grp.style.marginTop = expanded ? '0px' : '-5px';
       } else if (expanded) {
         grp.style.transition = 'none';
         grp.style.display = 'flex';
+        grp.style.maxHeight = '0px';
         grp.style.opacity = '0';
-        grp.style.transform = `translateY(${slideOffset}) scaleY(0.94)`;
-        grp.style.transformOrigin = isAbove ? 'bottom center' : 'top center';
+        grp.style.marginTop = '-5px';
+        const targetH = grp.scrollHeight;
         requestAnimationFrame(() => {
           requestAnimationFrame(() => {
-            grp.style.transition = `transform 0.26s ${snapCurve}, opacity 0.22s ease`;
+            grp.style.transition = `max-height 0.36s ${snapCurve}, opacity 0.28s ease, margin-top 0.36s ${snapCurve}`;
+            grp.style.maxHeight = targetH + 'px';
             grp.style.opacity = '1';
-            grp.style.transform = 'translateY(0) scaleY(1)';
+            grp.style.marginTop = '0px';
           });
         });
+        setTimeout(() => {
+          if (window._builderCalExpanded) {
+            grp.style.transition = '';
+            grp.style.maxHeight = 'none';
+          }
+        }, 380);
       } else {
-        grp.style.transformOrigin = isAbove ? 'bottom center' : 'top center';
-        grp.style.transition = `transform 0.36s ${snapCurve}, opacity 0.3s ease`;
-        grp.style.opacity = '0';
-        grp.style.transform = `translateY(${slideOffset}) scaleY(0.94)`;
+        const currentH = grp.scrollHeight;
+        grp.style.transition = 'none';
+        grp.style.maxHeight = currentH + 'px';
+        grp.style.opacity = '1';
+        grp.style.marginTop = '0px';
+        requestAnimationFrame(() => {
+          requestAnimationFrame(() => {
+            grp.style.transition = `max-height 0.36s ${snapCurve}, opacity 0.26s ease, margin-top 0.36s ${snapCurve}`;
+            grp.style.maxHeight = '0px';
+            grp.style.opacity = '0';
+            grp.style.marginTop = '-5px';
+          });
+        });
         setTimeout(() => {
           if (!window._builderCalExpanded) grp.style.display = 'none';
-        }, 360);
+        }, 370);
       }
     });
   }
 
   window.toggleBuilderCalendarExpand = function(ev) {
     if (ev) ev.stopPropagation();
-    const sheet = document.getElementById('builderModalSheet');
-    const above = document.getElementById('calAboveWeeks');
-    const below = document.getElementById('calBelowWeeks');
-    const startH = sheet ? sheet.offsetHeight : 0;
-
-    // Measure collapsible height before toggling so collapse endH is exact immediately
-    const collapsibleH = ((above && above.style.display !== 'none') ? above.offsetHeight + 4 : 0)
-      + ((below && below.style.display !== 'none') ? below.offsetHeight + 4 : 0);
-
-    if (sheet && startH > 0) {
-      sheet.style.transition = 'none';
-      sheet.style.height = startH + 'px';
-      sheet.style.overflow = 'hidden';
-    }
-
-    const expanding = !window._builderCalExpanded;
-    window._builderCalExpanded = expanding;
+    window._builderCalExpanded = !window._builderCalExpanded;
     structureAnchoredCalendar(true);
-
-    if (sheet && startH > 0) {
-      let endH = startH;
-      if (expanding) {
-        sheet.style.height = 'auto';
-        endH = sheet.offsetHeight;
-        sheet.style.height = startH + 'px';
-      } else {
-        endH = Math.max(200, startH - collapsibleH);
-      }
-
-      requestAnimationFrame(() => {
-        requestAnimationFrame(() => {
-          sheet.style.transition = 'height 0.36s cubic-bezier(0.22, 1, 0.36, 1)';
-          sheet.style.height = endH + 'px';
-        });
-      });
-
-      setTimeout(() => {
-        sheet.style.transition = '';
-        sheet.style.height = '';
-        sheet.style.overflow = '';
-      }, 375);
-    }
   };
 
   const origDraw = window.draw;
