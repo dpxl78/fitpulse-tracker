@@ -1830,6 +1830,34 @@ body.light-mode .kpi-ripple {
   will-change: transform, opacity;
   transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s ease;
 }
+#topAvatarBtn {
+  position: relative !important;
+  overflow: visible !important;
+}
+#topAvatarBtn::before {
+  content: '';
+  position: absolute;
+  inset: -3px;
+  border-radius: 50%;
+  padding: 2.5px;
+  background: #10b981;
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
+  transition: background 0.35s ease, opacity 0.3s ease;
+}
+#topAvatarBtn.is-syncing::before {
+  background: conic-gradient(from 0deg, #059669, #10b981, #34d399, #a7f3d0, #047857, #059669);
+  animation: fpAvatarRingSpin 1.05s linear infinite;
+}
+#topAvatarBtn.is-offline::before {
+  background: #5b7268;
+  animation: none;
+}
+@keyframes fpAvatarRingSpin {
+  to { transform: rotate(360deg); }
+}
 </style>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#06b6d4">
@@ -9167,35 +9195,53 @@ if (typeof origGoResetReports === 'function') {
     return out;
   };
 })();
-// Seamless Dormant Session Restore Splash + 1-Second Auto Android Step Sync (v3.16.0)
+// Seamless Background Session Restore + Multi-Shade Spinning Green Avatar Ring + 1-Second Step Sync (v3.17.0)
 (function initSeamlessResumeAndAutoStepSync() {
-  let lastActiveAt = Date.now();
   let isRestoringSession = false;
+  let activeSyncDepth = 0;
 
-  function showSessionRestoreSplash(show) {
-    let splash = document.getElementById('fpSessionRestoreSplash');
-    if (!show) {
-      if (splash) {
-        splash.style.opacity = '0';
-        setTimeout(() => splash && splash.remove(), 260);
+  window.setAvatarRingSyncing = function(isSyncing) {
+    const avatarBtn = document.getElementById('topAvatarBtn');
+    if (!avatarBtn) return;
+    if (isSyncing) {
+      activeSyncDepth++;
+      avatarBtn.classList.remove('is-offline');
+      avatarBtn.classList.add('is-syncing');
+    } else {
+      activeSyncDepth = Math.max(0, activeSyncDepth - 1);
+      if (activeSyncDepth === 0) {
+        avatarBtn.classList.remove('is-syncing');
+        syncAvatarOfflineState();
       }
-      return;
     }
-    if (!splash) {
-      splash = document.createElement('div');
-      splash.id = 'fpSessionRestoreSplash';
-      splash.style.cssText = 'position:fixed;inset:0;z-index:26000;background:rgba(2,6,23,0.72);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;opacity:0;transition:opacity 0.22s ease;';
-      splash.innerHTML = `
-        <div style="width:36px;height:36px;border-radius:50%;border:3px solid rgba(56,189,248,0.22);border-top-color:var(--cyan);animation:fpSpin 0.8s linear infinite;"></div>
-        <div style="font-size:13.5px;font-weight:500;color:var(--text);letter-spacing:0.2px;">Restoring your session...</div>
-      `;
-      document.body.appendChild(splash);
-      requestAnimationFrame(() => { splash.style.opacity = '1'; });
+  };
+
+  function syncAvatarOfflineState() {
+    const avatarBtn = document.getElementById('topAvatarBtn');
+    if (!avatarBtn) return;
+    if (!navigator.onLine) {
+      avatarBtn.classList.remove('is-syncing');
+      avatarBtn.classList.add('is-offline');
+    } else {
+      avatarBtn.classList.remove('is-offline');
     }
   }
 
-  async function silentRefreshExpiredSession(showSplash) {
-    if (isRestoringSession) return;
+  // Wrap sync() so the multi-shade green ring spins around the avatar during every sync
+  const origSync = window.sync;
+  if (typeof origSync === 'function') {
+    window.sync = async function() {
+      window.setAvatarRingSyncing(true);
+      try {
+        return await origSync.apply(this, arguments);
+      } finally {
+        setTimeout(() => window.setAvatarRingSyncing(false), 450);
+      }
+    };
+  }
+
+  async function silentRefreshExpiredSession() {
+    if (isRestoringSession || !navigator.onLine) return;
     if (localStorage.getItem('fpKeepSignedIn') !== '1') return;
 
     const exp = Number(localStorage.getItem('fpGoogleTokenExp') || 0);
@@ -9203,42 +9249,43 @@ if (typeof origGoResetReports === 'function') {
       (typeof googleAccessToken !== 'undefined' && googleAccessToken) &&
       exp > Date.now() + 120000
     );
-    if (tokenStillFresh) return;
+    if (tokenStillFresh) {
+      if (typeof sync === 'function') sync();
+      return;
+    }
+
+    const isNative = Boolean(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
+    const plugins = (window.Capacitor && window.Capacitor.Plugins) || {};
+    const SocialLogin = plugins.SocialLogin || plugins.CapacitorSocialLogin;
+
+    // On Web Browser, never auto-open a disruptive Google OAuth popup on load
+    if (!isNative || !SocialLogin) return;
 
     isRestoringSession = true;
-    if (showSplash) showSessionRestoreSplash(true);
+    window.setAvatarRingSyncing(true);
     try {
-      const isNative = Boolean(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
-      const plugins = (window.Capacitor && window.Capacitor.Plugins) || {};
-      const SocialLogin = plugins.SocialLogin || plugins.CapacitorSocialLogin;
-
-      if (isNative && SocialLogin) {
-        // Silent 1-account restore without showing account picker when possible
-        const apiBase = ['https://', 'www.', 'googleapis.com', '/auth/'].join('');
-        const res = await SocialLogin.login({
-          provider: 'google',
-          options: {
-            scopes: [apiBase + 'drive.file', apiBase + 'userinfo.profile', apiBase + 'userinfo.email'],
-            filterByAuthorizedAccounts: true
-          }
-        });
-        const result = (res && res.result) || res || {};
-        const tokenObj = result.accessToken || {};
-        const token = typeof tokenObj === 'string' ? tokenObj : (tokenObj.token || result.token || '');
-        if (token) {
-          if (typeof googleAccessToken !== 'undefined') googleAccessToken = token;
-          localStorage.setItem('fpGoogleToken', token);
-          localStorage.setItem('fpGoogleTokenExp', String(Date.now() + 3500 * 1000));
-          if (typeof sync === 'function') await sync();
+      const apiBase = ['https://', 'www.', 'googleapis.com', '/auth/'].join('');
+      const res = await SocialLogin.login({
+        provider: 'google',
+        options: {
+          scopes: [apiBase + 'drive.file', apiBase + 'userinfo.profile', apiBase + 'userinfo.email'],
+          filterByAuthorizedAccounts: true
         }
-      } else if (typeof signInWithGoogle === 'function') {
-        await signInWithGoogle('', false);
+      });
+      const result = (res && res.result) || res || {};
+      const tokenObj = result.accessToken || {};
+      const token = typeof tokenObj === 'string' ? tokenObj : (tokenObj.token || result.token || '');
+      if (token) {
+        if (typeof googleAccessToken !== 'undefined') googleAccessToken = token;
+        localStorage.setItem('fpGoogleToken', token);
+        localStorage.setItem('fpGoogleTokenExp', String(Date.now() + 3500 * 1000));
+        if (typeof sync === 'function') await sync();
       }
     } catch (e) {
-      // Keep cached dashboard accessible offline/transiently without forcing logout
+      // Keep cached dashboard usable without popup interruption
     } finally {
       isRestoringSession = false;
-      if (showSplash) showSessionRestoreSplash(false);
+      setTimeout(() => window.setAvatarRingSyncing(false), 450);
     }
   }
 
@@ -9250,35 +9297,33 @@ if (typeof origGoResetReports === 'function') {
     }, delayMs);
   }
 
-  async function handleAppWakeOrOpen(fromDormant) {
-    const awayMs = Date.now() - lastActiveAt;
-    lastActiveAt = Date.now();
-    const wasDormant = fromDormant || awayMs > 5 * 60 * 1000; // >5 mins away
-
-    await silentRefreshExpiredSession(wasDormant);
+  async function handleAppWakeOrOpen() {
+    syncAvatarOfflineState();
+    await silentRefreshExpiredSession();
     scheduleAutoStepSync(1000);
   }
 
+  window.addEventListener('online', () => {
+    syncAvatarOfflineState();
+    silentRefreshExpiredSession();
+  });
+  window.addEventListener('offline', syncAvatarOfflineState);
+
   document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'hidden') {
-      lastActiveAt = Date.now();
-    } else if (document.visibilityState === 'visible') {
-      handleAppWakeOrOpen(true);
+    if (document.visibilityState === 'visible') {
+      handleAppWakeOrOpen();
     }
   });
 
   if (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.App && typeof window.Capacitor.Plugins.App.addListener === 'function') {
     window.Capacitor.Plugins.App.addListener('appStateChange', (state) => {
-      if (state && state.isActive) {
-        handleAppWakeOrOpen(true);
-      } else {
-        lastActiveAt = Date.now();
-      }
+      if (state && state.isActive) handleAppWakeOrOpen();
     });
   }
 
   document.addEventListener('DOMContentLoaded', () => {
-    handleAppWakeOrOpen(false);
+    syncAvatarOfflineState();
+    handleAppWakeOrOpen();
   });
 })();
 
