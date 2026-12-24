@@ -1759,13 +1759,14 @@ body.light-mode .kpi-ripple {
   box-shadow: none !important;
 }
 #topSettingsBtn {
-  transition: transform 0.28s ease, color 0.28s ease, border-color 0.28s ease;
+  transition: transform 0.28s ease, color 0.28s ease, border-color 0.28s ease, background 0.28s ease;
   transform-origin: center center;
 }
 #topSettingsBtn.is-settings-active {
-  transform: scale(1.12);
-  color: var(--cyan);
-  border-color: var(--cyan);
+  transform: scale(1.18) !important;
+  color: var(--cyan) !important;
+  border-color: var(--cyan) !important;
+  background: rgba(56, 189, 248, 0.14) !important;
 }
 </style>
 <link rel="manifest" href="manifest.json">
@@ -8338,13 +8339,19 @@ if (typeof origGoResetReports === 'function') {
       }
       const gearBtn = document.getElementById('topSettingsBtn');
       if (gearBtn) {
-        gearBtn.style.transition = 'transform 0.28s ease, color 0.28s ease, border-color 0.28s ease';
+        gearBtn.style.transition = 'transform 0.28s ease, color 0.28s ease, border-color 0.28s ease, background 0.28s ease';
         if (screen === 'set') {
           gearBtn.classList.add('is-settings-active');
-          gearBtn.style.transform = 'scale(1.12)';
+          gearBtn.style.transform = 'scale(1.18)';
+          gearBtn.style.color = 'var(--cyan)';
+          gearBtn.style.borderColor = 'var(--cyan)';
+          gearBtn.style.background = 'rgba(56, 189, 248, 0.14)';
         } else {
           gearBtn.classList.remove('is-settings-active');
           gearBtn.style.transform = 'scale(1)';
+          gearBtn.style.color = 'var(--text)';
+          gearBtn.style.borderColor = '';
+          gearBtn.style.background = '';
         }
       }
       return out;
