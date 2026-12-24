@@ -9581,11 +9581,6 @@ const ENABLE_QUICK_REPEAT_TRAY = window.isFeatureEnabled('QUICK_REPEAT_TRAY');
       const resBox = document.getElementById('res');
       if (resBox) resBox.style.display = 'none';
 
-      const modalBackdrop = document.getElementById('builderModalBackdrop');
-      if (modalBackdrop) {
-        modalBackdrop.style.alignItems = 'flex-start';
-        modalBackdrop.style.paddingTop = '20px';
-      }
       renderQuickCategoryTray();
       trayBox.dataset.open = '1';
       trayBox.style.maxHeight = '230px';
@@ -9608,11 +9603,6 @@ const ENABLE_QUICK_REPEAT_TRAY = window.isFeatureEnabled('QUICK_REPEAT_TRAY');
       if (trayBox.dataset.open !== '1') {
         const belowWrap = document.getElementById('builderBelowSearchWrap');
         if (belowWrap) belowWrap.style.display = '';
-        const modalBackdrop = document.getElementById('builderModalBackdrop');
-        if (modalBackdrop) {
-          modalBackdrop.style.alignItems = '';
-          modalBackdrop.style.paddingTop = '';
-        }
       }
     }, 240);
   };
