@@ -7763,10 +7763,11 @@ function clearBuilderSearch() {
         : (el.textContent || '').trim();
       if (!currentText) return;
 
+      const stepGoalLabel = id === 'sSteps' ? ('/' + Number(el.dataset.stepGoal || 8000).toLocaleString()) : '';
       if (prevValues[id] === undefined) {
         prevValues[id] = currentText;
         if (id === 'sSteps') {
-          el.innerHTML = `${currentText} <span style="font-size:0.52em;font-weight:600;color:var(--muted);letter-spacing:0;">/10,000</span>`;
+          el.innerHTML = `${currentText} <span style="font-size:0.52em;font-weight:600;color:var(--muted);letter-spacing:0;">${stepGoalLabel}</span>`;
         }
         return;
       }
@@ -7781,7 +7782,7 @@ function clearBuilderSearch() {
       if (id === 'sSteps') {
         const goalSpan = document.createElement('span');
         goalSpan.style.cssText = 'font-size:0.52em;font-weight:600;color:var(--muted);letter-spacing:0;margin-left:4px;';
-        goalSpan.textContent = '/10,000';
+        goalSpan.textContent = stepGoalLabel;
         el.appendChild(goalSpan);
       }
     });
@@ -8698,15 +8699,15 @@ if (typeof origGoResetReports === 'function') {
         cur.setDate(sun.getDate() + i);
         set.add(new Intl.DateTimeFormat('en-CA').format(cur));
       }
-      return { dates: set, monthPrefix: null, goal: 70000 };
+      return { dates: set, monthPrefix: null, goal: 56000 };
     }
     if (mode === 'monthly') {
       const prefix = anchorDate.slice(0, 7);
       const [yr, mo] = prefix.split('-').map(Number);
       const daysInMo = (yr && mo) ? new Date(yr, mo, 0).getDate() : 30;
-      return { dates: null, monthPrefix: prefix, goal: daysInMo * 10000 };
+      return { dates: null, monthPrefix: prefix, goal: daysInMo * 8000 };
     }
-    return { dates: new Set([anchorDate]), monthPrefix: null, goal: 10000 };
+    return { dates: new Set([anchorDate]), monthPrefix: null, goal: 8000 };
   }
 
   function refreshStepsCard() {
