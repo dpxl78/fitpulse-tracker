@@ -1792,16 +1792,27 @@ body.light-mode .kpi-ripple {
   justify-content: center !important;
   margin: 0 !important;
 }
+#quickCatTabs button,
+#quickCatTabs button:focus,
+#quickCatTabs button:focus-visible,
+#quickCatTabs button:active {
+  outline: none !important;
+  box-shadow: none !important;
+  border-radius: 999px !important;
+  -webkit-tap-highlight-color: transparent !important;
+}
+.cal-anchor-row > * {
+  position: relative;
+  border-radius: 50% !important;
+  box-shadow: 0 0 8px 2px rgba(56, 189, 248, 0.14) !important;
+}
 .cal-expand-group {
   display: flex;
   flex-direction: column;
   gap: 4px;
   overflow: hidden;
-  transition: max-height 0.46s cubic-bezier(0.34, 1.32, 0.64, 1), opacity 0.34s ease-in-out;
-}
-.cal-expand-group.is-feathering {
-  -webkit-mask-image: linear-gradient(to bottom, transparent 0px, #000 2px, #000 calc(100% - 2px), transparent 100%);
-  mask-image: linear-gradient(to bottom, transparent 0px, #000 2px, #000 calc(100% - 2px), transparent 100%);
+  will-change: transform, opacity;
+  transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s ease;
 }
 </style>
 <link rel="manifest" href="manifest.json">
@@ -9234,19 +9245,22 @@ const ENABLE_QUICK_REPEAT_TRAY = window.isFeatureEnabled('QUICK_REPEAT_TRAY');
     marqueeTimers = [];
   }
 
-  // Strictly match items logged under the exact selected category (no cross-meal bleeding)
+  // Match items by MealType (Breakfast/Lunch/Dinner/Snack) or Exercise/Workout strictly
   function getTopThreeForCategory(cat) {
     const isWorkout = cat === 'Workout';
+    const targetCat = cat.toLowerCase();
     const scoreMap = new Map();
 
     if (Array.isArray(logs)) {
       logs.forEach(l => {
         if (!l || !l.Item) return;
-        const rowType = String(l.Type || '').trim();
+        const rowType = String(l.Type || '').trim().toLowerCase();
+        const rowMeal = String(l.MealType || l.Category || '').trim().toLowerCase();
         const matches = isWorkout
-          ? (rowType.toLowerCase() === 'exercise' || rowType.toLowerCase() === 'workout')
-          : (rowType.toLowerCase() === cat.toLowerCase());
+          ? (rowType === 'exercise' || rowType === 'workout' || rowMeal === 'exercise' || rowMeal === 'workout')
+          : (rowType !== 'exercise' && rowType !== 'workout' && (rowMeal === targetCat || rowType === targetCat));
         if (!matches) return;
+
         const cleanName = String(l.Item).trim();
         const key = cleanName.toLowerCase();
         if (!scoreMap.has(key)) {
@@ -9260,13 +9274,42 @@ const ENABLE_QUICK_REPEAT_TRAY = window.isFeatureEnabled('QUICK_REPEAT_TRAY');
             chol: Math.round(Number(l.Cholesterol) || 0),
             qty: 1,
             unit: isWorkout ? 'min' : 'serving',
-            score: 1
+            score: 2
           });
         } else {
           const cur = scoreMap.get(key);
-          cur.score += 1;
+          cur.score += 2;
           cur.cal = Math.round(Number(l.Calories) || cur.cal);
           cur.prot = Math.round(Number(l.Protein) || cur.prot);
+        }
+      });
+    }
+
+    // Backfill from saved Ingredients DB matching type (never mixing Exercise into Food)
+    if (scoreMap.size < 3 && Array.isArray(ings)) {
+      ings.forEach(it => {
+        if (!it || !it.Name) return;
+        const itemType = String(it.Type || 'Food').trim().toLowerCase();
+        const itemMeal = String(it.MealType || it.Category || '').trim().toLowerCase();
+        if (isWorkout && itemType !== 'exercise' && itemType !== 'workout') return;
+        if (!isWorkout && (itemType === 'exercise' || itemType === 'workout')) return;
+        if (!isWorkout && itemMeal && itemMeal !== targetCat) return;
+
+        const cleanName = String(it.Name).trim();
+        const key = cleanName.toLowerCase();
+        if (!scoreMap.has(key)) {
+          scoreMap.set(key, {
+            name: cleanName,
+            type: isWorkout ? 'Exercise' : 'Food',
+            cal: Math.round(Number(it.Calories) || 0),
+            prot: Math.round(Number(it.Protein) || 0),
+            satFat: Number(it.SatFat) || 0,
+            transFat: Number(it.TransFat) || 0,
+            chol: Math.round(Number(it.Cholesterol) || 0),
+            qty: 1,
+            unit: isWorkout ? 'min' : 'serving',
+            score: 1
+          });
         }
       });
     }
@@ -9327,7 +9370,7 @@ const ENABLE_QUICK_REPEAT_TRAY = window.isFeatureEnabled('QUICK_REPEAT_TRAY');
         tab.type = 'button';
         tab.dataset.cat = cat;
         tab.textContent = cat;
-        tab.style.cssText = 'position:relative;z-index:1;border:none;background:transparent;font-size:11.5px;padding:4px 9px;border-radius:999px;cursor:pointer;white-space:nowrap;transition:color 0.2s ease;';
+        tab.style.cssText = 'position:relative;z-index:1;border:none;outline:none;-webkit-tap-highlight-color:transparent;background:transparent;font-size:11.5px;padding:4px 9px;border-radius:999px;cursor:pointer;white-space:nowrap;transition:color 0.18s ease;';
         tab.onclick = (e) => { e.stopPropagation(); activeCat = cat; renderQuickCategoryTray(); };
         tabsEl.appendChild(tab);
       });
@@ -9539,59 +9582,42 @@ const ENABLE_QUICK_REPEAT_TRAY = window.isFeatureEnabled('QUICK_REPEAT_TRAY');
 
     const above = document.getElementById('calAboveWeeks');
     const below = document.getElementById('calBelowWeeks');
-    const rubberCurve = 'cubic-bezier(0.34, 1.32, 0.64, 1)';
-    [above, below].forEach(grp => {
+    const snapCurve = 'cubic-bezier(0.22, 1, 0.36, 1)';
+    [above, below].forEach((grp, idx) => {
       if (!grp) return;
       if (!grp.children.length) {
         grp.style.display = 'none';
         return;
       }
-      grp.style.display = 'flex';
+      const isAbove = idx === 0;
+      const slideOffset = isAbove ? '8px' : '-8px';
+
       if (!animate) {
-        grp.classList.remove('is-feathering');
         grp.style.transition = 'none';
-        grp.style.maxHeight = expanded ? 'none' : '0px';
+        grp.style.display = expanded ? 'flex' : 'none';
         grp.style.opacity = expanded ? '1' : '0';
-        grp.style.marginTop = expanded ? '' : '-5px';
+        grp.style.transform = expanded ? 'translateY(0)' : `translateY(${slideOffset})`;
       } else if (expanded) {
-        grp.classList.add('is-feathering');
         grp.style.transition = 'none';
-        grp.style.maxHeight = '0px';
+        grp.style.display = 'flex';
         grp.style.opacity = '0';
-        grp.style.marginTop = '-5px';
-        const fullH = grp.scrollHeight + 4;
+        grp.style.transform = `translateY(${slideOffset}) scaleY(0.94)`;
+        grp.style.transformOrigin = isAbove ? 'bottom center' : 'top center';
         requestAnimationFrame(() => {
           requestAnimationFrame(() => {
-            grp.style.transition = `max-height 0.46s ${rubberCurve}, opacity 0.34s ease-in-out, margin-top 0.46s ${rubberCurve}`;
-            grp.style.maxHeight = fullH + 'px';
+            grp.style.transition = `transform 0.26s ${snapCurve}, opacity 0.22s ease`;
             grp.style.opacity = '1';
-            grp.style.marginTop = '0px';
+            grp.style.transform = 'translateY(0) scaleY(1)';
           });
         });
-        setTimeout(() => {
-          if (window._builderCalExpanded) {
-            grp.style.maxHeight = 'none';
-            grp.classList.remove('is-feathering');
-          }
-        }, 480);
       } else {
-        grp.classList.add('is-feathering');
-        const curH = grp.scrollHeight + 4;
-        grp.style.transition = 'none';
-        grp.style.maxHeight = curH + 'px';
-        grp.style.opacity = '1';
-        grp.style.marginTop = '0px';
-        requestAnimationFrame(() => {
-          requestAnimationFrame(() => {
-            grp.style.transition = 'max-height 0.42s ease-in-out, opacity 0.32s ease-in-out, margin-top 0.42s ease-in-out';
-            grp.style.maxHeight = '0px';
-            grp.style.opacity = '0';
-            grp.style.marginTop = '-5px';
-          });
-        });
+        grp.style.transformOrigin = isAbove ? 'bottom center' : 'top center';
+        grp.style.transition = `transform 0.22s ${snapCurve}, opacity 0.18s ease`;
+        grp.style.opacity = '0';
+        grp.style.transform = `translateY(${slideOffset}) scaleY(0.94)`;
         setTimeout(() => {
-          if (!window._builderCalExpanded) grp.classList.remove('is-feathering');
-        }, 440);
+          if (!window._builderCalExpanded) grp.style.display = 'none';
+        }, 220);
       }
     });
   }
