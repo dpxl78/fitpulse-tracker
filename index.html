@@ -1778,6 +1778,8 @@ body.light-mode .kpi-ripple {
   grid-template-columns: repeat(7, minmax(0, 1fr)) !important;
   gap: 5px !important;
   width: 100% !important;
+  padding: 3px 0 !important;
+  box-sizing: border-box !important;
 }
 .cal-7col-row > * {
   width: 100% !important;
@@ -1793,9 +1795,13 @@ body.light-mode .kpi-ripple {
 .cal-expand-group {
   display: flex;
   flex-direction: column;
-  gap: 5px;
+  gap: 4px;
   overflow: hidden;
-  transition: max-height 0.38s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.3s ease;
+  transition: max-height 0.46s cubic-bezier(0.34, 1.32, 0.64, 1), opacity 0.34s ease-in-out;
+}
+.cal-expand-group.is-feathering {
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0px, #000 2px, #000 calc(100% - 2px), transparent 100%);
+  mask-image: linear-gradient(to bottom, transparent 0px, #000 2px, #000 calc(100% - 2px), transparent 100%);
 }
 </style>
 <link rel="manifest" href="manifest.json">
@@ -9459,6 +9465,7 @@ const ENABLE_QUICK_REPEAT_TRAY = true;
 
     const above = document.getElementById('calAboveWeeks');
     const below = document.getElementById('calBelowWeeks');
+    const rubberCurve = 'cubic-bezier(0.34, 1.32, 0.64, 1)';
     [above, below].forEach(grp => {
       if (!grp) return;
       if (!grp.children.length) {
@@ -9467,41 +9474,50 @@ const ENABLE_QUICK_REPEAT_TRAY = true;
       }
       grp.style.display = 'flex';
       if (!animate) {
+        grp.classList.remove('is-feathering');
         grp.style.transition = 'none';
         grp.style.maxHeight = expanded ? 'none' : '0px';
         grp.style.opacity = expanded ? '1' : '0';
         grp.style.marginTop = expanded ? '' : '-5px';
       } else if (expanded) {
+        grp.classList.add('is-feathering');
         grp.style.transition = 'none';
         grp.style.maxHeight = '0px';
         grp.style.opacity = '0';
         grp.style.marginTop = '-5px';
-        const fullH = grp.scrollHeight;
+        const fullH = grp.scrollHeight + 4;
         requestAnimationFrame(() => {
           requestAnimationFrame(() => {
-            grp.style.transition = 'max-height 0.38s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.3s ease, margin-top 0.38s cubic-bezier(0.22, 1, 0.36, 1)';
+            grp.style.transition = `max-height 0.46s ${rubberCurve}, opacity 0.34s ease-in-out, margin-top 0.46s ${rubberCurve}`;
             grp.style.maxHeight = fullH + 'px';
             grp.style.opacity = '1';
             grp.style.marginTop = '0px';
           });
         });
         setTimeout(() => {
-          if (window._builderCalExpanded) grp.style.maxHeight = 'none';
-        }, 400);
+          if (window._builderCalExpanded) {
+            grp.style.maxHeight = 'none';
+            grp.classList.remove('is-feathering');
+          }
+        }, 480);
       } else {
-        const curH = grp.scrollHeight;
+        grp.classList.add('is-feathering');
+        const curH = grp.scrollHeight + 4;
         grp.style.transition = 'none';
         grp.style.maxHeight = curH + 'px';
         grp.style.opacity = '1';
         grp.style.marginTop = '0px';
         requestAnimationFrame(() => {
           requestAnimationFrame(() => {
-            grp.style.transition = 'max-height 0.38s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.28s ease, margin-top 0.38s cubic-bezier(0.22, 1, 0.36, 1)';
+            grp.style.transition = 'max-height 0.42s ease-in-out, opacity 0.32s ease-in-out, margin-top 0.42s ease-in-out';
             grp.style.maxHeight = '0px';
             grp.style.opacity = '0';
             grp.style.marginTop = '-5px';
           });
         });
+        setTimeout(() => {
+          if (!window._builderCalExpanded) grp.classList.remove('is-feathering');
+        }, 440);
       }
     });
   }
