@@ -1795,11 +1795,7 @@ body.light-mode .kpi-ripple {
   flex-direction: column;
   gap: 5px;
   overflow: hidden;
-  transition: max-height 0.65s ease, opacity 0.55s ease;
-}
-.cal-expand-group.is-animating {
-  -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 14px, #000 calc(100% - 14px), transparent 100%);
-  mask-image: linear-gradient(to bottom, transparent 0%, #000 14px, #000 calc(100% - 14px), transparent 100%);
+  transition: max-height 0.38s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.3s ease;
 }
 </style>
 <link rel="manifest" href="manifest.json">
@@ -2090,11 +2086,11 @@ body.light-mode .kpi-ripple {
           <span><b style="color:#10b981;">◎</b> 3 Meals + Exercise</span>
         </div>
       </div>
-      <div style="display:flex;align-items:flex-start;gap:6px;margin-bottom:12px;">
-        <div id="visualCalendarGrid" style="flex:1;min-width:0;display:grid;grid-template-columns:repeat(7,1fr);gap:5px;background:transparent;padding:4px 0;border:none;overflow:hidden;transition:max-height 0.34s ease, opacity 0.28s ease;"></div>
-        <button type="button" id="btnToggleBuilderCalExpand" onclick="toggleBuilderCalendarExpand(event)" title="Expand or collapse full calendar" aria-label="Expand or collapse full calendar" style="width:28px;height:36px;min-height:36px;padding:0;border:none;border-radius:9px;background:rgba(56,189,248,0.12);color:var(--cyan);display:inline-flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0;margin-top:22px;">
-          <svg id="builderCalExpandSvg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="display:block;transition:transform 0.34s ease;"><polyline points="6 9 12 15 18 9"/></svg>
-        </button>
+      <div style="margin-bottom:12px;">
+        <div id="visualCalendarGrid" style="width:100%;display:flex;flex-direction:column;gap:5px;background:transparent;padding:4px 0;border:none;"></div>
+        <div style="display:flex;justify-content:center;margin-top:6px;">
+          <button type="button" id="btnToggleBuilderCalExpand" onclick="toggleBuilderCalendarExpand(event)" style="background:transparent;border:none;padding:4px 14px;min-height:26px;color:var(--cyan);font-size:12px;font-weight:500;letter-spacing:0.3px;cursor:pointer;transition:opacity 0.22s ease, transform 0.22s ease;">Expand</button>
+        </div>
       </div>
       <div id="builderTodayList"></div>
     </div>
@@ -9391,14 +9387,22 @@ const ENABLE_QUICK_REPEAT_TRAY = true;
   function structureAnchoredCalendar(animate = false) {
     const grid = document.getElementById('visualCalendarGrid');
     const navRow = document.getElementById('calMonthNavRow');
-    const svg = document.getElementById('builderCalExpandSvg');
+    const toggleLblBtn = document.getElementById('btnToggleBuilderCalExpand');
     if (!grid) return;
 
     const expanded = Boolean(window._builderCalExpanded);
     if (navRow) navRow.style.display = 'flex';
-    if (svg) {
-      svg.style.transition = 'transform 0.65s ease';
-      svg.style.transform = expanded ? 'rotate(180deg)' : 'rotate(0deg)';
+    if (toggleLblBtn) {
+      const nextWord = expanded ? 'Collapse' : 'Expand';
+      if (toggleLblBtn.textContent !== nextWord) {
+        toggleLblBtn.style.opacity = '0';
+        toggleLblBtn.style.transform = 'scale(0.92)';
+        setTimeout(() => {
+          toggleLblBtn.textContent = nextWord;
+          toggleLblBtn.style.opacity = '1';
+          toggleLblBtn.style.transform = 'scale(1)';
+        }, 160);
+      }
     }
 
     // Only restructure if draw() just populated raw flat cells
@@ -9463,13 +9467,11 @@ const ENABLE_QUICK_REPEAT_TRAY = true;
       }
       grp.style.display = 'flex';
       if (!animate) {
-        grp.classList.remove('is-animating');
         grp.style.transition = 'none';
         grp.style.maxHeight = expanded ? 'none' : '0px';
         grp.style.opacity = expanded ? '1' : '0';
         grp.style.marginTop = expanded ? '' : '-5px';
       } else if (expanded) {
-        grp.classList.add('is-animating');
         grp.style.transition = 'none';
         grp.style.maxHeight = '0px';
         grp.style.opacity = '0';
@@ -9477,20 +9479,16 @@ const ENABLE_QUICK_REPEAT_TRAY = true;
         const fullH = grp.scrollHeight;
         requestAnimationFrame(() => {
           requestAnimationFrame(() => {
-            grp.style.transition = 'max-height 0.65s ease, opacity 0.55s ease, margin-top 0.65s ease';
+            grp.style.transition = 'max-height 0.38s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.3s ease, margin-top 0.38s cubic-bezier(0.22, 1, 0.36, 1)';
             grp.style.maxHeight = fullH + 'px';
             grp.style.opacity = '1';
             grp.style.marginTop = '0px';
           });
         });
         setTimeout(() => {
-          if (window._builderCalExpanded) {
-            grp.style.maxHeight = 'none';
-            grp.classList.remove('is-animating');
-          }
-        }, 670);
+          if (window._builderCalExpanded) grp.style.maxHeight = 'none';
+        }, 400);
       } else {
-        grp.classList.add('is-animating');
         const curH = grp.scrollHeight;
         grp.style.transition = 'none';
         grp.style.maxHeight = curH + 'px';
@@ -9498,15 +9496,12 @@ const ENABLE_QUICK_REPEAT_TRAY = true;
         grp.style.marginTop = '0px';
         requestAnimationFrame(() => {
           requestAnimationFrame(() => {
-            grp.style.transition = 'max-height 0.65s ease, opacity 0.45s ease, margin-top 0.65s ease';
+            grp.style.transition = 'max-height 0.38s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.28s ease, margin-top 0.38s cubic-bezier(0.22, 1, 0.36, 1)';
             grp.style.maxHeight = '0px';
             grp.style.opacity = '0';
             grp.style.marginTop = '-5px';
           });
         });
-        setTimeout(() => {
-          if (!window._builderCalExpanded) grp.classList.remove('is-animating');
-        }, 670);
       }
     });
   }
