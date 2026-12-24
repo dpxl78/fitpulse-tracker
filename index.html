@@ -2057,10 +2057,10 @@ body.light-mode .kpi-ripple {
           <span><b style="color:#10b981;">◎</b> 3 Meals + Exercise</span>
         </div>
       </div>
-      <div style="display:flex;align-items:flex-end;gap:6px;margin-bottom:12px;">
-        <div id="visualCalendarGrid" style="flex:1;min-width:0;display:grid;grid-template-columns:repeat(7,1fr);gap:5px;background:transparent;padding:4px 0;border:none;transition:all 0.28s cubic-bezier(0.22,1,0.36,1);"></div>
-        <button type="button" id="btnToggleBuilderCalExpand" onclick="toggleBuilderCalendarExpand(event)" title="Expand or collapse full calendar" aria-label="Expand or collapse full calendar" style="width:28px;height:36px;min-height:36px;padding:0;border:none;border-radius:9px;background:rgba(56,189,248,0.12);color:var(--cyan);display:inline-flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0;margin-bottom:2px;">
-          <svg id="builderCalExpandSvg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="display:block;transition:transform 0.3s cubic-bezier(0.22,1,0.36,1);"><polyline points="6 9 12 15 18 9"/></svg>
+      <div style="display:flex;align-items:flex-start;gap:6px;margin-bottom:12px;">
+        <div id="visualCalendarGrid" style="flex:1;min-width:0;display:grid;grid-template-columns:repeat(7,1fr);gap:5px;background:transparent;padding:4px 0;border:none;overflow:hidden;transition:max-height 0.34s ease, opacity 0.28s ease;"></div>
+        <button type="button" id="btnToggleBuilderCalExpand" onclick="toggleBuilderCalendarExpand(event)" title="Expand or collapse full calendar" aria-label="Expand or collapse full calendar" style="width:28px;height:36px;min-height:36px;padding:0;border:none;border-radius:9px;background:rgba(56,189,248,0.12);color:var(--cyan);display:inline-flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0;margin-top:22px;">
+          <svg id="builderCalExpandSvg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="display:block;transition:transform 0.34s ease;"><polyline points="6 9 12 15 18 9"/></svg>
         </button>
       </div>
       <div id="builderTodayList"></div>
@@ -9389,8 +9389,44 @@ const ENABLE_QUICK_REPEAT_TRAY = true;
 
   window.toggleBuilderCalendarExpand = function(ev) {
     if (ev) ev.stopPropagation();
-    window._builderCalExpanded = !window._builderCalExpanded;
-    applyBuilderCalendarCompression();
+    const grid = document.getElementById('visualCalendarGrid');
+    const nextState = !window._builderCalExpanded;
+    window._builderCalExpanded = nextState;
+
+    if (!grid) {
+      applyBuilderCalendarCompression();
+      return;
+    }
+
+    if (nextState) {
+      // Smooth ease outward expansion
+      grid.style.maxHeight = '76px';
+      applyBuilderCalendarCompression();
+      requestAnimationFrame(() => {
+        grid.style.transition = 'max-height 0.34s ease';
+        grid.style.maxHeight = '360px';
+      });
+      setTimeout(() => {
+        if (window._builderCalExpanded) grid.style.maxHeight = 'none';
+      }, 360);
+    } else {
+      // Smooth ease inward collapse back to current Sun-Sat week
+      grid.style.maxHeight = grid.scrollHeight + 'px';
+      const svg = document.getElementById('builderCalExpandSvg');
+      const navRow = document.getElementById('calMonthNavRow');
+      if (svg) svg.style.transform = 'rotate(0deg)';
+      if (navRow) navRow.style.display = 'none';
+      requestAnimationFrame(() => {
+        grid.style.transition = 'max-height 0.34s ease';
+        grid.style.maxHeight = '76px';
+      });
+      setTimeout(() => {
+        if (!window._builderCalExpanded) {
+          applyBuilderCalendarCompression();
+          grid.style.maxHeight = 'none';
+        }
+      }, 340);
+    }
   };
 
   const origDraw = window.draw;
