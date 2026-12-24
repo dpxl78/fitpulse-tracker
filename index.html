@@ -10195,6 +10195,7 @@ const ENABLE_QUICK_REPEAT_TRAY = window.isFeatureEnabled('QUICK_REPEAT_TRAY');
 
       const cleanWhere = String(where || 'Unknown Component').slice(0, 100);
       const cleanMsg = String(message || 'Unknown Error').slice(0, 280);
+      if (/NetworkError when attempting to fetch|Failed to fetch|Load failed|AbortError/i.test(cleanMsg)) return;
       const cleanProc = String(processOverride || window._lastUserProcess || 'Background / Page Load').slice(0, 100);
 
       // Deduplicate identical errors within 5 minutes
