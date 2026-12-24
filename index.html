@@ -1786,12 +1786,23 @@ body.light-mode .kpi-ripple {
   justify-content: center !important;
   margin: 0 !important;
 }
-@keyframes calRowSlideOut {
+@keyframes calRevealAbove {
+  from { opacity: 0; transform: translateY(10px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+@keyframes calRevealBelow {
   from { opacity: 0; transform: translateY(-10px); }
   to   { opacity: 1; transform: translateY(0); }
 }
-.cal-row-reveal {
-  animation: calRowSlideOut 0.8s ease forwards;
+.cal-row-above {
+  animation: calRevealAbove 0.65s ease forwards;
+}
+.cal-row-below {
+  animation: calRevealBelow 0.65s ease forwards;
+}
+.cal-row-hiding {
+  opacity: 0 !important;
+  transition: opacity 0.45s ease !important;
 }
 </style>
 <link rel="manifest" href="manifest.json">
@@ -9360,7 +9371,7 @@ const ENABLE_QUICK_REPEAT_TRAY = true;
   });
 })();
 
-// Compressed Sun–Sat Weekly Calendar View + 0.8s Ease Outward Slide Animation + Always-Visible Month Selector (v3.12.4)
+// Compressed Sun–Sat Weekly Calendar View + 0.65s Ease Outward/Inward From Active Week (v3.12.5)
 (function initBuilderWeeklyCalendarCompress() {
   window._builderCalExpanded = false;
 
@@ -9390,7 +9401,7 @@ const ENABLE_QUICK_REPEAT_TRAY = true;
     const expanded = Boolean(window._builderCalExpanded);
     if (navRow) navRow.style.display = 'flex';
     if (svg) {
-      svg.style.transition = 'transform 0.8s ease';
+      svg.style.transition = 'transform 0.65s ease';
       svg.style.transform = expanded ? 'rotate(180deg)' : 'rotate(0deg)';
     }
 
@@ -9406,11 +9417,11 @@ const ENABLE_QUICK_REPEAT_TRAY = true;
     if (expanded) {
       dayCells.forEach((c, i) => {
         const rowIdx = Math.floor(i / 7);
+        c.classList.remove('cal-row-hiding', 'cal-row-above', 'cal-row-below');
         c.style.setProperty('display', 'flex', 'important');
         if (animateReveal && rowIdx !== activeRow) {
-          c.classList.remove('cal-row-reveal');
           void c.offsetWidth;
-          c.classList.add('cal-row-reveal');
+          c.classList.add(rowIdx < activeRow ? 'cal-row-above' : 'cal-row-below');
         }
       });
       return;
@@ -9418,7 +9429,7 @@ const ENABLE_QUICK_REPEAT_TRAY = true;
 
     dayCells.forEach((cell, i) => {
       const rowIdx = Math.floor(i / 7);
-      cell.classList.remove('cal-row-reveal');
+      cell.classList.remove('cal-row-hiding', 'cal-row-above', 'cal-row-below');
       if (rowIdx === activeRow) {
         cell.style.setProperty('display', 'flex', 'important');
       } else {
@@ -9438,6 +9449,10 @@ const ENABLE_QUICK_REPEAT_TRAY = true;
       return;
     }
 
+    const children = Array.from(grid.children);
+    const dayCells = children.slice(7);
+    const activeRow = getActiveWeekRowIndex(dayCells);
+
     if (nextState) {
       const collapsedH = grid.offsetHeight || 72;
       grid.style.transition = 'none';
@@ -9446,7 +9461,7 @@ const ENABLE_QUICK_REPEAT_TRAY = true;
       const fullH = grid.scrollHeight;
       requestAnimationFrame(() => {
         requestAnimationFrame(() => {
-          grid.style.transition = 'max-height 0.8s ease';
+          grid.style.transition = 'max-height 0.65s ease';
           grid.style.maxHeight = fullH + 'px';
         });
       });
@@ -9455,21 +9470,35 @@ const ENABLE_QUICK_REPEAT_TRAY = true;
           grid.style.transition = '';
           grid.style.maxHeight = 'none';
         }
-      }, 820);
+      }, 670);
     } else {
       const currentH = grid.offsetHeight || grid.scrollHeight;
       const svg = document.getElementById('builderCalExpandSvg');
       if (svg) {
-        svg.style.transition = 'transform 0.8s ease';
+        svg.style.transition = 'transform 0.65s ease';
         svg.style.transform = 'rotate(0deg)';
       }
+
+      // Fade non-active weeks inward while height collapses smoothly to the exact active week height
+      dayCells.forEach((cell, i) => {
+        const rowIdx = Math.floor(i / 7);
+        if (rowIdx !== activeRow) {
+          cell.classList.remove('cal-row-above', 'cal-row-below');
+          cell.classList.add('cal-row-hiding');
+        }
+      });
+
+      const headerH = children[0] ? children[0].offsetHeight : 20;
+      const activeCell = dayCells[activeRow * 7];
+      const activeRowH = activeCell ? activeCell.offsetHeight : 44;
+      const targetCollapsedH = headerH + activeRowH + 14;
 
       grid.style.transition = 'none';
       grid.style.maxHeight = currentH + 'px';
       requestAnimationFrame(() => {
         requestAnimationFrame(() => {
-          grid.style.transition = 'max-height 0.8s ease';
-          grid.style.maxHeight = '72px';
+          grid.style.transition = 'max-height 0.65s ease';
+          grid.style.maxHeight = targetCollapsedH + 'px';
         });
       });
       setTimeout(() => {
@@ -9478,7 +9507,7 @@ const ENABLE_QUICK_REPEAT_TRAY = true;
           grid.style.transition = '';
           grid.style.maxHeight = 'none';
         }
-      }, 800);
+      }, 650);
     }
   };
 
