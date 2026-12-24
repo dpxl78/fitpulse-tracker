@@ -1985,22 +1985,29 @@ body.light-mode .kpi-ripple {
         <button type="button" id="builderCloseCircleBtn" onclick="event.stopPropagation();closeBuilderModal();" aria-label="Close" style="position:relative;z-index:60;cursor:pointer;">✕</button>
       </div>
       <div id="vAdd">
-    <div class="card" style="padding:4px 0;">
+    <div class="card" id="builderSearchCard" style="padding:4px 0;">
       <form action="javascript:void(0)" autocomplete="off" onsubmit="event.preventDefault();searchAI();" style="position:relative;display:flex;align-items:center;margin-bottom:2px;">
-        <input id="q" type="text" inputmode="search" name="food_search_query" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" onfocus="showSearchHistory()" onclick="showSearchHistory()" oninput="filterDBLive();toggleQClearBtn();" onkeydown="handleSearchKey(event)" placeholder="Lets build your meal/workout" style="width:100%;padding-right:68px;font-weight:300;">
-        <button type="button" id="qClearBtn" onclick="clearBuilderSearch()" title="Clear search" aria-label="Clear search" style="display:none;position:absolute;right:42px;top:50%;transform:translateY(-50%);z-index:5;width:24px;height:24px;min-height:24px;padding:0;border:none;border-radius:50%;background:rgba(148,163,184,0.24);color:var(--text);font-size:12px;align-items:center;justify-content:center;cursor:pointer;">✕</button>
+        <input id="q" type="text" inputmode="search" name="food_search_query" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" onfocus="closeQuickRepeatTray();showSearchHistory();" onclick="closeQuickRepeatTray();showSearchHistory();" oninput="filterDBLive();toggleQClearBtn();" onkeydown="handleSearchKey(event)" placeholder="Lets build your meal/workout" style="width:100%;padding-right:126px;font-weight:300;">
+        <button type="button" id="qClearBtn" onclick="clearBuilderSearch()" title="Clear search" aria-label="Clear search" style="display:none;position:absolute;right:100px;top:50%;transform:translateY(-50%);z-index:5;width:22px;height:22px;min-height:22px;padding:0;border:none;border-radius:50%;background:rgba(148,163,184,0.24);color:var(--text);font-size:11px;align-items:center;justify-content:center;cursor:pointer;">✕</button>
+        <button type="button" id="btnQuickRepeatPill" onclick="toggleQuickRepeatTray(event)" title="Quick Repeats" aria-label="Quick Repeats" style="position:absolute;right:41px;top:50%;transform:translateY(-50%);height:28px;min-height:28px;padding:0 9px;border:1px solid rgba(56,189,248,0.34);border-radius:999px;background:rgba(56,189,248,0.12);color:var(--cyan);font-size:11px;font-weight:600;display:inline-flex;align-items:center;gap:3px;cursor:pointer;white-space:nowrap;">⚡ Quick</button>
         <button type="button" onclick="searchAI()" title="Search AI" aria-label="Search AI" style="position:absolute;right:5px;top:50%;transform:translateY(-50%);width:32px;height:32px;min-height:32px;padding:0;border:none;border-radius:8px;background:var(--purple,#8b5cf6);color:#fff;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="display:block;"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
         </button>
       </form>
-      <div id="aiStatus" style="font-size:11.5px;font-weight:300;color:var(--muted);margin-bottom:2px;"></div>
-      <div id="unfinishedBuildBanner" style="display:none;overflow:hidden;max-height:0px;opacity:0;transition:max-height 0.28s ease, opacity 0.24s ease, margin 0.24s ease;">
-        <div id="unfinishedBuildPill" style="font-style:italic;font-size:12px;font-weight:300;padding:5px 2px;line-height:1.4;transition:transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.25s ease;">
-          <span onclick="resumeUnfinishedBuild()" style="color:var(--muted);cursor:pointer;text-decoration:underline;text-underline-offset:2px;">Unfinished build found tap here to continue</span>
-          <span onclick="deleteUnfinishedBuildAnimated()" style="color:#fb7185;cursor:pointer;margin-left:4px;text-decoration:underline;text-underline-offset:2px;">or tap here to delete</span>
-        </div>
+      <div id="quickCategoryTray" style="overflow:hidden;max-height:0px;opacity:0;transform:translateY(-8px);pointer-events:none;transition:max-height 0.28s cubic-bezier(0.22,1,0.36,1),opacity 0.22s ease,transform 0.26s cubic-bezier(0.22,1,0.36,1);background:var(--panel2);border-radius:12px;margin-top:2px;">
+        <div id="quickCatTabs" style="display:flex;align-items:center;justify-content:space-between;gap:4px;padding:8px 10px 6px 10px;border-bottom:1px solid var(--border);overflow-x:auto;scrollbar-width:none;"></div>
+        <div id="quickCatItems" style="padding:6px 10px 8px 10px;"></div>
       </div>
-      <div id="res" style="max-height:260px;overflow-y:auto;display:none;"></div>
+      <div id="builderBelowSearchWrap" style="transition:opacity 0.2s ease;">
+        <div id="aiStatus" style="font-size:11.5px;font-weight:300;color:var(--muted);margin-bottom:2px;"></div>
+        <div id="unfinishedBuildBanner" style="display:none;overflow:hidden;max-height:0px;opacity:0;transition:max-height 0.28s ease, opacity 0.24s ease, margin 0.24s ease;">
+          <div id="unfinishedBuildPill" style="font-style:italic;font-size:12px;font-weight:300;padding:5px 2px;line-height:1.4;transition:transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.25s ease;">
+            <span onclick="resumeUnfinishedBuild()" style="color:var(--muted);cursor:pointer;text-decoration:underline;text-underline-offset:2px;">Unfinished build found tap here to continue</span>
+            <span onclick="deleteUnfinishedBuildAnimated()" style="color:#fb7185;cursor:pointer;margin-left:4px;text-decoration:underline;text-underline-offset:2px;">or tap here to delete</span>
+          </div>
+        </div>
+        <div id="res" style="max-height:260px;overflow-y:auto;display:none;"></div>
+      </div>
 
       <div id="dbTrayRollout">
         <div style="display:flex;justify-content:flex-end;margin-bottom:4px;">
@@ -9029,151 +9036,491 @@ if (typeof origGoResetReports === 'function') {
     }
   }, { passive: true });
 })();
-// Zero-Friction Quick Add & Smart Repeats (v3.10.0 — Self-Contained Collapsible Daily Builder Drawer)
-(function initZeroFrictionQuickAdd() {
-  function getTopSmartRepeats(limit = 6) {
-    if (!Array.isArray(logs) || !logs.length) return [];
-    const cutoff14d = new Date(Date.now() - 14 * 86400000).toISOString().slice(0, 10);
-    const freqMap = new Map();
+// Section 1 of 2: Permanent Tray Pencil (✎) Quantity & Unit Editor (v3.11.2)
+(function initPermanentTrayPencilEditor() {
+  window._trayEditIdx = -1;
+  const origRenderTray = window.renderTray;
+  if (typeof origRenderTray !== 'function') return;
 
-    logs.forEach(item => {
-      if (!item || !item.Item || (typeof isMealType === 'function' && !isMealType(item.Type))) return;
-      const rawName = String(item.Item).trim();
-      if (!rawName || rawName.toLowerCase().startsWith('quick estimate')) return;
-      const key = rawName.toLowerCase();
-      const dStr = String(item.Date || '').slice(0, 10);
-      const recentBoost = dStr >= cutoff14d ? 2 : 0;
+  window.renderTray = function() {
+    const out = origRenderTray.apply(this, arguments);
+    if (!Array.isArray(tray) || !tray.length) return out;
 
-      if (!freqMap.has(key)) {
-        freqMap.set(key, {
-          name: rawName,
-          cal: Math.round(Number(item.Calories) || 0),
-          prot: Math.round(Number(item.Protein) || 0),
-          sat: Number(item.SatFat) || 0,
-          trans: Number(item.TransFat) || 0,
-          chol: Number(item.Cholesterol) || 0,
-          type: item.Type || 'Lunch',
-          count: 1,
-          score: 1 + recentBoost
-        });
-      } else {
-        const cur = freqMap.get(key);
-        cur.count += 1;
-        cur.score += (1 + recentBoost);
-        // Keep most recent macro snapshot
-        cur.cal = Math.round(Number(item.Calories) || cur.cal);
-        cur.prot = Math.round(Number(item.Protein) || cur.prot);
+    const list = document.getElementById('trayList');
+    if (!list) return out;
+    const cards = Array.from(list.children);
+
+    cards.forEach((card, idx) => {
+      const m = tray[idx];
+      if (!m) return;
+      const isEditing = window._trayEditIdx === idx;
+      const delBtn = card.querySelector('button.del');
+      if (!delBtn || !delBtn.parentElement) return;
+
+      const controlsWrap = delBtn.parentElement;
+      const stepper = controlsWrap.querySelector('.step-box');
+      const unitSel = controlsWrap.querySelector('select.unit-sel');
+
+      const titleBold = card.querySelector('b');
+      if (titleBold && !card.querySelector('.fp-tray-qty-pill')) {
+        const pill = document.createElement('span');
+        pill.className = 'fp-tray-qty-pill';
+        pill.style.cssText = 'font-size:11.5px;font-weight:400;color:var(--muted);margin-left:6px;';
+        pill.textContent = `(${m.qty} ${m.unit})`;
+        titleBold.insertAdjacentElement('afterend', pill);
+      }
+
+      if (stepper) stepper.style.display = isEditing ? 'inline-flex' : 'none';
+      if (unitSel) unitSel.style.display = isEditing ? 'inline-block' : 'none';
+      card.style.borderColor = isEditing ? 'var(--cyan)' : 'var(--border)';
+
+      if (!controlsWrap.querySelector('.fp-tray-pencil-btn')) {
+        const pencilBtn = document.createElement('button');
+        pencilBtn.type = 'button';
+        pencilBtn.className = 'fp-tray-pencil-btn';
+        pencilBtn.title = 'Edit quantity';
+        pencilBtn.setAttribute('aria-label', 'Edit quantity');
+        pencilBtn.textContent = '✎';
+        pencilBtn.style.cssText = 'width:28px;height:28px;min-height:28px;padding:0;border-radius:8px;border:1px solid ' + (isEditing ? 'var(--cyan)' : 'var(--border)') + ';background:' + (isEditing ? 'rgba(56,189,248,0.16)' : 'var(--panel)') + ';color:' + (isEditing ? 'var(--cyan)' : 'var(--text)') + ';font-size:13px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;';
+        pencilBtn.onclick = (e) => {
+          e.stopPropagation();
+          window._trayEditIdx = (window._trayEditIdx === idx) ? -1 : idx;
+          window.renderTray();
+        };
+        controlsWrap.insertBefore(pencilBtn, delBtn);
       }
     });
 
-    return Array.from(freqMap.values())
+    return out;
+  };
+})();
+// Section 2 of 2: Toggleable Quick Repeat Category Tray (v3.11.2 — Flip ENABLE_QUICK_REPEAT_TRAY = false to turn off)
+const ENABLE_QUICK_REPEAT_TRAY = true;
+
+(function initQuickRepeatCategoryTray() {
+  function syncQuickPillVisibility() {
+    const pill = document.getElementById('btnQuickRepeatPill');
+    const qInp = document.getElementById('q');
+    const clearBtn = document.getElementById('qClearBtn');
+    if (pill) pill.style.display = ENABLE_QUICK_REPEAT_TRAY ? 'inline-flex' : 'none';
+    if (qInp) qInp.style.paddingRight = ENABLE_QUICK_REPEAT_TRAY ? '126px' : '68px';
+    if (clearBtn) clearBtn.style.right = ENABLE_QUICK_REPEAT_TRAY ? '100px' : '42px';
+  }
+  document.addEventListener('DOMContentLoaded', syncQuickPillVisibility);
+  setTimeout(syncQuickPillVisibility, 150);
+
+  const CATEGORIES = ['Breakfast', 'Lunch', 'Dinner', 'Snack', 'Workout'];
+  let activeCat = 'Breakfast';
+  let marqueeTimers = [];
+
+  function clearMarqueeTimers() {
+    marqueeTimers.forEach(id => clearInterval(id));
+    marqueeTimers = [];
+  }
+
+  function getTopThreeForCategory(cat) {
+    const isWorkout = cat === 'Workout';
+    const scoreMap = new Map();
+
+    if (Array.isArray(logs)) {
+      logs.forEach(l => {
+        if (!l || !l.Item) return;
+        const rowType = String(l.Type || '').trim();
+        const matches = isWorkout ? (rowType === 'Exercise') : (rowType.toLowerCase() === cat.toLowerCase());
+        if (!matches) return;
+        const cleanName = String(l.Item).trim();
+        const key = cleanName.toLowerCase();
+        if (!scoreMap.has(key)) {
+          scoreMap.set(key, {
+            name: cleanName,
+            type: isWorkout ? 'Exercise' : 'Food',
+            cal: Math.round(Number(l.Calories) || 0),
+            prot: Math.round(Number(l.Protein) || 0),
+            satFat: Number(l.SatFat) || 0,
+            transFat: Number(l.TransFat) || 0,
+            chol: Math.round(Number(l.Cholesterol) || 0),
+            qty: 1,
+            unit: isWorkout ? 'min' : 'serving',
+            score: 2
+          });
+        } else {
+          const cur = scoreMap.get(key);
+          cur.score += 2;
+          cur.cal = Math.round(Number(l.Calories) || cur.cal);
+          cur.prot = Math.round(Number(l.Protein) || cur.prot);
+        }
+      });
+    }
+
+    if (scoreMap.size < 3 && Array.isArray(ings)) {
+      ings.forEach(it => {
+        if (!it || !it.Name) return;
+        const itemType = String(it.Type || 'Food').trim();
+        if (isWorkout && itemType !== 'Exercise') return;
+        if (!isWorkout && itemType === 'Exercise') return;
+        const key = String(it.Name).trim().toLowerCase();
+        if (!scoreMap.has(key)) {
+          scoreMap.set(key, {
+            name: String(it.Name).trim(),
+            type: isWorkout ? 'Exercise' : 'Food',
+            cal: Math.round(Number(it.Calories) || 0),
+            prot: Math.round(Number(it.Protein) || 0),
+            satFat: Number(it.SatFat) || 0,
+            transFat: Number(it.TransFat) || 0,
+            chol: Math.round(Number(it.Cholesterol) || 0),
+            qty: 1,
+            unit: isWorkout ? 'min' : 'serving',
+            score: 1
+          });
+        }
+      });
+    }
+
+    return Array.from(scoreMap.values())
       .sort((a, b) => b.score - a.score)
-      .slice(0, limit);
+      .slice(0, 3);
   }
 
-  function pushItemDirectlyToTray(entry) {
-    if (typeof tray !== 'undefined' && Array.isArray(tray)) {
-      const activeMealSel = document.getElementById('mType') || document.getElementById('mealType');
-      const chosenType = (activeMealSel && activeMealSel.value) ? activeMealSel.value : (entry.type || 'Snack');
-      tray.push({
-        type: chosenType,
-        name: entry.name,
-        cal: entry.cal,
-        prot: entry.prot,
-        sat: entry.sat || 0,
-        trans: entry.trans || 0,
-        chol: entry.chol || 0,
-        qty: 1,
-        unit: 'serving'
-      });
-      if (typeof renderTray === 'function') renderTray();
-      if (typeof draw === 'function') draw();
-    }
+  function attachDraggableAutoMarquee(viewportEl) {
+    let isDragging = false, isPaused = false, startX = 0, startScroll = 0, endPauseTicks = 0;
+
+    viewportEl.addEventListener('mouseenter', () => { isPaused = true; });
+    viewportEl.addEventListener('mouseleave', () => { if (!isDragging) isPaused = false; });
+    viewportEl.addEventListener('pointerdown', (e) => {
+      isDragging = true; isPaused = true; startX = e.clientX; startScroll = viewportEl.scrollLeft;
+    }, { passive: true });
+    window.addEventListener('pointermove', (e) => {
+      if (isDragging) viewportEl.scrollLeft = startScroll - (e.clientX - startX);
+    }, { passive: true });
+    window.addEventListener('pointerup', () => {
+      if (isDragging) { isDragging = false; endPauseTicks = 28; isPaused = false; }
+    });
+
+    const timer = setInterval(() => {
+      if (isPaused || isDragging) return;
+      const maxScroll = viewportEl.scrollWidth - viewportEl.clientWidth;
+      if (maxScroll <= 2) return;
+      if (endPauseTicks > 0) { endPauseTicks--; return; }
+      if (viewportEl.scrollLeft >= maxScroll - 1) {
+        endPauseTicks = 45;
+        setTimeout(() => { if (!isDragging) viewportEl.scrollLeft = 0; }, 700);
+      } else {
+        viewportEl.scrollLeft += 1;
+      }
+    }, 32);
+
+    marqueeTimers.push(timer);
   }
 
-  function injectQuickAddBar() {
-    const qInput = document.getElementById('q');
-    if (!qInput || !qInput.parentElement) return;
-    if (document.getElementById('fpQuickAddWrap')) {
-      renderSmartRepeatChips();
+  function renderQuickCategoryTray() {
+    const tabsEl = document.getElementById('quickCatTabs');
+    const itemsEl = document.getElementById('quickCatItems');
+    if (!tabsEl || !itemsEl) return;
+
+    clearMarqueeTimers();
+    tabsEl.innerHTML = '';
+
+    CATEGORIES.forEach(cat => {
+      const isSel = cat === activeCat;
+      const tab = document.createElement('button');
+      tab.type = 'button';
+      tab.textContent = cat;
+      tab.style.cssText = 'border:none;background:' + (isSel ? 'rgba(56,189,248,0.16)' : 'transparent') + ';color:' + (isSel ? 'var(--cyan)' : 'var(--muted)') + ';font-size:11.5px;font-weight:' + (isSel ? '700' : '500') + ';padding:4px 9px;border-radius:999px;cursor:pointer;white-space:nowrap;transition:all 0.18s ease;';
+      tab.onclick = (e) => { e.stopPropagation(); activeCat = cat; renderQuickCategoryTray(); };
+      tabsEl.appendChild(tab);
+    });
+
+    const topItems = getTopThreeForCategory(activeCat);
+    itemsEl.innerHTML = '';
+
+    if (!topItems.length) {
+      itemsEl.innerHTML = `<div style="font-size:12px;color:var(--muted);padding:8px 2px;text-align:center;">No saved ${activeCat.toLowerCase()} items yet.</div>`;
       return;
     }
 
-    const wrap = document.createElement('div');
-    wrap.id = 'fpQuickAddWrap';
-    wrap.style.cssText = 'margin-bottom:8px;';
-    wrap.innerHTML = `
-      <div style="display:flex;justify-content:space-between;align-items:center;">
-        <span style="font-size:11px;color:var(--muted);font-weight:500;">Search DB or AI below</span>
-        <button type="button" id="btnToggleQuickDrawer" style="background:rgba(56,189,248,0.12);border:1px solid rgba(56,189,248,0.32);color:var(--cyan);font-size:11px;font-weight:600;padding:3px 10px;border-radius:999px;cursor:pointer;">⚡ Quick</button>
-      </div>
-      <div id="fpQuickDrawer" style="display:none;margin-top:8px;padding:10px;background:var(--panel2);border:1px solid var(--border);border-radius:12px;">
-        <div style="font-size:11px;color:var(--muted);margin-bottom:6px;font-weight:600;">Smart Repeats (1-Tap Add)</div>
-        <div id="fpSmartRepeatChips" style="display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;margin-bottom:8px;scrollbar-width:none;"></div>
-        <div style="display:flex;gap:6px;align-items:center;">
-          <input type="number" id="fpQuickCalInput" inputmode="numeric" placeholder="Quick kcal (e.g. 250)" style="flex:1;min-width:0;padding:7px 10px;font-size:12.5px;border-radius:9px;border:1px solid var(--border);background:var(--panel);color:var(--text);">
-          <button type="button" id="btnQuickCalAdd" style="background:var(--cyan);color:#04131c;border:none;padding:7px 13px;border-radius:9px;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap;">+ Add</button>
-        </div>
-      </div>
-    `;
+    topItems.forEach((item, i) => {
+      const row = document.createElement('div');
+      row.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:10px;padding:7px 2px;' + (i < topItems.length - 1 ? 'border-bottom:1px solid var(--border);' : '');
 
-    qInput.parentElement.insertBefore(wrap, qInput);
+      const viewport = document.createElement('div');
+      viewport.style.cssText = 'flex:1;min-width:0;overflow-x:auto;white-space:nowrap;scrollbar-width:none;cursor:grab;user-select:none;-webkit-overflow-scrolling:touch;';
+      viewport.innerHTML = `<span style="font-size:13px;font-weight:500;color:var(--text);">${item.name}</span> <span style="font-size:11.5px;color:var(--muted);">· ${item.cal} kcal${item.type === 'Food' ? ' • ' + item.prot + 'g prot' : ''}</span>`;
+      attachDraggableAutoMarquee(viewport);
 
-    const toggleBtn = document.getElementById('btnToggleQuickDrawer');
-    const drawer = document.getElementById('fpQuickDrawer');
-    toggleBtn.addEventListener('click', (e) => {
-      e.preventDefault();
-      e.stopPropagation();
-      const open = drawer.style.display === 'block';
-      drawer.style.display = open ? 'none' : 'block';
-      if (!open) renderSmartRepeatChips();
+      const addPlusBtn = document.createElement('button');
+      addPlusBtn.type = 'button';
+      addPlusBtn.title = 'Add to tray';
+      addPlusBtn.setAttribute('aria-label', 'Add to tray');
+      addPlusBtn.textContent = '+';
+      addPlusBtn.style.cssText = 'width:28px;height:28px;min-height:28px;padding:0;border:none;border-radius:8px;background:var(--emerald,#10b981);color:#04131c;font-size:17px;font-weight:800;line-height:1;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0;';
+      addPlusBtn.onclick = (e) => {
+        e.stopPropagation();
+        if (typeof tray !== 'undefined' && Array.isArray(tray)) {
+          tray.push({
+            type: item.type, name: item.name, cal: item.cal, prot: item.prot,
+            satFat: item.satFat || 0, transFat: item.transFat || 0, chol: item.chol || 0,
+            qty: 1, unit: item.unit || 'serving'
+          });
+          if (typeof renderTray === 'function') renderTray();
+          if (typeof draw === 'function') draw();
+        }
+        window.closeQuickRepeatTray();
+      };
+
+      row.append(viewport, addPlusBtn);
+      itemsEl.appendChild(row);
     });
-
-    document.getElementById('btnQuickCalAdd').addEventListener('click', (e) => {
-      e.preventDefault();
-      const inp = document.getElementById('fpQuickCalInput');
-      const kcal = Math.round(Number(inp && inp.value) || 0);
-      if (kcal <= 0) return;
-      pushItemDirectlyToTray({ name: `Quick Estimate (${kcal} kcal)`, cal: kcal, prot: 0 });
-      inp.value = '';
-    });
-
-    renderSmartRepeatChips();
   }
 
-  function renderSmartRepeatChips() {
-    const box = document.getElementById('fpSmartRepeatChips');
-    if (!box) return;
-    const repeats = getTopSmartRepeats(6);
-    if (!repeats.length) {
-      box.innerHTML = '<span style="font-size:11.5px;color:var(--muted);">Log a few meals to unlock 1-tap repeats.</span>';
+  window.toggleQuickRepeatTray = function(ev) {
+    if (!ENABLE_QUICK_REPEAT_TRAY) return;
+    if (ev) ev.stopPropagation();
+    const trayBox = document.getElementById('quickCategoryTray');
+    if (!trayBox) return;
+    if (trayBox.dataset.open === '1') {
+      window.closeQuickRepeatTray();
+    } else {
+      const belowWrap = document.getElementById('builderBelowSearchWrap');
+      if (belowWrap) belowWrap.style.display = 'none';
+      const resBox = document.getElementById('res');
+      if (resBox) resBox.style.display = 'none';
+
+      renderQuickCategoryTray();
+      trayBox.dataset.open = '1';
+      trayBox.style.maxHeight = '230px';
+      trayBox.style.opacity = '1';
+      trayBox.style.transform = 'translateY(0)';
+      trayBox.style.pointerEvents = 'auto';
+    }
+  };
+
+  window.closeQuickRepeatTray = function() {
+    const trayBox = document.getElementById('quickCategoryTray');
+    if (!trayBox || trayBox.dataset.open !== '1') return;
+    clearMarqueeTimers();
+    trayBox.dataset.open = '0';
+    trayBox.style.maxHeight = '0px';
+    trayBox.style.opacity = '0';
+    trayBox.style.transform = 'translateY(-8px)';
+    trayBox.style.pointerEvents = 'none';
+    setTimeout(() => {
+      if (trayBox.dataset.open !== '1') {
+        const belowWrap = document.getElementById('builderBelowSearchWrap');
+        if (belowWrap) belowWrap.style.display = '';
+      }
+    }, 240);
+  };
+
+  document.addEventListener('click', (e) => {
+    const card = document.getElementById('builderSearchCard');
+    if (card && !card.contains(e.target)) window.closeQuickRepeatTray();
+  });
+})();
+
+
+
+  function clearMarqueeTimers() {
+    marqueeTimers.forEach(id => clearInterval(id));
+    marqueeTimers = [];
+  }
+
+  function getTopThreeForCategory(cat) {
+    const isWorkout = cat === 'Workout';
+    const scoreMap = new Map();
+
+    if (Array.isArray(logs)) {
+      logs.forEach(l => {
+        if (!l || !l.Item) return;
+        const rowType = String(l.Type || '').trim();
+        const matches = isWorkout ? (rowType === 'Exercise') : (rowType.toLowerCase() === cat.toLowerCase());
+        if (!matches) return;
+        const cleanName = String(l.Item).trim();
+        const key = cleanName.toLowerCase();
+        if (!scoreMap.has(key)) {
+          scoreMap.set(key, {
+            name: cleanName,
+            type: isWorkout ? 'Exercise' : 'Food',
+            cal: Math.round(Number(l.Calories) || 0),
+            prot: Math.round(Number(l.Protein) || 0),
+            satFat: Number(l.SatFat) || 0,
+            transFat: Number(l.TransFat) || 0,
+            chol: Math.round(Number(l.Cholesterol) || 0),
+            qty: 1,
+            unit: isWorkout ? 'min' : 'serving',
+            score: 2
+          });
+        } else {
+          const cur = scoreMap.get(key);
+          cur.score += 2;
+          cur.cal = Math.round(Number(l.Calories) || cur.cal);
+          cur.prot = Math.round(Number(l.Protein) || cur.prot);
+        }
+      });
+    }
+
+    if (scoreMap.size < 3 && Array.isArray(ings)) {
+      ings.forEach(it => {
+        if (!it || !it.Name) return;
+        const itemType = String(it.Type || 'Food').trim();
+        if (isWorkout && itemType !== 'Exercise') return;
+        if (!isWorkout && itemType === 'Exercise') return;
+        const key = String(it.Name).trim().toLowerCase();
+        if (!scoreMap.has(key)) {
+          scoreMap.set(key, {
+            name: String(it.Name).trim(),
+            type: isWorkout ? 'Exercise' : 'Food',
+            cal: Math.round(Number(it.Calories) || 0),
+            prot: Math.round(Number(it.Protein) || 0),
+            satFat: Number(it.SatFat) || 0,
+            transFat: Number(it.TransFat) || 0,
+            chol: Math.round(Number(it.Cholesterol) || 0),
+            qty: 1,
+            unit: isWorkout ? 'min' : 'serving',
+            score: 1
+          });
+        }
+      });
+    }
+
+    return Array.from(scoreMap.values())
+      .sort((a, b) => b.score - a.score)
+      .slice(0, 3);
+  }
+
+  function attachDraggableAutoMarquee(viewportEl) {
+    let isDragging = false, isPaused = false, startX = 0, startScroll = 0, endPauseTicks = 0;
+
+    viewportEl.addEventListener('mouseenter', () => { isPaused = true; });
+    viewportEl.addEventListener('mouseleave', () => { if (!isDragging) isPaused = false; });
+    viewportEl.addEventListener('pointerdown', (e) => {
+      isDragging = true; isPaused = true; startX = e.clientX; startScroll = viewportEl.scrollLeft;
+    }, { passive: true });
+    window.addEventListener('pointermove', (e) => {
+      if (isDragging) viewportEl.scrollLeft = startScroll - (e.clientX - startX);
+    }, { passive: true });
+    window.addEventListener('pointerup', () => {
+      if (isDragging) { isDragging = false; endPauseTicks = 28; isPaused = false; }
+    });
+
+    const timer = setInterval(() => {
+      if (isPaused || isDragging) return;
+      const maxScroll = viewportEl.scrollWidth - viewportEl.clientWidth;
+      if (maxScroll <= 2) return;
+      if (endPauseTicks > 0) { endPauseTicks--; return; }
+      if (viewportEl.scrollLeft >= maxScroll - 1) {
+        endPauseTicks = 45;
+        setTimeout(() => { if (!isDragging) viewportEl.scrollLeft = 0; }, 700);
+      } else {
+        viewportEl.scrollLeft += 1;
+      }
+    }, 32);
+
+    marqueeTimers.push(timer);
+  }
+
+  function renderQuickCategoryTray() {
+    const tabsEl = document.getElementById('quickCatTabs');
+    const itemsEl = document.getElementById('quickCatItems');
+    if (!tabsEl || !itemsEl) return;
+
+    clearMarqueeTimers();
+    tabsEl.innerHTML = '';
+
+    CATEGORIES.forEach(cat => {
+      const isSel = cat === activeCat;
+      const tab = document.createElement('button');
+      tab.type = 'button';
+      tab.textContent = cat;
+      tab.style.cssText = 'border:none;background:' + (isSel ? 'rgba(56,189,248,0.16)' : 'transparent') + ';color:' + (isSel ? 'var(--cyan)' : 'var(--muted)') + ';font-size:11.5px;font-weight:' + (isSel ? '700' : '500') + ';padding:4px 9px;border-radius:999px;cursor:pointer;white-space:nowrap;transition:all 0.18s ease;';
+      tab.onclick = (e) => { e.stopPropagation(); activeCat = cat; renderQuickCategoryTray(); };
+      tabsEl.appendChild(tab);
+    });
+
+    const topItems = getTopThreeForCategory(activeCat);
+    itemsEl.innerHTML = '';
+
+    if (!topItems.length) {
+      itemsEl.innerHTML = `<div style="font-size:12px;color:var(--muted);padding:8px 2px;text-align:center;">No saved ${activeCat.toLowerCase()} items yet.</div>`;
       return;
     }
-    box.innerHTML = '';
-    repeats.forEach(item => {
-      const chip = document.createElement('button');
-      chip.type = 'button';
-      chip.style.cssText = 'flex-shrink:0;background:var(--panel);border:1px solid var(--border);color:var(--text);padding:5px 10px;border-radius:999px;font-size:11.5px;font-weight:500;cursor:pointer;white-space:nowrap;';
-      chip.textContent = `${item.name} · ${item.cal} kcal`;
-      chip.addEventListener('click', (e) => {
-        e.preventDefault();
-        pushItemDirectlyToTray(item);
-        chip.style.borderColor = 'var(--cyan)';
-        setTimeout(() => { chip.style.borderColor = 'var(--border)'; }, 350);
-      });
-      box.appendChild(chip);
+
+    topItems.forEach((item, i) => {
+      const row = document.createElement('div');
+      row.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:10px;padding:7px 2px;' + (i < topItems.length - 1 ? 'border-bottom:1px solid var(--border);' : '');
+
+      const viewport = document.createElement('div');
+      viewport.style.cssText = 'flex:1;min-width:0;overflow-x:auto;white-space:nowrap;scrollbar-width:none;cursor:grab;user-select:none;-webkit-overflow-scrolling:touch;';
+      viewport.innerHTML = `<span style="font-size:13px;font-weight:500;color:var(--text);">${item.name}</span> <span style="font-size:11.5px;color:var(--muted);">· ${item.cal} kcal${item.type === 'Food' ? ' • ' + item.prot + 'g prot' : ''}</span>`;
+      attachDraggableAutoMarquee(viewport);
+
+      const addPlusBtn = document.createElement('button');
+      addPlusBtn.type = 'button';
+      addPlusBtn.title = 'Add to tray';
+      addPlusBtn.setAttribute('aria-label', 'Add to tray');
+      addPlusBtn.textContent = '+';
+      addPlusBtn.style.cssText = 'width:28px;height:28px;min-height:28px;padding:0;border:none;border-radius:8px;background:var(--emerald,#10b981);color:#04131c;font-size:17px;font-weight:800;line-height:1;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0;';
+      addPlusBtn.onclick = (e) => {
+        e.stopPropagation();
+        if (typeof tray !== 'undefined' && Array.isArray(tray)) {
+          tray.push({
+            type: item.type, name: item.name, cal: item.cal, prot: item.prot,
+            satFat: item.satFat || 0, transFat: item.transFat || 0, chol: item.chol || 0,
+            qty: 1, unit: item.unit || 'serving'
+          });
+          if (typeof renderTray === 'function') renderTray();
+          if (typeof draw === 'function') draw();
+        }
+        window.closeQuickRepeatTray();
+      };
+
+      row.append(viewport, addPlusBtn);
+      itemsEl.appendChild(row);
     });
   }
 
-  const origOpenBuilder = window.openBuilderModal;
-  if (typeof origOpenBuilder === 'function') {
-    window.openBuilderModal = function() {
-      const out = origOpenBuilder.apply(this, arguments);
-      setTimeout(injectQuickAddBar, 40);
-      return out;
-    };
-  }
-  document.addEventListener('DOMContentLoaded', () => setTimeout(injectQuickAddBar, 300));
+  window.toggleQuickRepeatTray = function(ev) {
+    if (!ENABLE_QUICK_REPEAT_TRAY) return;
+    if (ev) ev.stopPropagation();
+    const trayBox = document.getElementById('quickCategoryTray');
+    if (!trayBox) return;
+    if (trayBox.dataset.open === '1') {
+      window.closeQuickRepeatTray();
+    } else {
+      const belowWrap = document.getElementById('builderBelowSearchWrap');
+      if (belowWrap) belowWrap.style.display = 'none';
+      const resBox = document.getElementById('res');
+      if (resBox) resBox.style.display = 'none';
+
+      renderQuickCategoryTray();
+      trayBox.dataset.open = '1';
+      trayBox.style.maxHeight = '230px';
+      trayBox.style.opacity = '1';
+      trayBox.style.transform = 'translateY(0)';
+      trayBox.style.pointerEvents = 'auto';
+    }
+  };
+
+  window.closeQuickRepeatTray = function() {
+    const trayBox = document.getElementById('quickCategoryTray');
+    if (!trayBox || trayBox.dataset.open !== '1') return;
+    clearMarqueeTimers();
+    trayBox.dataset.open = '0';
+    trayBox.style.maxHeight = '0px';
+    trayBox.style.opacity = '0';
+    trayBox.style.transform = 'translateY(-8px)';
+    trayBox.style.pointerEvents = 'none';
+    setTimeout(() => {
+      if (trayBox.dataset.open !== '1') {
+        const belowWrap = document.getElementById('builderBelowSearchWrap');
+        if (belowWrap) belowWrap.style.display = '';
+      }
+    }, 240);
+  };
+
+  document.addEventListener('click', (e) => {
+    const card = document.getElementById('builderSearchCard');
+    if (card && !card.contains(e.target)) window.closeQuickRepeatTray();
+  });
 })();
 
 // Biweekly & Month-End Calibrated Pace Engine (v3.9.0 — Inactive / Dormant until ENABLE_CALIBRATED_PACE = true)
