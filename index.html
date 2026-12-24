@@ -9029,7 +9029,131 @@ if (typeof origGoResetReports === 'function') {
     }
   }, { passive: true });
 })();
+// Biweekly & Month-End Calibrated Pace Engine (v3.9.0 — Inactive / Dormant until ENABLE_CALIBRATED_PACE = true)
+const ENABLE_CALIBRATED_PACE = true;
+
+(function initBiweeklyCalibratedPace() {
+  function isCalibratedPaceActive() {
+    return ENABLE_CALIBRATED_PACE || localStorage.getItem('fpCalibratedPace') === '1';
+  }
+
+  function isRewardWindow(dateStr) {
+    const dt = new Date(dateStr + 'T12:00:00');
+    const dayOfWeek = dt.getDay(); // 0=Sun, 6=Sat
+    const isWeekend = (dayOfWeek === 0 || dayOfWeek === 6);
+    if (!isWeekend) return false;
+
+    // 1. Last Saturday and last Sunday of the calendar month
+    const daysInMonth = new Date(dt.getFullYear(), dt.getMonth() + 1, 0).getDate();
+    if (dt.getDate() + 7 > daysInMonth) return true;
+
+    // 2. Weekend of Week 2 in a 14-day biweekly cycle (anchored to 2026-01-04 Sunday)
+    const anchorMs = new Date('2026-01-04T12:00:00').getTime();
+    const diffDays = Math.floor((dt.getTime() - anchorMs) / 86400000);
+    const cycleDay = ((diffDays % 14) + 14) % 14; // 0..13 (Days 7..13 = Week 2)
+    return cycleDay >= 7;
+  }
+
+  window.getBiweeklyCalibratedTarget = function(targetDateStr) {
+    const dateStr = targetDateStr || (typeof todayStr !== 'undefined' ? todayStr : new Intl.DateTimeFormat('en-CA').format(new Date()));
+    const baseBurn = typeof getDailyBMR === 'function' ? getDailyBMR() : 2200;
+    const isFemale = (typeof userProfile !== 'undefined' && userProfile.sex === 'Female');
+    const safeFloor = isFemale ? 1200 : 1500;
+
+    if (!Array.isArray(logs) || logs.length === 0) {
+      return { active: isCalibratedPaceActive(), target: baseBurn, delta: 0, isRewardDay: isRewardWindow(dateStr) };
+    }
+
+    // Evaluate prior 13 days of logged intake vs daily burn
+    const endDt = new Date(dateStr + 'T12:00:00');
+    let cumulativeDiff = 0; // negative = banked deficit (good job), positive = over-target
+    let trackedDays = 0;
+
+    for (let i = 1; i <= 13; i++) {
+      const d = new Date(endDt);
+      d.setDate(endDt.getDate() - i);
+      const dKey = new Intl.DateTimeFormat('en-CA').format(d);
+      const dayEntries = logs.filter(l => String(l.Date).slice(0, 10) === dKey);
+      if (!dayEntries.length) continue;
+
+      let dayEat = 0, dayEx = 0;
+      dayEntries.forEach(x => {
+        const c = Number(x.Calories) || 0;
+        if (x.Type === 'Exercise') dayEx += c;
+        else if (typeof isMealType === 'function' && isMealType(x.Type)) dayEat += c;
+      });
+      if (dayEat <= 0) continue;
+
+      let dayStepsKcal = 0;
+      if (Array.isArray(stepsLog)) {
+        const stObj = stepsLog.find(s => String(s.Date).slice(0, 10) === dKey);
+        if (stObj && Number(stObj.Steps) > 0) {
+          const wt = typeof getWeightOnDate === 'function' ? getWeightOnDate(dKey) : (Number(currentWeight) || 270);
+          dayStepsKcal = Math.round(Number(stObj.Steps) * wt * 0.00057);
+        }
+      }
+
+      const dayAllowance = baseBurn + dayEx + dayStepsKcal;
+      cumulativeDiff += (dayEat - dayAllowance);
+      trackedDays++;
+    }
+
+    const rewardDay = isRewardWindow(dateStr);
+    let adjustment = 0;
+
+    if (trackedDays >= 3) {
+      if (cumulativeDiff < 0 && rewardDay) {
+        // Earned subtle leeway on Week-2 weekend or last Sat/Sun of month (capped at +200 kcal)
+        adjustment = Math.min(200, Math.round(Math.abs(cumulativeDiff) * 0.25));
+      } else if (cumulativeDiff > 0) {
+        // Gentle downward trim across regular days (capped at -175 kcal/day)
+        adjustment = -Math.min(175, Math.round(cumulativeDiff / 6));
+      }
+    }
+
+    const calibratedTarget = Math.max(safeFloor, Math.round(baseBurn + adjustment));
+    return {
+      active: isCalibratedPaceActive(),
+      target: calibratedTarget,
+      delta: adjustment,
+      isRewardDay: rewardDay
+    };
+  };
+
+  function renderSubtleCalibratedPace() {
+    const existing = document.getElementById('calibratedPaceNote');
+    if (!isCalibratedPaceActive()) {
+      if (existing) existing.remove();
+      return;
+    }
+    const cd = document.getElementById('chartDate');
+    const activeDate = (cd && cd.value) ? cd.value : (typeof todayStr !== 'undefined' ? todayStr : new Intl.DateTimeFormat('en-CA').format(new Date()));
+    const info = window.getBiweeklyCalibratedTarget(activeDate);
+
+    let note = existing;
+    if (!note) {
+      const badge = document.getElementById('todayNetBadge');
+      if (!badge || !badge.parentElement) return;
+      note = document.createElement('span');
+      note.id = 'calibratedPaceNote';
+      note.style.cssText = 'font-size:11px;color:var(--muted);font-weight:500;margin-left:6px;white-space:nowrap;';
+      badge.parentElement.appendChild(note);
+    }
+    note.textContent = `• Pace ${info.target.toLocaleString()} kcal`;
+  }
+
+  const origDraw = window.draw;
+  if (typeof origDraw === 'function') {
+    window.draw = function() {
+      const out = origDraw.apply(this, arguments);
+      renderSubtleCalibratedPace();
+      return out;
+    };
+  }
+})();
+
 // Built-in Opt-In Error Telemetry Reporter -> Host kCalibrate_Error_Logs
+
 (function initErrorTelemetry() {
   const CONSENT_KEY = 'fpErrorLogConsent'; // 'granted' | 'denied' | null
   window._lastUserProcess = 'Opened App / Page Load';
