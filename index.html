@@ -9426,7 +9426,20 @@ const ENABLE_QUICK_REPEAT_TRAY = window.isFeatureEnabled('QUICK_REPEAT_TRAY');
     marqueeTimers = [];
   }
 
-  // Match items by MealType (Breakfast/Lunch/Dinner/Snack) or Exercise/Workout strictly
+  // Helper: look up full macro profile (Calories, Protein, SatFat, TransFat, Cholesterol, BaseQty, Unit) from Ingredients DB
+  function findIngredientMacros(cleanName, isWorkout) {
+    if (!Array.isArray(ings)) return null;
+    const target = cleanName.toLowerCase();
+    return ings.find(it => {
+      if (!it || !it.Name) return false;
+      const t = String(it.Type || 'Food').trim().toLowerCase();
+      if (isWorkout && t !== 'exercise' && t !== 'workout') return false;
+      if (!isWorkout && (t === 'exercise' || t === 'workout')) return false;
+      return String(it.Name).trim().toLowerCase() === target;
+    }) || null;
+  }
+
+  // Match items by MealType (Breakfast/Lunch/Dinner/Snack) or Exercise/Workout with full macros
   function getTopThreeForCategory(cat) {
     const isWorkout = cat === 'Workout';
     const targetCat = cat.toLowerCase();
@@ -9444,24 +9457,38 @@ const ENABLE_QUICK_REPEAT_TRAY = window.isFeatureEnabled('QUICK_REPEAT_TRAY');
 
         const cleanName = String(l.Item).trim();
         const key = cleanName.toLowerCase();
+        const dbMatch = findIngredientMacros(cleanName, isWorkout);
+
+        const calVal = Math.round(Number(l.Calories) || Number(dbMatch && dbMatch.Calories) || 0);
+        const protVal = +(Number(l.Protein) || Number(dbMatch && dbMatch.Protein) || 0).toFixed(1);
+        const satVal = +(Number(l.SatFat) || Number(dbMatch && dbMatch.SatFat) || 0).toFixed(1);
+        const transVal = +(Number(l.TransFat) || Number(dbMatch && dbMatch.TransFat) || 0).toFixed(1);
+        const cholVal = Math.round(Number(l.Cholesterol) || Number(dbMatch && dbMatch.Cholesterol) || 0);
+        const baseQty = Number(dbMatch && dbMatch.Qty) || 1;
+        const unitVal = (dbMatch && dbMatch.Unit) ? String(dbMatch.Unit) : (isWorkout ? 'min' : 'serving');
+
         if (!scoreMap.has(key)) {
           scoreMap.set(key, {
             name: cleanName,
             type: isWorkout ? 'Exercise' : 'Food',
-            cal: Math.round(Number(l.Calories) || 0),
-            prot: Math.round(Number(l.Protein) || 0),
-            satFat: Number(l.SatFat) || 0,
-            transFat: Number(l.TransFat) || 0,
-            chol: Math.round(Number(l.Cholesterol) || 0),
-            qty: 1,
-            unit: isWorkout ? 'min' : 'serving',
+            cal: calVal,
+            prot: protVal,
+            satFat: satVal,
+            transFat: transVal,
+            chol: cholVal,
+            baseQty: baseQty,
+            qty: baseQty,
+            unit: unitVal,
             score: 2
           });
         } else {
           const cur = scoreMap.get(key);
           cur.score += 2;
-          cur.cal = Math.round(Number(l.Calories) || cur.cal);
-          cur.prot = Math.round(Number(l.Protein) || cur.prot);
+          if (calVal > 0) cur.cal = calVal;
+          if (protVal > 0) cur.prot = protVal;
+          if (satVal > 0) cur.satFat = satVal;
+          if (transVal > 0) cur.transFat = transVal;
+          if (cholVal > 0) cur.chol = cholVal;
         }
       });
     }
@@ -9479,16 +9506,18 @@ const ENABLE_QUICK_REPEAT_TRAY = window.isFeatureEnabled('QUICK_REPEAT_TRAY');
         const cleanName = String(it.Name).trim();
         const key = cleanName.toLowerCase();
         if (!scoreMap.has(key)) {
+          const baseQty = Number(it.Qty) || 1;
           scoreMap.set(key, {
             name: cleanName,
             type: isWorkout ? 'Exercise' : 'Food',
             cal: Math.round(Number(it.Calories) || 0),
-            prot: Math.round(Number(it.Protein) || 0),
-            satFat: Number(it.SatFat) || 0,
-            transFat: Number(it.TransFat) || 0,
+            prot: +(Number(it.Protein) || 0).toFixed(1),
+            satFat: +(Number(it.SatFat) || 0).toFixed(1),
+            transFat: +(Number(it.TransFat) || 0).toFixed(1),
             chol: Math.round(Number(it.Cholesterol) || 0),
-            qty: 1,
-            unit: isWorkout ? 'min' : 'serving',
+            baseQty: baseQty,
+            qty: baseQty,
+            unit: it.Unit ? String(it.Unit) : (isWorkout ? 'min' : 'serving'),
             score: 1
           });
         }
@@ -9597,11 +9626,26 @@ const ENABLE_QUICK_REPEAT_TRAY = window.isFeatureEnabled('QUICK_REPEAT_TRAY');
       addPlusBtn.onclick = (e) => {
         e.stopPropagation();
         if (typeof tray !== 'undefined' && Array.isArray(tray)) {
+          const bQty = Number(item.baseQty) || Number(item.qty) || 1;
           tray.push({
-            type: item.type, name: item.name, cal: item.cal, prot: item.prot,
-            satFat: item.satFat || 0, transFat: item.transFat || 0, chol: item.chol || 0,
-            qty: 1, unit: item.unit || 'serving'
+            type: item.type,
+            name: item.name,
+            baseQty: bQty,
+            qty: bQty,
+            unit: item.unit || (item.type === 'Exercise' ? 'min' : 'serving'),
+            baseCal: item.cal,
+            baseProt: item.prot,
+            baseSat: item.satFat || 0,
+            baseTrans: item.transFat || 0,
+            baseChol: item.chol || 0,
+            cal: item.cal,
+            prot: item.prot,
+            satFat: item.satFat || 0,
+            transFat: item.transFat || 0,
+            chol: item.chol || 0
           });
+          const mealSel = document.getElementById('t');
+          if (mealSel && activeCat !== 'Workout') mealSel.value = activeCat;
           if (typeof renderTray === 'function') renderTray();
           if (typeof draw === 'function') draw();
         }
