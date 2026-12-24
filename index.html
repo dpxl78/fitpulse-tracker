@@ -1843,7 +1843,7 @@ body.light-mode .kpi-ripple {
         <button type="button" id="topAvatarBtn" onclick="toggleAvatarDropdown(event)" title="Account Menu" aria-label="Account Menu" style="width:38px;height:38px;min-height:38px;padding:0;margin:0;border-radius:50%;overflow:hidden;border:1.5px solid var(--border);background:var(--panel2);display:inline-flex;align-items:center;justify-content:center;font-size:14px;font-weight:800;color:var(--cyan);cursor:pointer;">
           <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="display:block;"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
         </button>
-        <div id="avatarDropdownMenu" onclick="closeAvatarDropdown()" style="position:absolute;top:46px;right:0;min-width:195px;background:var(--panel);border:1px solid var(--border);border-radius:14px;box-shadow:0 16px 36px rgba(0,0,0,0.45);z-index:18000;overflow:hidden;opacity:0;transform:translateY(-10px) scale(0.97);pointer-events:none;transition:opacity 0.22s cubic-bezier(0.22,1,0.36,1),transform 0.24s cubic-bezier(0.22,1,0.36,1);">
+        <div id="avatarDropdownMenu" onclick="closeAvatarDropdown()" style="position:absolute;top:44px;right:-6px;min-width:185px;background:var(--panel);border:none;border-radius:14px;box-shadow:0 8px 20px rgba(0,0,0,0.22);z-index:18000;overflow:hidden;opacity:0;transform:translateY(-10px) scale(0.97);pointer-events:none;transition:opacity 0.22s cubic-bezier(0.22,1,0.36,1),transform 0.24s cubic-bezier(0.22,1,0.36,1);">
           <div id="avatarMenuFirstName" style="padding:12px 16px;font-size:14px;font-weight:500;color:var(--text);border-bottom:1px solid var(--border);letter-spacing:0.2px;">Account</div>
           <div onclick="openAccountsFromAvatar();" style="padding:11px 16px;font-size:13.5px;font-weight:400;color:var(--text);cursor:pointer;border-bottom:1px solid var(--border);">View Profile</div>
           <div onclick="if(typeof openAiCoachModal==='function')openAiCoachModal();else document.getElementById('aiCoachModal').classList.remove('hidden');" style="padding:11px 16px;font-size:13.5px;font-weight:400;color:var(--violet);cursor:pointer;border-bottom:1px solid var(--border);">✦ AI Coach</div>
@@ -3346,9 +3346,13 @@ async function refreshGoogleAvatarPhoto() {
     });
     if (!res.ok) return;
     const info = await res.json();
-    if (info && info.picture) {
-      localStorage.setItem('fpUserAvatar', info.picture);
+    if (info) {
+      if (info.picture) localStorage.setItem('fpUserAvatar', info.picture);
+      const first = info.given_name || (info.name ? String(info.name).trim().split(/\s+/)[0] : '');
+      if (first) localStorage.setItem('fpUserName', first);
       if (typeof updateAuthUI === 'function') updateAuthUI();
+      const nameEl = document.getElementById('avatarMenuFirstName');
+      if (nameEl && first) nameEl.textContent = first;
     }
   } catch (e) {}
 }
@@ -8287,184 +8291,66 @@ if (typeof origGoResetReports === 'function') {
 })();
 
 
-// Dedicated Non-Scrollable Login View (#vLogin) + Unified Web & Native Android Sign-In
-(function initCleanLoginViewAndSignIn() {
-  const vLogin = document.getElementById('vLogin');
-  const gate = document.getElementById('loginGateModal');
 
-  function syncLoginViewVisibility() {
-    const token = localStorage.getItem('fpGoogleToken') || (typeof googleAccessToken !== 'undefined' ? googleAccessToken : '') || '';
-    const keepSignedIn = localStorage.getItem('fpKeepSignedIn') === '1';
-    const sheetId = localStorage.getItem('fpSheetId') || (typeof userSpreadsheetId !== 'undefined' ? userSpreadsheetId : '') || '';
-    const gateIsHidden = Boolean(gate && gate.classList.contains('hidden'));
-    const isSignedIn = Boolean((token || keepSignedIn || sheetId) && gateIsHidden);
-    const shouldShowLogin = !isSignedIn;
-
-    if (vLogin) vLogin.classList.toggle('hidden', !shouldShowLogin);
-    document.body.classList.toggle('auth-locked', shouldShowLogin);
-  }
-  window.syncLoginViewVisibility = syncLoginViewVisibility;
-
-  if (gate && typeof MutationObserver !== 'undefined') {
-    new MutationObserver(syncLoginViewVisibility).observe(gate, { attributes: true, attributeFilter: ['class', 'style'] });
-  }
-  syncLoginViewVisibility();
-  setTimeout(syncLoginViewVisibility, 250);
-
-  const isNative = Boolean(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
-  let socialInitialized = false;
-
-  async function ensureSocialLogin() {
-    const plugins = (window.Capacitor && window.Capacitor.Plugins) || {};
-    const SocialLogin = plugins.SocialLogin || plugins.CapacitorSocialLogin;
-    if (!SocialLogin) return null;
-    if (!socialInitialized) {
-      const webId = (typeof GOOGLE_CLIENT_ID !== 'undefined' && GOOGLE_CLIENT_ID)
-        ? GOOGLE_CLIENT_ID
-        : 'https://googleusercontent.com';
-      await SocialLogin.initialize({
-        google: {
-          webClientId: webId,
-          mode: 'online',
-          filterByAuthorizedAccounts: false
-        }
-      });
-      socialInitialized = true;
-    }
-    return SocialLogin;
-  }
-
-  window.setLoginLoading = function(isLoading) {
-    const bar = document.getElementById('vLoginProgress');
-    const btn = document.getElementById('vLoginGoogleBtn');
-    if (bar) bar.classList.toggle('active', Boolean(isLoading));
-    if (btn) btn.style.opacity = isLoading ? '0.82' : '1';
-  };
-
-  window.triggerUnifiedGoogleSignIn = async function(e) {
-    if (e && typeof e.preventDefault === 'function') e.preventDefault();
-    const statusEl = document.getElementById('vLoginStatus');
-    window.setLoginLoading(true);
-
-    // 1. Web Browser Flow
-    if (!isNative) {
-      if (statusEl) statusEl.textContent = 'Opening Google Sign-In...';
-      try {
-        if (typeof signInWithGoogle === 'function') {
-          await signInWithGoogle('select_account');
-          return;
-        }
-        if (typeof tokenClient !== 'undefined' && tokenClient && typeof tokenClient.requestAccessToken === 'function') {
-          tokenClient.requestAccessToken({ prompt: 'select_account' });
-          return;
-        }
-        window.setLoginLoading(false);
-        if (statusEl) statusEl.textContent = 'Google Sign-In library still loading—tap again in 1 second.';
-      } catch (err) {
-        window.setLoginLoading(false);
-        if (statusEl) statusEl.textContent = 'Web Sign-In error: ' + (err && err.message ? err.message : String(err));
-      }
-      return;
-    }
-
-    // 2. Native Android APK Flow (1-Tap Credential Manager Account Picker)
-    if (statusEl) statusEl.textContent = 'Opening Android Google account picker...';
-    try {
-      const SocialLogin = await ensureSocialLogin();
-      if (!SocialLogin) {
-        window.setLoginLoading(false);
-        if (statusEl) statusEl.textContent = 'Native SocialLogin plugin unavailable.';
-        return;
-      }
-
-      const apiBase = ['https://', 'www.', 'googleapis.com', '/auth/'].join('');
-      const res = await SocialLogin.login({
-        provider: 'google',
-        options: {
-          scopes: [
-            apiBase + 'drive.file',
-            apiBase + 'userinfo.profile',
-            apiBase + 'userinfo.email'
-          ]
-        }
-      });
-
-      const result = (res && res.result) || res || {};
-      const tokenObj = result.accessToken || {};
-      const token = typeof tokenObj === 'string' ? tokenObj : (tokenObj.token || result.token || '');
-      const profile = result.profile || {};
-
-      if (!token) throw new Error('No access token returned from Google.');
-
-      if (typeof googleAccessToken !== 'undefined') googleAccessToken = token;
-      localStorage.setItem('fpGoogleToken', token);
-      localStorage.setItem('fpGoogleTokenExp', String(Date.now() + 3500 * 1000));
-      localStorage.setItem('fpKeepSignedIn', '1');
-
-      if (profile.email) {
-        if (typeof userEmail !== 'undefined') userEmail = profile.email;
-        localStorage.setItem('fpUserEmail', profile.email);
-      }
-      if (profile.imageUrl || profile.picture) {
-        localStorage.setItem('fpUserAvatar', profile.imageUrl || profile.picture);
-      }
-      if (profile.name || profile.givenName) {
-        localStorage.setItem('fpUserName', profile.name || profile.givenName);
-      }
-
-      if (gate) gate.classList.add('hidden');
-      if (vLogin) vLogin.classList.add('hidden');
-      document.body.classList.remove('auth-locked');
-      window.setLoginLoading(false);
-      if (statusEl) statusEl.textContent = '';
-
-      if (typeof updateAuthUI === 'function') updateAuthUI();
-      if (typeof refreshGoogleAvatarPhoto === 'function') await refreshGoogleAvatarPhoto();
-      if (typeof ensureUserSpreadsheet === 'function') await ensureUserSpreadsheet();
-      if (typeof sync === 'function') await sync();
-    } catch (err) {
-      window.setLoginLoading(false);
-      if (statusEl) statusEl.textContent = 'Sign-in message: ' + (err && err.message ? err.message : String(err));
-    }
-  };
-})();
-
-// Card-Slide View Transition Wrapper + Gear Icon Scale + Circular Avatar Tap Ripple
+// Card-Slide View Transition + Tap-Only Gear Explosion + Persistent Gear Scale + Circular Avatar Ripple
 (function initCardSlideTransitions() {
+  window._gearDirectTap = false;
+
+  // Block any gear explosion/burst unless user directly tapped #topSettingsBtn
+  document.addEventListener('pointerdown', (e) => {
+    const gearHit = e.target && e.target.closest ? e.target.closest('#topSettingsBtn') : null;
+    if (gearHit) {
+      window._gearDirectTap = true;
+      setTimeout(() => { window._gearDirectTap = false; }, 600);
+    }
+
+    const avatarBtn = e.target && e.target.closest ? e.target.closest('#topAvatarBtn') : null;
+    if (avatarBtn) {
+      const rect = avatarBtn.getBoundingClientRect();
+      const size = Math.max(rect.width, rect.height) * 1.5;
+      const rip = document.createElement('span');
+      rip.className = 'kpi-ripple';
+      rip.style.cssText = `position:absolute;border-radius:50%;pointer-events:none;z-index:5;width:${size}px;height:${size}px;left:${(e.clientX - rect.left) - size / 2}px;top:${(e.clientY - rect.top) - size / 2}px;background:radial-gradient(circle, rgba(255,255,255,0.45) 0%, rgba(56,189,248,0.22) 60%, transparent 100%);transform:scale(0);animation:kpiRippleExpand 0.55s cubic-bezier(0.22,1,0.36,1) forwards;`;
+      avatarBtn.appendChild(rip);
+      setTimeout(() => rip.remove(), 600);
+    }
+  }, true);
+
+  // Strip any programmatic click on #topSettingsBtn during swipe gestures
+  const gearEl = document.getElementById('topSettingsBtn');
+  if (gearEl) {
+    gearEl.addEventListener('click', (e) => {
+      if (!window._gearDirectTap && e.isTrusted === false) {
+        e.stopImmediatePropagation();
+      }
+    }, true);
+  }
+
   const origGo = window.go;
   if (typeof origGo === 'function') {
-    window.go = function(tab) {
+    window.go = function(screen) {
       const out = origGo.apply(this, arguments);
-      const targetId = tab === 'set' ? 'vSet' : (tab === 'info' ? 'vInfo' : 'vDash');
+      const targetId = screen === 'set' ? 'vSet' : (screen === 'info' ? 'vInfo' : 'vDash');
       const el = document.getElementById(targetId);
       if (el) {
         el.classList.remove('view-slide-in-right', 'view-slide-in-left');
         void el.offsetWidth;
-        el.classList.add(tab === 'dash' ? 'view-slide-in-left' : 'view-slide-in-right');
+        el.classList.add(screen === 'dash' ? 'view-slide-in-left' : 'view-slide-in-right');
       }
       const gearBtn = document.getElementById('topSettingsBtn');
       if (gearBtn) {
-        if (tab === 'set') gearBtn.classList.add('is-settings-active');
-        else gearBtn.classList.remove('is-settings-active');
+        const svg = gearBtn.querySelector('svg');
+        if (screen === 'set') {
+          gearBtn.classList.add('is-settings-active');
+          if (svg) { svg.style.transition = 'transform 0.28s ease, color 0.28s ease'; svg.style.transform = 'scale(1.08)'; }
+        } else {
+          gearBtn.classList.remove('is-settings-active');
+          if (svg) { svg.style.transition = 'transform 0.28s ease, color 0.28s ease'; svg.style.transform = 'scale(1)'; }
+        }
       }
       return out;
     };
   }
-
-  document.addEventListener('pointerdown', (e) => {
-    const avatarBtn = e.target && e.target.closest ? e.target.closest('#topAvatarBtn') : null;
-    if (!avatarBtn) return;
-    const rect = avatarBtn.getBoundingClientRect();
-    const size = Math.max(rect.width, rect.height) * 1.4;
-    const rip = document.createElement('span');
-    rip.className = 'kpi-ripple';
-    rip.style.width = size + 'px';
-    rip.style.height = size + 'px';
-    rip.style.left = ((e.clientX - rect.left) - size / 2) + 'px';
-    rip.style.top = ((e.clientY - rect.top) - size / 2) + 'px';
-    avatarBtn.appendChild(rip);
-    setTimeout(() => rip.remove(), 600);
-  }, { passive: true });
 })();
 
 // Hybrid Native Android Step Sync + Tappable Diagnostic Error Log
@@ -8950,9 +8836,6 @@ if (typeof origGoResetReports === 'function') {
       if (profile.email) {
         if (typeof userEmail !== 'undefined') userEmail = profile.email;
         localStorage.setItem('fpUserEmail', profile.email);
-      }
-      if (profile.imageUrl || profile.picture) {
-        localStorage.setItem('fpUserPic', profile.imageUrl || profile.picture);
       }
       if (profile.name || profile.givenName) {
         localStorage.setItem('fpUserName', profile.name || profile.givenName);
