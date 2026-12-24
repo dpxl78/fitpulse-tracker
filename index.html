@@ -7611,7 +7611,7 @@ function clearBuilderSearch() {
   }, true);
 })();
 (function initKpiSlotOdometer() {
-  const kpiIds = ['sEat', 'sBurn', 'sNet', 'sProt', 'sLipid', 'sChol', 'sWt'];
+  const kpiIds = ['sEat', 'sBurn', 'sNet', 'sProt', 'sLipid', 'sChol', 'sWt', 'sSteps'];
   const prevValues = {};
 
   function buildDigitDrum(targetDigit, direction = 1) {
@@ -7675,11 +7675,17 @@ function clearBuilderSearch() {
     kpiIds.forEach(id => {
       const el = document.getElementById(id);
       if (!el) return;
-      const currentText = (el.textContent || '').trim();
+      const rawStepCount = id === 'sSteps' ? (el.dataset.stepVal || '0') : null;
+      const currentText = id === 'sSteps'
+        ? Number(rawStepCount).toLocaleString()
+        : (el.textContent || '').trim();
       if (!currentText) return;
 
       if (prevValues[id] === undefined) {
         prevValues[id] = currentText;
+        if (id === 'sSteps') {
+          el.innerHTML = `${currentText} <span style="font-size:0.52em;font-weight:600;color:var(--muted);letter-spacing:0;">/10,000</span>`;
+        }
         return;
       }
       if (prevValues[id] === currentText) return;
@@ -7690,6 +7696,12 @@ function clearBuilderSearch() {
       prevValues[id] = currentText;
 
       animateTextNumbers(el, currentText, dir);
+      if (id === 'sSteps') {
+        const goalSpan = document.createElement('span');
+        goalSpan.style.cssText = 'font-size:0.52em;font-weight:600;color:var(--muted);letter-spacing:0;margin-left:4px;';
+        goalSpan.textContent = '/10,000';
+        el.appendChild(goalSpan);
+      }
     });
   }
 
@@ -8398,10 +8410,12 @@ if (typeof origGoResetReports === 'function') {
     window.stepSyncLog.unshift(entry);
     if (window.stepSyncLog.length > 15) window.stepSyncLog.length = 15;
 
+    if (isError && typeof window.reportAppError === 'function') {
+      window.reportAppError('Step Sync Card', msg);
+    }
     const el = document.getElementById('stepsDiagBar');
     if (!el) return;
-    el.style.color = isError ? 'var(--rose)' : 'var(--amber)';
-    el.textContent = msg;
+    el.textContent = '';
   }
   window.setStepDiag = logStepTrace;
 
@@ -8591,7 +8605,7 @@ if (typeof origGoResetReports === 'function') {
   }, 60000);
 })();
 
-    // Populate the Period Summary "Steps Taken" KPI card for the active Dashboard date/period
+    // Populate the Period Summary "Steps Taken" KPI card & feed initKpiSlotOdometer()
 (function initDashboardStepsCardUpdater() {
   function refreshStepsCard() {
     const stepsEl = document.getElementById('sSteps');
@@ -8601,7 +8615,7 @@ if (typeof origGoResetReports === 'function') {
     const selDateEl = document.getElementById('dashDate');
     const activeDate = (selDateEl && selDateEl.value)
       ? selDateEl.value
-      : (typeof todayStr !== 'undefined' ? todayStr : new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Grenada' }).format(new Date()));
+      : (typeof todayStr !== 'undefined' ? todayStr : new Intl.DateTimeFormat('en-CA').format(new Date()));
 
     let totalSteps = 0;
     let stepKcal = 0;
@@ -8616,11 +8630,21 @@ if (typeof origGoResetReports === 'function') {
       });
     }
 
-    stepsEl.textContent = totalSteps.toLocaleString();
+    stepsEl.dataset.stepVal = String(totalSteps);
+    if (!stepsEl.querySelector('.fp-odo-wrap')) {
+      stepsEl.innerHTML = `${totalSteps.toLocaleString()} <span style="font-size:0.52em;font-weight:600;color:var(--muted);letter-spacing:0;">/10,000</span>`;
+    }
+
     if (subEl) {
-      subEl.textContent = totalSteps > 0
-        ? `${stepKcal.toLocaleString()} kcal active burn`
-        : 'Tap to sync Android steps';
+      if (totalSteps > 0) {
+        subEl.style.color = 'var(--cyan)';
+        subEl.style.fontWeight = '600';
+        subEl.textContent = `${stepKcal.toLocaleString()} kcal active burn`;
+      } else {
+        subEl.style.color = 'var(--muted)';
+        subEl.style.fontWeight = '400';
+        subEl.textContent = 'Auto-syncing device steps';
+      }
     }
   }
 
@@ -8942,6 +8966,107 @@ if (typeof origGoResetReports === 'function') {
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
   }, { passive: true });
+})();
+// Built-in Opt-In Error Telemetry Reporter -> Host kCalibrate_Error_Logs
+(function initErrorTelemetry() {
+  const CONSENT_KEY = 'fpErrorLogConsent'; // 'granted' | 'denied' | null
+  window._lastUserProcess = 'Opened App / Page Load';
+
+  // Track user process breadcrumbs (taps, refreshes, syncs, navigation)
+  document.addEventListener('click', (e) => {
+    const btn = e.target && e.target.closest ? e.target.closest('button, [onclick], .kpi, .nav-btn, select') : null;
+    if (!btn) return;
+    const rawLabel = (btn.getAttribute('aria-label') || btn.id || btn.textContent || 'UI Element').trim().replace(/\s+/g, ' ').slice(0, 48);
+    if (rawLabel) window._lastUserProcess = 'Tapped: ' + rawLabel;
+  }, true);
+
+  window.setAppProcess = function(procName) {
+    if (procName) window._lastUserProcess = String(procName).slice(0, 80);
+  };
+
+  function showErrorConsentPrompt() {
+    if (localStorage.getItem(CONSENT_KEY)) return;
+    if (document.getElementById('errConsentModal')) return;
+
+    const modal = document.createElement('div');
+    modal.id = 'errConsentModal';
+    modal.style.cssText = 'position:fixed;inset:0;background:rgba(2,6,23,0.72);backdrop-filter:blur(4px);z-index:29500;display:flex;align-items:center;justify-content:center;padding:18px;';
+    modal.innerHTML = `
+      <div style="background:var(--panel);border:1px solid var(--border);border-radius:16px;max-width:380px;width:100%;padding:20px;box-shadow:0 18px 40px rgba(0,0,0,0.45);">
+        <div style="font-size:16px;font-weight:800;margin-bottom:8px;color:var(--text);">Help Improve kCalibrate?</div>
+        <div style="font-size:13px;line-height:1.5;color:var(--muted);margin-bottom:16px;">
+          Allow automatic error diagnostics to be sent when something goes wrong? Only the error message, screen location, timestamp, and last tapped action are sent—never your meals, weight, or personal files.
+        </div>
+        <div style="display:flex;gap:10px;justify-content:flex-end;">
+          <button id="btnErrDeny" style="background:var(--panel2);color:var(--muted);border:1px solid var(--border);padding:9px 14px;border-radius:10px;font-weight:600;cursor:pointer;">No Thanks</button>
+          <button id="btnErrAllow" style="background:var(--cyan);color:#04131c;border:none;padding:9px 16px;border-radius:10px;font-weight:800;cursor:pointer;">Allow Diagnostics</button>
+        </div>
+      </div>
+    `;
+    document.body.appendChild(modal);
+
+    document.getElementById('btnErrDeny').onclick = () => {
+      localStorage.setItem(CONSENT_KEY, 'denied');
+      modal.remove();
+    };
+    document.getElementById('btnErrAllow').onclick = () => {
+      localStorage.setItem(CONSENT_KEY, 'granted');
+      modal.remove();
+    };
+  }
+
+  let recentErrors = {};
+  window.reportAppError = async function(where, message, processOverride) {
+    try {
+      if (localStorage.getItem(CONSENT_KEY) !== 'granted') return;
+      if (!googleAccessToken) return;
+
+      const cleanWhere = String(where || 'Unknown Component').slice(0, 100);
+      const cleanMsg = String(message || 'Unknown Error').slice(0, 280);
+      const cleanProc = String(processOverride || window._lastUserProcess || 'Background / Page Load').slice(0, 100);
+
+      // Deduplicate identical errors within 5 minutes
+      const sig = cleanWhere + '|' + cleanMsg;
+      if (recentErrors[sig] && (Date.now() - recentErrors[sig]) < 300000) return;
+      recentErrors[sig] = Date.now();
+
+      const isNative = Boolean(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
+      const platform = isNative ? 'Android APK' : 'Web Browser';
+      const u = localStorage.getItem('sheetUrl') || SHARED_AI_URL;
+      if (!u || u.includes('PASTE_YOUR')) return;
+
+      const sep = u.indexOf('?') === -1 ? '?' : '&';
+      const qs = [
+        'action=logError',
+        'where=' + encodeURIComponent(cleanWhere),
+        'msg=' + encodeURIComponent(cleanMsg),
+        'proc=' + encodeURIComponent(cleanProc),
+        'plat=' + encodeURIComponent(platform),
+        'authToken=' + encodeURIComponent(googleAccessToken)
+      ].join('&');
+
+      fetch(u + sep + qs, { keepalive: true }).catch(() => {});
+    } catch (e) {}
+  };
+
+  window.addEventListener('error', (ev) => {
+    const loc = (ev && ev.filename ? ev.filename.split('/').pop() : 'index.html') + (ev && ev.lineno ? ':' + ev.lineno : '');
+    window.reportAppError('JS Runtime (' + loc + ')', (ev && ev.message) || 'Script error');
+  });
+
+  window.addEventListener('unhandledrejection', (ev) => {
+    const reason = ev && ev.reason ? (ev.reason.message || String(ev.reason)) : 'Unhandled Promise Rejection';
+    window.reportAppError('Async Promise', reason);
+  });
+
+  // Show one-time consent prompt 4 seconds after user signs into Dashboard
+  setInterval(() => {
+    const vLogin = document.getElementById('vLogin');
+    const isSignedIn = Boolean(googleAccessToken && vLogin && vLogin.classList.contains('hidden'));
+    if (isSignedIn && !localStorage.getItem(CONSENT_KEY)) {
+      showErrorConsentPrompt();
+    }
+  }, 4000);
 })();
 </script>
 </body>
