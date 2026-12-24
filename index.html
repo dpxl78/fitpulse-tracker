@@ -4366,10 +4366,13 @@ async function askAICoach() {
       const lines = formatted.split(/\n+/).map(l => l.trim()).filter(Boolean);
       box.innerHTML = lines.map(l => '<div class="coach-pt">' + l + '</div>').join('');
     } else {
-      box.textContent = 'Coach error: ' + (d.message || 'Could not generate feedback.');
+      const errMsg = d.message || 'Could not generate feedback.';
+      box.textContent = 'Coach error: ' + errMsg;
+      if (typeof window.reportAppError === 'function') window.reportAppError('AI Monthly Coach', errMsg, 'Tapped: AI Coach');
     }
   } catch (e) {
     box.textContent = 'Could not reach AI Coach endpoint.';
+    if (typeof window.reportAppError === 'function') window.reportAppError('AI Monthly Coach', e && e.message ? e.message : 'Network error', 'Tapped: AI Coach');
   }
 }
 
