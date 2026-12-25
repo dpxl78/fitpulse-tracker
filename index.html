@@ -9434,7 +9434,8 @@ window.KCALIBRATE_FLAGS = {
   QUICK_REPEAT_TRAY: true,      // Inline ⚡ Quick meal/workout repeat drawer
   MOBILE_OFFLINE_MODE: true,    // Mobile-only IndexedDB offline database & auto-sync outbox
   CALIBRATED_PACE: false,       // Biweekly & month-end calibrated calorie pace engine
-  CAUSE_EFFECT_INSIGHTS: true   // Lightweight 0ms local Cause & Effect pattern cards
+  CAUSE_EFFECT_INSIGHTS: true,  // Lightweight 0ms local Cause & Effect pattern cards
+  SLEEP_TRACKER: true           // Hybrid Overnight Sleep Tracker (Solo & Partner/Shared Room modes)
 };
 
 window.isFeatureEnabled = function(flagKey) {
@@ -10379,6 +10380,345 @@ const ENABLE_QUICK_REPEAT_TRAY = window.isFeatureEnabled('QUICK_REPEAT_TRAY');
   document.addEventListener('DOMContentLoaded', () => setTimeout(renderCauseEffectCard, 350));
   setTimeout(renderCauseEffectCard, 800);
 })();
+
+// Hybrid Overnight Sleep Tracker (v3.20.0 — Part A: Storage, Telemetry & Google Sheets Sleep Tab Sync)
+(function initHybridSleepTracker() {
+  const LS_SLEEP_LOGS = 'fpSleepLogs_v1';
+  const LS_SLEEP_CFG = 'fpSleepConfig_v1';
+  const LS_SLEEP_ANCHOR = 'fpSleepNightAnchor_v1';
+
+  window.sleepLogs = [];
+  try {
+    window.sleepLogs = JSON.parse(localStorage.getItem(LS_SLEEP_LOGS) || '[]');
+  } catch (e) { window.sleepLogs = []; }
+
+  function getSleepConfig() {
+    try {
+      return Object.assign({ roomMode: 'Partner / Shared Room', targetBedtime: '22:30', targetWake: '06:30' },
+        JSON.parse(localStorage.getItem(LS_SLEEP_CFG) || '{}'));
+    } catch (e) {
+      return { roomMode: 'Partner / Shared Room', targetBedtime: '22:30', targetWake: '06:30' };
+    }
+  }
+
+  function saveSleepConfig(cfg) {
+    localStorage.setItem(LS_SLEEP_CFG, JSON.stringify(cfg));
+  }
+
+  function persistSleepLogs() {
+    try { localStorage.setItem(LS_SLEEP_LOGS, JSON.stringify(window.sleepLogs)); } catch (e) {}
+  }
+
+  function calcDurationHours(bedStr, wakeStr) {
+    if (!bedStr || !wakeStr) return 0;
+    const [bh, bm] = bedStr.split(':').map(Number);
+    const [wh, wm] = wakeStr.split(':').map(Number);
+    if (isNaN(bh) || isNaN(wh)) return 0;
+    let bedMins = bh * 60 + (bm || 0);
+    let wakeMins = wh * 60 + (wm || 0);
+    if (wakeMins <= bedMins) wakeMins += 24 * 60;
+    return +((wakeMins - bedMins) / 60).toFixed(2);
+  }
+
+  function formatDurationLabel(hrs) {
+    const totalMins = Math.round((Number(hrs) || 0) * 60);
+    const h = Math.floor(totalMins / 60);
+    const m = totalMins % 60;
+    return `${h}h ${String(m).padStart(2, '0')}m`;
+  }
+
+  function recordDeviceSleepTelemetry(eventType) {
+    if (typeof window.isFeatureEnabled === 'function' && !window.isFeatureEnabled('SLEEP_TRACKER')) return;
+    const now = new Date();
+    const hr = now.getHours();
+    const min = now.getMinutes();
+    const hhmm = `${String(hr).padStart(2, '0')}:${String(min).padStart(2, '0')}`;
+    const todayIso = new Intl.DateTimeFormat('en-CA').format(now);
+
+    let anchor = null;
+    try { anchor = JSON.parse(localStorage.getItem(LS_SLEEP_ANCHOR) || 'null'); } catch (e) {}
+
+    if (eventType === 'hidden') {
+      if (hr >= 20 || hr <= 3) {
+        const sleepDate = hr >= 20
+          ? new Intl.DateTimeFormat('en-CA').format(new Date(now.getTime() + 12 * 3600000))
+          : todayIso;
+        if (!anchor || anchor.date !== sleepDate) {
+          anchor = { date: sleepDate, bedTime: hhmm, bedTs: now.getTime(), wakeTime: '', confirmed: false };
+          localStorage.setItem(LS_SLEEP_ANCHOR, JSON.stringify(anchor));
+        }
+      }
+    } else if (eventType === 'visible') {
+      if (anchor && anchor.date === todayIso && !anchor.confirmed && hr >= 4 && hr <= 12) {
+        const elapsedHrs = (now.getTime() - (anchor.bedTs || 0)) / 3600000;
+        if (elapsedHrs >= 3.5 && elapsedHrs <= 15) {
+          anchor.wakeTime = hhmm;
+          localStorage.setItem(LS_SLEEP_ANCHOR, JSON.stringify(anchor));
+        }
+      }
+    }
+  }
+
+  document.addEventListener('visibilitychange', () => {
+    recordDeviceSleepTelemetry(document.visibilityState === 'hidden' ? 'hidden' : 'visible');
+    if (document.visibilityState === 'visible' && typeof window.renderSleepTrackerCard === 'function') {
+      window.renderSleepTrackerCard();
+    }
+  });
+
+  async function syncSleepRowToGoogleSheet(entry) {
+    if (!googleAccessToken || !userSpreadsheetId || typeof gFetch !== 'function') return;
+    try {
+      const meta = await gFetch(S_API + '/v4/spreadsheets/' + userSpreadsheetId + '?fields=sheets.properties.title');
+      const sheets = (meta && Array.isArray(meta.sheets)) ? meta.sheets : [];
+      const hasSleepTab = sheets.some(s => s.properties && s.properties.title === 'Sleep');
+
+      if (!hasSleepTab) {
+        await gFetch(S_API + '/v4/spreadsheets/' + userSpreadsheetId + ':batchUpdate', {
+          method: 'POST',
+          body: JSON.stringify({ requests: [{ addSheet: { properties: { title: 'Sleep' } } }] })
+        });
+        await gFetch(S_API + '/v4/spreadsheets/' + userSpreadsheetId + '/values/Sleep!A1:G1?valueInputOption=USER_ENTERED', {
+          method: 'PUT',
+          body: JSON.stringify({ values: [['Date', 'Bedtime', 'WakeTime', 'DurationHrs', 'Quality', 'RoomMode', 'Notes']] })
+        });
+      }
+
+      const existingRes = await gFetch(S_API + '/v4/spreadsheets/' + userSpreadsheetId + '/values/Sleep!A:G');
+      const rows = (existingRes && Array.isArray(existingRes.values)) ? existingRes.values : [];
+      let matchRow = -1;
+      for (let r = 1; r < rows.length; r++) {
+        if (String(rows[r][0] || '').trim().slice(0, 10) === entry.Date) { matchRow = r; break; }
+      }
+
+      const rowArr = [[entry.Date, entry.Bedtime, entry.WakeTime, entry.DurationHrs, entry.Quality, entry.RoomMode, entry.Notes || '']];
+      if (matchRow !== -1) {
+        const rNum = matchRow + 1;
+        await gFetch(S_API + '/v4/spreadsheets/' + userSpreadsheetId + `/values/Sleep!A${rNum}:G${rNum}?valueInputOption=USER_ENTERED`, {
+          method: 'PUT',
+          body: JSON.stringify({ values: rowArr })
+        });
+      } else {
+        await gFetch(S_API + '/v4/spreadsheets/' + userSpreadsheetId + '/values/Sleep!A:G:append?valueInputOption=USER_ENTERED', {
+          method: 'POST',
+          body: JSON.stringify({ values: rowArr })
+        });
+      }
+    } catch (e) {}
+  }
+
+  async function pullSleepLogsFromSheet() {
+    if (!googleAccessToken || !userSpreadsheetId || typeof gFetch !== 'function') return;
+    try {
+      const res = await gFetch(S_API + '/v4/spreadsheets/' + userSpreadsheetId + '/values/Sleep!A2:G');
+      if (res && Array.isArray(res.values)) {
+        window.sleepLogs = res.values.filter(r => r[0]).map(r => ({
+          Date: String(r[0]).slice(0, 10),
+          Bedtime: String(r[1] || ''),
+          WakeTime: String(r[2] || ''),
+          DurationHrs: Number(r[3]) || 0,
+          Quality: String(r[4] || 'Good'),
+          RoomMode: String(r[5] || 'Partner / Shared Room'),
+          Notes: String(r[6] || '')
+        }));
+        persistSleepLogs();
+        if (typeof window.renderSleepTrackerCard === 'function') window.renderSleepTrackerCard();
+      }
+    } catch (e) {}
+  }
+
+  window._sleepHelpers = {
+    LS_SLEEP_ANCHOR, getSleepConfig, saveSleepConfig, persistSleepLogs,
+    calcDurationHours, formatDurationLabel, syncSleepRowToGoogleSheet, pullSleepLogsFromSheet
+  };
+})();
+// Hybrid Overnight Sleep Tracker (v3.20.0 — Part B1: Morning Check-In Modal)
+(function initHybridSleepModal() {
+  window.openSleepEntryModal = function(prefill) {
+    const H = window._sleepHelpers;
+    if (!H) return;
+    let modal = document.getElementById('fpSleepEntryModal');
+    if (modal) modal.remove();
+
+    const cfg = H.getSleepConfig();
+    const todayIso = new Intl.DateTimeFormat('en-CA').format(new Date());
+    const existing = (window.sleepLogs || []).find(s => s.Date === todayIso);
+    const bedVal = (prefill && prefill.bedTime) || (existing && existing.Bedtime) || cfg.targetBedtime || '22:30';
+    const wakeVal = (prefill && prefill.wakeTime) || (existing && existing.WakeTime) || cfg.targetWake || '06:30';
+    const qualVal = (existing && existing.Quality) || 'Energized';
+    const noteVal = (existing && existing.Notes) || '';
+
+    modal = document.createElement('div');
+    modal.id = 'fpSleepEntryModal';
+    modal.style.cssText = 'position:fixed;inset:0;background:rgba(2,6,23,0.78);backdrop-filter:blur(4px);z-index:25500;display:flex;align-items:center;justify-content:center;padding:18px;';
+    modal.onclick = (e) => { if (e.target === modal) modal.remove(); };
+
+    const box = document.createElement('div');
+    box.style.cssText = 'width:100%;max-width:370px;background:var(--panel);border:1px solid var(--border);border-radius:20px;corner-shape:squircle;padding:18px;box-shadow:0 20px 44px rgba(0,0,0,0.55);';
+    box.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+        <b style="font-size:16px;color:var(--violet,#a78bfa);">☾ Overnight Sleep Log</b>
+        <button type="button" id="btnCloseSleepModal" style="background:none;border:none;color:var(--muted);font-size:16px;cursor:pointer;">✕</button>
+      </div>
+      <div style="display:flex;gap:8px;margin-bottom:10px;">
+        <div style="flex:1;">
+          <label style="font-size:11px;color:var(--muted);display:block;margin-bottom:4px;">Bedtime</label>
+          <input type="time" id="fpSleepBedInp" value="${bedVal}" style="width:100%;padding:8px;border-radius:12px;border:1px solid var(--border);background:var(--panel2);color:var(--text);">
+        </div>
+        <div style="flex:1;">
+          <label style="font-size:11px;color:var(--muted);display:block;margin-bottom:4px;">Wake Time</label>
+          <input type="time" id="fpSleepWakeInp" value="${wakeVal}" style="width:100%;padding:8px;border-radius:12px;border:1px solid var(--border);background:var(--panel2);color:var(--text);">
+        </div>
+      </div>
+      <div style="margin-bottom:10px;">
+        <label style="font-size:11px;color:var(--muted);display:block;margin-bottom:4px;">Room Environment</label>
+        <select id="fpSleepRoomSel" style="width:100%;padding:8px;border-radius:12px;border:1px solid var(--border);background:var(--panel2);color:var(--text);">
+          <option value="Partner / Shared Room" ${cfg.roomMode === 'Partner / Shared Room' ? 'selected' : ''}>Partner / Shared Room (Device Anchor Only)</option>
+          <option value="Solo Room" ${cfg.roomMode === 'Solo Room' ? 'selected' : ''}>Solo Room (Full Motion + Ambient)</option>
+        </select>
+      </div>
+      <div style="margin-bottom:10px;">
+        <label style="font-size:11px;color:var(--muted);display:block;margin-bottom:4px;">Morning Restfulness</label>
+        <select id="fpSleepQualSel" style="width:100%;padding:8px;border-radius:12px;border:1px solid var(--border);background:var(--panel2);color:var(--text);">
+          <option value="Energized" ${qualVal === 'Energized' ? 'selected' : ''}>Energized (Deep & Rested)</option>
+          <option value="Okay" ${qualVal === 'Okay' ? 'selected' : ''}>Okay (Normal)</option>
+          <option value="Tired" ${qualVal === 'Tired' ? 'selected' : ''}>Tired / Fragmented</option>
+        </select>
+      </div>
+      <div style="margin-bottom:12px;">
+        <div style="display:flex;gap:6px;margin-bottom:6px;flex-wrap:wrap;">
+          <button type="button" class="sm-btn" onclick="document.getElementById('fpSleepNoteInp').value='Partner / Kid Wakeup'">+ Partner / Kid Wakeup</button>
+          <button type="button" class="sm-btn" onclick="document.getElementById('fpSleepNoteInp').value='Late Meal'">+ Late Meal</button>
+        </div>
+        <input type="text" id="fpSleepNoteInp" value="${noteVal}" placeholder="Optional note..." style="width:100%;padding:8px 10px;border-radius:12px;border:1px solid var(--border);background:var(--panel2);color:var(--text);font-size:12.5px;">
+      </div>
+      <button type="button" id="btnSaveSleepEntry" class="btn" style="width:100%;background:var(--violet,#a78bfa);color:#090d16;font-weight:800;">Save Sleep Log</button>
+    `;
+
+    modal.appendChild(box);
+    document.body.appendChild(modal);
+
+    document.getElementById('btnCloseSleepModal').onclick = () => modal.remove();
+    document.getElementById('btnSaveSleepEntry').onclick = async () => {
+      const bed = document.getElementById('fpSleepBedInp').value;
+      const wake = document.getElementById('fpSleepWakeInp').value;
+      const roomMode = document.getElementById('fpSleepRoomSel').value;
+      const quality = document.getElementById('fpSleepQualSel').value;
+      const notes = document.getElementById('fpSleepNoteInp').value.trim();
+      const dur = H.calcDurationHours(bed, wake);
+
+      H.saveSleepConfig({ roomMode, targetBedtime: bed, targetWake: wake });
+      const entry = { Date: todayIso, Bedtime: bed, WakeTime: wake, DurationHrs: dur, Quality: quality, RoomMode: roomMode, Notes: notes };
+
+      const idx = window.sleepLogs.findIndex(s => s.Date === todayIso);
+      if (idx !== -1) window.sleepLogs[idx] = entry;
+      else window.sleepLogs.push(entry);
+      H.persistSleepLogs();
+
+      try {
+        const anchor = JSON.parse(localStorage.getItem(H.LS_SLEEP_ANCHOR) || 'null');
+        if (anchor && anchor.date === todayIso) {
+          anchor.confirmed = true;
+          localStorage.setItem(H.LS_SLEEP_ANCHOR, JSON.stringify(anchor));
+        }
+      } catch (e) {}
+
+      modal.remove();
+      if (typeof window.renderSleepTrackerCard === 'function') window.renderSleepTrackerCard();
+      await H.syncSleepRowToGoogleSheet(entry);
+    };
+  };
+})();
+// Hybrid Overnight Sleep Tracker (v3.20.0 — Part B2: Dashboard Sleep Card & Draw/Sync Hooks)
+(function initHybridSleepCard() {
+  window.renderSleepTrackerCard = function() {
+    const H = window._sleepHelpers;
+    if (!H) return;
+    const existing = document.getElementById('fpSleepTrackerCard');
+    const enabled = (typeof window.isFeatureEnabled === 'function')
+      ? window.isFeatureEnabled('SLEEP_TRACKER')
+      : true;
+
+    if (!enabled) {
+      if (existing) existing.remove();
+      return;
+    }
+
+    const anchorEl = document.getElementById('fpCauseEffectCard') || document.querySelector('.kpi-grid');
+    if (!anchorEl || !anchorEl.parentElement) return;
+
+    const todayIso = new Intl.DateTimeFormat('en-CA').format(new Date());
+    const cfg = H.getSleepConfig();
+    const todayLog = (window.sleepLogs || []).find(s => s.Date === todayIso);
+    const latestLog = todayLog || ((window.sleepLogs && window.sleepLogs.length) ? window.sleepLogs[window.sleepLogs.length - 1] : null);
+
+    let pendingAnchor = null;
+    try {
+      const a = JSON.parse(localStorage.getItem(H.LS_SLEEP_ANCHOR) || 'null');
+      if (a && a.date === todayIso && a.bedTime && a.wakeTime && !a.confirmed && !todayLog) {
+        pendingAnchor = a;
+      }
+    } catch (e) {}
+
+    let card = existing;
+    if (!card) {
+      card = document.createElement('div');
+      card.id = 'fpSleepTrackerCard';
+      card.style.cssText = 'margin-top:10px;padding:12px 14px;background:var(--panel2);border:1px solid var(--border);border-radius:16px;corner-shape:squircle;';
+      anchorEl.insertAdjacentElement('afterend', card);
+    }
+
+    if (pendingAnchor) {
+      const estHrs = H.calcDurationHours(pendingAnchor.bedTime, pendingAnchor.wakeTime);
+      card.innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+          <div>
+            <div style="font-size:10px;font-weight:800;letter-spacing:0.6px;color:var(--violet,#a78bfa);">☾ SLEEP DETECTED (${cfg.roomMode.toUpperCase()})</div>
+            <div style="font-size:13.5px;font-weight:700;color:var(--text);margin-top:2px;">${H.formatDurationLabel(estHrs)} <span style="font-size:11.5px;font-weight:400;color:var(--muted);">(${pendingAnchor.bedTime} → ${pendingAnchor.wakeTime})</span></div>
+          </div>
+          <button type="button" id="btnConfirmDetectedSleep" style="padding:6px 12px;min-height:30px;border-radius:10px;border:none;background:var(--violet,#a78bfa);color:#090d16;font-size:11.5px;font-weight:800;cursor:pointer;white-space:nowrap;">Confirm</button>
+        </div>
+      `;
+      document.getElementById('btnConfirmDetectedSleep').onclick = () => window.openSleepEntryModal(pendingAnchor);
+      return;
+    }
+
+    card.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+        <div>
+          <div style="font-size:10px;font-weight:800;letter-spacing:0.6px;color:var(--violet,#a78bfa);">☾ OVERNIGHT SLEEP • ${cfg.roomMode.toUpperCase()}</div>
+          <div style="font-size:13.5px;font-weight:700;color:var(--text);margin-top:2px;">
+            ${latestLog ? `${H.formatDurationLabel(latestLog.DurationHrs)} (${latestLog.Bedtime} → ${latestLog.WakeTime} • ${latestLog.Quality})` : 'No sleep logged yet'}
+          </div>
+        </div>
+        <button type="button" id="btnOpenSleepModal" style="padding:6px 11px;min-height:30px;border-radius:10px;border:1px solid var(--border);background:var(--panel);color:var(--text);font-size:11.5px;font-weight:600;cursor:pointer;white-space:nowrap;">${todayLog ? 'Edit' : '+ Log Sleep'}</button>
+      </div>
+    `;
+    document.getElementById('btnOpenSleepModal').onclick = () => window.openSleepEntryModal();
+  };
+
+  const origDraw = window.draw;
+  if (typeof origDraw === 'function') {
+    window.draw = function() {
+      const out = origDraw.apply(this, arguments);
+      window.renderSleepTrackerCard();
+      return out;
+    };
+  }
+
+  const origSync = window.sync;
+  if (typeof origSync === 'function') {
+    window.sync = async function() {
+      const out = await origSync.apply(this, arguments);
+      if (window._sleepHelpers) await window._sleepHelpers.pullSleepLogsFromSheet();
+      return out;
+    };
+  }
+
+  document.addEventListener('DOMContentLoaded', () => setTimeout(window.renderSleepTrackerCard, 400));
+  setTimeout(window.renderSleepTrackerCard, 850);
+})();
+
 
 // Biweekly & Month-End Calibrated Pace Engine (Controlled via KCALIBRATE_FLAGS.CALIBRATED_PACE)
 (function initBiweeklyCalibratedPace() {
