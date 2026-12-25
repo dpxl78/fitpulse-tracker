@@ -9445,17 +9445,41 @@ window.isFeatureEnabled = function(flagKey) {
   return Boolean(window.KCALIBRATE_FLAGS && window.KCALIBRATE_FLAGS[flagKey]);
 };
 
-// Secret 7-Tap Developer Switchboard (7 rapid taps on ⁘ kCalibrate brand logo)
+// Owner-Locked Multi-Step Developer Switchboard (Owner Email + Long-Press Brand 1.2s -> 7 Taps) (v3.20.1)
 (function initSecretDevSwitchboard() {
+  const OWNER_EMAIL = 'countdapixelz@gmail.com';
+  let armedUntil = 0;
+  let holdTimer = null;
   let tapCount = 0, tapTimer = null;
+
+  function isOwnerAccount() {
+    const em = String((typeof userEmail !== 'undefined' && userEmail) || localStorage.getItem('fpUserEmail') || '').trim().toLowerCase();
+    return em === OWNER_EMAIL;
+  }
+
+  document.addEventListener('pointerdown', (e) => {
+    const brand = e.target && e.target.closest ? e.target.closest('.brand') : null;
+    if (!brand || !isOwnerAccount()) return;
+    clearTimeout(holdTimer);
+    holdTimer = setTimeout(() => {
+      armedUntil = Date.now() + 8000; // Armed for 8 seconds after 1.2s hold
+    }, 1200);
+  }, { passive: true });
+
+  document.addEventListener('pointerup', () => clearTimeout(holdTimer), { passive: true });
+  document.addEventListener('pointercancel', () => clearTimeout(holdTimer), { passive: true });
+
   document.addEventListener('click', (e) => {
     const brand = e.target && e.target.closest ? e.target.closest('.brand') : null;
-    if (!brand) return;
+    if (!brand || !isOwnerAccount()) return;
+    if (Date.now() > armedUntil) return; // Must hold brand logo 1.2s first to arm
+
     tapCount++;
     clearTimeout(tapTimer);
-    tapTimer = setTimeout(() => { tapCount = 0; }, 1400);
+    tapTimer = setTimeout(() => { tapCount = 0; }, 1600);
     if (tapCount >= 7) {
       tapCount = 0;
+      armedUntil = 0;
       openDevFeatureSwitchboard();
     }
   });
