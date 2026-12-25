@@ -9433,7 +9433,8 @@ if (typeof origGoResetReports === 'function') {
 window.KCALIBRATE_FLAGS = {
   QUICK_REPEAT_TRAY: true,      // Inline ⚡ Quick meal/workout repeat drawer
   MOBILE_OFFLINE_MODE: true,    // Mobile-only IndexedDB offline database & auto-sync outbox
-  CALIBRATED_PACE: false        // Biweekly & month-end calibrated calorie pace engine
+  CALIBRATED_PACE: false,       // Biweekly & month-end calibrated calorie pace engine
+  CAUSE_EFFECT_INSIGHTS: true   // Lightweight 0ms local Cause & Effect pattern cards
 };
 
 window.isFeatureEnabled = function(flagKey) {
@@ -10176,6 +10177,207 @@ const ENABLE_QUICK_REPEAT_TRAY = window.isFeatureEnabled('QUICK_REPEAT_TRAY');
     setTimeout(allowOfflineGuestLaunch, 450);
     setTimeout(flushMobileOfflineOutbox, 2000);
   });
+})();
+
+// Lightweight Local "Cause & Effect" Insights Engine (v3.19.0 — 0ms Client-Side Pattern Analysis)
+(function initLocalCauseAndEffectInsights() {
+  let activeInsightIdx = 0;
+
+  function computeLocalInsights() {
+    const insights = [];
+    if (!Array.isArray(logs) || logs.length < 4) {
+      return [{
+        tag: 'GETTING STARTED',
+        accent: 'var(--cyan)',
+        title: 'Log 4+ days to unlock personal patterns',
+        detail: 'kCalibrate automatically compares your protein intake, 8,000-step days, and weekend habits locally in 0ms.'
+      }];
+    }
+
+    // Group logs by YYYY-MM-DD
+    const dayMap = new Map();
+    logs.forEach(item => {
+      if (!item || !item.Date) return;
+      const d = String(item.Date).slice(0, 10);
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) return;
+      if (!dayMap.has(d)) {
+        dayMap.set(d, { date: d, cal: 0, prot: 0, earlyProt: 0, sat: 0, exCal: 0, mealCount: 0 });
+      }
+      const rec = dayMap.get(d);
+      const t = String(item.Type || '').toLowerCase();
+      const m = String(item.MealType || '').toLowerCase();
+      const c = Number(item.Calories) || 0;
+      const p = Number(item.Protein) || 0;
+      if (t === 'exercise' || t === 'workout') {
+        rec.exCal += c;
+      } else {
+        rec.cal += c;
+        rec.prot += p;
+        rec.sat += Number(item.SatFat) || 0;
+        rec.mealCount += 1;
+        if (m === 'breakfast' || m === 'lunch') rec.earlyProt += p;
+      }
+    });
+
+    // Attach steps per day
+    const stepLookup = new Map();
+    if (Array.isArray(stepsLog)) {
+      stepsLog.forEach(s => {
+        if (s && s.Date) stepLookup.set(String(s.Date).slice(0, 10), Number(s.Steps) || 0);
+      });
+    }
+
+    const trackedDays = Array.from(dayMap.values()).filter(d => d.cal > 0);
+    const wt = Number(typeof currentWeight !== 'undefined' ? currentWeight : 270) || 270;
+    const bmr = typeof getDailyBMR === 'function' ? getDailyBMR() : 2200;
+
+    // 1. High-Protein vs. Lower-Protein Calorie Control
+    const highProtDays = trackedDays.filter(d => d.prot >= Math.round(wt * 0.65));
+    const lowProtDays = trackedDays.filter(d => d.prot < Math.round(wt * 0.65));
+    if (highProtDays.length >= 2 && lowProtDays.length >= 2) {
+      const avgHighCal = Math.round(highProtDays.reduce((a, b) => a + b.cal, 0) / highProtDays.length);
+      const avgLowCal = Math.round(lowProtDays.reduce((a, b) => a + b.cal, 0) / lowProtDays.length);
+      const diff = avgLowCal - avgHighCal;
+      if (Math.abs(diff) >= 90) {
+        insights.push({
+          tag: 'PROTEIN EFFECT',
+          accent: 'var(--amber)',
+          title: diff > 0
+            ? `High-protein days average ${diff.toLocaleString()} kcal less intake`
+            : `High-protein days add +${Math.abs(diff).toLocaleString()} kcal fuel`,
+          detail: `Across ${highProtDays.length} high-protein days (${avgHighCal.toLocaleString()} kcal avg) vs ${lowProtDays.length} lower-protein days (${avgLowCal.toLocaleString()} kcal avg).`
+        });
+      }
+    }
+
+    // 2. 8,000+ Step Days vs. Sub-8,000 Step Days Net Deficit
+    const activeStepDays = trackedDays.filter(d => (stepLookup.get(d.date) || 0) >= 8000);
+    const lowStepDays = trackedDays.filter(d => (stepLookup.get(d.date) || 0) > 0 && (stepLookup.get(d.date) || 0) < 8000);
+    if (activeStepDays.length >= 2 && lowStepDays.length >= 2) {
+      const calcNet = (d) => {
+        const stKcal = Math.round((stepLookup.get(d.date) || 0) * wt * 0.00057);
+        return d.cal - (bmr + d.exCal + stKcal);
+      };
+      const avgActiveNet = Math.round(activeStepDays.reduce((a, b) => a + calcNet(b), 0) / activeStepDays.length);
+      const avgLowNet = Math.round(lowStepDays.reduce((a, b) => a + calcNet(b), 0) / lowStepDays.length);
+      const deficitGain = avgLowNet - avgActiveNet;
+      if (deficitGain >= 100) {
+        insights.push({
+          tag: '8,000-STEP IMPACT',
+          accent: '#f97316',
+          title: `8,000+ step days boost your net deficit by +${deficitGain.toLocaleString()} kcal`,
+          detail: `Your net balance averages ${avgActiveNet.toLocaleString()} kcal on 8k+ step days vs ${avgLowNet.toLocaleString()} kcal on lighter days.`
+        });
+      }
+    }
+
+    // 3. Weekday vs. Weekend Drift
+    const weekdays = trackedDays.filter(d => {
+      const dow = new Date(d.date + 'T12:00:00').getDay();
+      return dow >= 1 && dow <= 5;
+    });
+    const weekends = trackedDays.filter(d => {
+      const dow = new Date(d.date + 'T12:00:00').getDay();
+      return dow === 0 || dow === 6;
+    });
+    if (weekdays.length >= 3 && weekends.length >= 2) {
+      const wkAvg = Math.round(weekdays.reduce((a, b) => a + b.cal, 0) / weekdays.length);
+      const weAvg = Math.round(weekends.reduce((a, b) => a + b.cal, 0) / weekends.length);
+      const gap = weAvg - wkAvg;
+      if (Math.abs(gap) >= 120) {
+        insights.push({
+          tag: 'WEEKEND RHYTHM',
+          accent: 'var(--cyan)',
+          title: gap > 0
+            ? `Weekends run +${gap.toLocaleString()} kcal higher than weekdays`
+            : `Weekends stay ${Math.abs(gap).toLocaleString()} kcal leaner than weekdays`,
+          detail: `Mon–Fri averages ${wkAvg.toLocaleString()} kcal/day while Sat–Sun averages ${weAvg.toLocaleString()} kcal/day.`
+        });
+      }
+    }
+
+    // 4. Recent 7-Day Rolling Deficit Pace
+    const last7 = trackedDays.slice(-7);
+    if (last7.length >= 3) {
+      const avgCal7 = Math.round(last7.reduce((a, b) => a + b.cal, 0) / last7.length);
+      const avgBurn7 = Math.round(last7.reduce((a, b) => {
+        const stKcal = Math.round((stepLookup.get(b.date) || 0) * wt * 0.00057);
+        return a + bmr + b.exCal + stKcal;
+      }, 0) / last7.length);
+      const dailyNet = avgCal7 - avgBurn7;
+      const weeklyRate = +((dailyNet * 7) / 3500).toFixed(2);
+      insights.push({
+        tag: '7-DAY TRAJECTORY',
+        accent: 'var(--emerald)',
+        title: dailyNet <= 0
+          ? `Trending ${Math.abs(weeklyRate)} lbs/week at ${Math.abs(dailyNet).toLocaleString()} kcal/day deficit`
+          : `Trending +${weeklyRate} lbs/week at +${dailyNet.toLocaleString()} kcal/day surplus`,
+        detail: `Based on your last ${last7.length} tracked days (${avgCal7.toLocaleString()} kcal eaten vs ${avgBurn7.toLocaleString()} kcal total burn).`
+      });
+    }
+
+    return insights;
+  }
+
+  function renderCauseEffectCard() {
+    const existing = document.getElementById('fpCauseEffectCard');
+    const enabled = (typeof window.isFeatureEnabled === 'function')
+      ? window.isFeatureEnabled('CAUSE_EFFECT_INSIGHTS')
+      : true;
+
+    if (!enabled) {
+      if (existing) existing.remove();
+      return;
+    }
+
+    const kpiGrid = document.querySelector('.kpi-grid');
+    if (!kpiGrid || !kpiGrid.parentElement) return;
+
+    const list = computeLocalInsights();
+    if (!list.length) return;
+    if (activeInsightIdx >= list.length) activeInsightIdx = 0;
+    const item = list[activeInsightIdx];
+
+    let card = existing;
+    if (!card) {
+      card = document.createElement('div');
+      card.id = 'fpCauseEffectCard';
+      card.style.cssText = 'margin-top:12px;padding:12px 14px;background:var(--panel2);border:1px solid var(--border);border-radius:16px;corner-shape:squircle;cursor:pointer;user-select:none;transition:opacity 0.2s ease;';
+      card.onclick = () => {
+        const currentList = computeLocalInsights();
+        if (currentList.length > 1) {
+          activeInsightIdx = (activeInsightIdx + 1) % currentList.length;
+          renderCauseEffectCard();
+        }
+      };
+      kpiGrid.insertAdjacentElement('afterend', card);
+    }
+
+    const dotsHtml = list.length > 1
+      ? list.map((_, i) => `<span style="width:${i === activeInsightIdx ? '14px' : '5px'};height:5px;border-radius:999px;background:${i === activeInsightIdx ? item.accent : 'rgba(148,163,184,0.3)'};transition:all 0.22s ease;"></span>`).join('')
+      : '';
+
+    card.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:5px;">
+        <span style="font-size:10px;font-weight:800;letter-spacing:0.6px;color:${item.accent};">✦ ${item.tag}</span>
+        <div style="display:flex;align-items:center;gap:4px;">${dotsHtml}</div>
+      </div>
+      <div style="font-size:13.5px;font-weight:700;color:var(--text);line-height:1.3;margin-bottom:3px;">${item.title}</div>
+      <div style="font-size:11.5px;color:var(--muted);line-height:1.4;">${item.detail}</div>
+    `;
+  }
+
+  const origDraw = window.draw;
+  if (typeof origDraw === 'function') {
+    window.draw = function() {
+      const out = origDraw.apply(this, arguments);
+      renderCauseEffectCard();
+      return out;
+    };
+  }
+
+  document.addEventListener('DOMContentLoaded', () => setTimeout(renderCauseEffectCard, 350));
+  setTimeout(renderCauseEffectCard, 800);
 })();
 
 // Biweekly & Month-End Calibrated Pace Engine (Controlled via KCALIBRATE_FLAGS.CALIBRATED_PACE)
