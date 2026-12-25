@@ -8575,28 +8575,30 @@ if (typeof origGoResetReports === 'function') {
         } catch (hcErr) {}
       }
 
-      // 3. Save to Steps!A:B & update in-memory stepsLog
+      // 3. Save to Steps!A:D (Date, Steps, FirstUpdated, LastUpdated) with Reboot-Proof Accumulation
       if (manualTap) logStepTrace('3/4 Writing to Steps sheet (' + Object.keys(dailyMap).length + ' day(s))...');
       await ensureStepsSheetTab();
-      const stepSheetJson = await gFetch(S_API + '/v4/spreadsheets/' + userSpreadsheetId + '/values/Steps!A:B');
+      const stepSheetJson = await gFetch(S_API + '/v4/spreadsheets/' + userSpreadsheetId + '/values/Steps!A:D');
       const stepRows = (stepSheetJson && Array.isArray(stepSheetJson.values)) ? stepSheetJson.values : [];
       let changed = false;
 
+      // Ensure Columns C1 (FirstUpdated) & D1 (LastUpdated) headers exist on the Steps tab
+      const headerRow = stepRows[0] || [];
+      if (String(headerRow[2] || '').trim() !== 'FirstUpdated' || String(headerRow[3] || '').trim() !== 'LastUpdated') {
+        await gFetch(S_API + '/v4/spreadsheets/' + userSpreadsheetId + '/values/Steps!A1:D1?valueInputOption=USER_ENTERED', {
+          method: 'PUT',
+          body: JSON.stringify({ values: [['Date', 'Steps', 'FirstUpdated', 'LastUpdated']] })
+        });
+      }
+
+      const nowObj = new Date();
+      const nowStamp = new Intl.DateTimeFormat('en-CA').format(nowObj) + ' ' +
+        nowObj.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true });
+
       if (!Array.isArray(stepsLog)) stepsLog = [];
 
-      for (const [dtStr, steps] of Object.entries(dailyMap)) {
-        if (steps <= 0) continue;
-
-        const memIdx = stepsLog.findIndex(item => item.Date === dtStr);
-        if (memIdx !== -1) {
-          if (stepsLog[memIdx].Steps !== steps) {
-            stepsLog[memIdx].Steps = steps;
-            changed = true;
-          }
-        } else {
-          stepsLog.push({ _row: stepRows.length + 1, Date: dtStr, Steps: steps });
-          changed = true;
-        }
+      for (const [dtStr, rawDeviceSteps] of Object.entries(dailyMap)) {
+        if (rawDeviceSteps <= 0) continue;
 
         let matchRow = -1;
         for (let r = 1; r < stepRows.length; r++) {
@@ -8604,20 +8606,60 @@ if (typeof origGoResetReports === 'function') {
           if (rDate === dtStr) { matchRow = r; break; }
         }
 
+        const sheetSteps = matchRow !== -1 ? (Math.round(Number(stepRows[matchRow][1]) || 0)) : 0;
+        const memIdx = stepsLog.findIndex(item => String(item.Date || '').slice(0, 10) === dtStr);
+        const memSteps = memIdx !== -1 ? (Math.round(Number(stepsLog[memIdx].Steps) || 0)) : 0;
+        const hwmSteps = Math.round(Number(localStorage.getItem('fp_step_hwm_' + dtStr) || 0));
+        const lastRaw = Math.round(Number(localStorage.getItem('fp_step_last_raw_' + dtStr) || 0));
+
+        const bankedSteps = Math.max(sheetSteps, memSteps, hwmSteps);
+        let finalSteps = rawDeviceSteps;
+
+        if (bankedSteps > 0 && rawDeviceSteps < bankedSteps) {
+          // Hardware sensor reset detected (e.g., phone rebooted at 1,500 and restarted at 83)
+          const postRebootDelta = (rawDeviceSteps >= lastRaw)
+            ? (rawDeviceSteps - lastRaw)
+            : rawDeviceSteps;
+          finalSteps = bankedSteps + Math.max(0, postRebootDelta);
+        } else {
+          finalSteps = Math.max(bankedSteps, rawDeviceSteps);
+        }
+
+        localStorage.setItem('fp_step_last_raw_' + dtStr, String(rawDeviceSteps));
+        localStorage.setItem('fp_step_hwm_' + dtStr, String(finalSteps));
+
+        const existingFirst = (matchRow !== -1 && stepRows[matchRow][2])
+          ? String(stepRows[matchRow][2]).trim()
+          : (localStorage.getItem('fp_step_first_ts_' + dtStr) || nowStamp);
+        localStorage.setItem('fp_step_first_ts_' + dtStr, existingFirst);
+
+        if (memIdx !== -1) {
+          if (stepsLog[memIdx].Steps !== finalSteps) {
+            stepsLog[memIdx].Steps = finalSteps;
+            changed = true;
+          }
+          stepsLog[memIdx].FirstUpdated = existingFirst;
+          stepsLog[memIdx].LastUpdated = nowStamp;
+        } else {
+          stepsLog.push({ _row: stepRows.length + 1, Date: dtStr, Steps: finalSteps, FirstUpdated: existingFirst, LastUpdated: nowStamp });
+          changed = true;
+        }
+
         if (matchRow !== -1) {
-          const oldSteps = Math.round(Number(stepRows[matchRow][1]) || 0);
-          if (oldSteps !== steps) {
+          const prevFirst = String(stepRows[matchRow][2] || '').trim();
+          const prevLast = String(stepRows[matchRow][3] || '').trim();
+          if (sheetSteps !== finalSteps || !prevFirst || !prevLast) {
             const rowNum = matchRow + 1;
-            await gFetch(S_API + '/v4/spreadsheets/' + userSpreadsheetId + `/values/Steps!A${rowNum}:B${rowNum}?valueInputOption=USER_ENTERED`, {
+            await gFetch(S_API + '/v4/spreadsheets/' + userSpreadsheetId + `/values/Steps!A${rowNum}:D${rowNum}?valueInputOption=USER_ENTERED`, {
               method: 'PUT',
-              body: JSON.stringify({ values: [[dtStr, steps]] })
+              body: JSON.stringify({ values: [[dtStr, finalSteps, existingFirst, nowStamp]] })
             });
             changed = true;
           }
         } else {
-          await gFetch(S_API + '/v4/spreadsheets/' + userSpreadsheetId + '/values/Steps!A:B:append?valueInputOption=USER_ENTERED', {
+          await gFetch(S_API + '/v4/spreadsheets/' + userSpreadsheetId + '/values/Steps!A:D:append?valueInputOption=USER_ENTERED', {
             method: 'POST',
-            body: JSON.stringify({ values: [[dtStr, steps]] })
+            body: JSON.stringify({ values: [[dtStr, finalSteps, existingFirst, nowStamp]] })
           });
           changed = true;
         }
@@ -9195,126 +9237,7 @@ if (typeof origGoResetReports === 'function') {
     return out;
   };
 })();
-// Hardened Reboot-Proof Step Accumulator + Pre-Write Floor Lock + FirstUpdated/LastUpdated (v3.17.4)
-(function initRebootProofStepAccumulator() {
-  function getLiveLocalDateStr() {
-    return new Intl.DateTimeFormat('en-CA').format(new Date());
-  }
 
-  function formatLocalStamp() {
-    const now = new Date();
-    const datePart = new Intl.DateTimeFormat('en-CA').format(now);
-    const timePart = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true });
-    return `${datePart} ${timePart}`;
-  }
-
-  function getStepTimestamps(dStr, existingEntry) {
-    const firstKey = 'fp_step_first_ts_' + dStr;
-    const nowStamp = formatLocalStamp();
-    const existingFirst = (existingEntry && existingEntry.FirstUpdated)
-      || localStorage.getItem(firstKey)
-      || nowStamp;
-    localStorage.setItem(firstKey, existingFirst);
-    return { firstUpdated: existingFirst, lastUpdated: nowStamp };
-  }
-
-  function computeProtectedStepTotal(dStr, incomingSteps) {
-    const cleanIncoming = Math.max(0, Math.round(Number(incomingSteps) || 0));
-    const sheetEntry = Array.isArray(stepsLog)
-      ? stepsLog.find(s => String(s.Date || '').slice(0, 10) === dStr)
-      : null;
-    const sheetSteps = sheetEntry ? (Math.round(Number(sheetEntry.Steps)) || 0) : 0;
-
-    const hwmKey = 'fp_step_hwm_' + dStr;
-    const rawKey = 'fp_step_last_raw_' + dStr;
-    const prevTotal = Math.max(sheetSteps, Number(localStorage.getItem(hwmKey) || 0));
-    const prevRaw = Number(localStorage.getItem(rawKey) || 0);
-
-    let safeTotal = cleanIncoming;
-    if (prevTotal > 0 && cleanIncoming < prevTotal) {
-      // Sensor reset detected: preserve banked prevTotal and add only new post-reboot delta
-      const postRebootDelta = (cleanIncoming >= prevRaw)
-        ? (cleanIncoming - prevRaw)
-        : cleanIncoming;
-      safeTotal = prevTotal + Math.max(0, postRebootDelta);
-    } else {
-      safeTotal = Math.max(prevTotal, cleanIncoming);
-    }
-
-    localStorage.setItem(rawKey, String(cleanIncoming));
-    localStorage.setItem(hwmKey, String(safeTotal));
-    return safeTotal;
-  }
-
-  // Guard 1: Pre-write floor lock on upsertStepRowToSheet so a reset value NEVER overwrites Google Sheets
-  const origUpsertStep = window.upsertStepRowToSheet;
-  if (typeof origUpsertStep === 'function') {
-    window.upsertStepRowToSheet = async function(dateStr, stepsVal) {
-      const dStr = String(dateStr || getLiveLocalDateStr()).slice(0, 10);
-      const safeSteps = computeProtectedStepTotal(dStr, stepsVal);
-      const match = Array.isArray(stepsLog) ? stepsLog.find(s => String(s.Date || '').slice(0, 10) === dStr) : null;
-      const ts = getStepTimestamps(dStr, match);
-      if (match) {
-        match.Steps = safeSteps;
-        match.FirstUpdated = ts.firstUpdated;
-        match.LastUpdated = ts.lastUpdated;
-      }
-      return origUpsertStep.call(this, dStr, safeSteps, ts.firstUpdated, ts.lastUpdated);
-    };
-  }
-
-  // Guard 2: Enrich & protect any appendSheetRow('Steps', ...) call with FirstUpdated & LastUpdated
-  const prevAppend = window.appendSheetRow;
-  if (typeof prevAppend === 'function') {
-    window.appendSheetRow = async function(sheetName, rowValues) {
-      if (sheetName === 'Steps' && Array.isArray(rowValues) && rowValues.length >= 2) {
-        const dStr = String(rowValues[0] || getLiveLocalDateStr()).slice(0, 10);
-        const safeSteps = computeProtectedStepTotal(dStr, rowValues[1]);
-        const match = Array.isArray(stepsLog) ? stepsLog.find(s => String(s.Date || '').slice(0, 10) === dStr) : null;
-        const ts = getStepTimestamps(dStr, match);
-        if (match) {
-          match.Steps = safeSteps;
-          match.FirstUpdated = ts.firstUpdated;
-          match.LastUpdated = ts.lastUpdated;
-        }
-        const enriched = [dStr, safeSteps, rowValues[2] || ts.firstUpdated, ts.lastUpdated];
-        return prevAppend.call(this, sheetName, enriched);
-      }
-      return prevAppend.apply(this, arguments);
-    };
-  }
-
-  // Guard 3: Reconcile UI & cache immediately after syncNativeAndroidSteps()
-  const origSyncSteps = window.syncNativeAndroidSteps;
-  if (typeof origSyncSteps !== 'function') return;
-
-  window.syncNativeAndroidSteps = async function(forceToast) {
-    const dStr = getLiveLocalDateStr();
-    const res = await origSyncSteps.apply(this, arguments);
-
-    const updatedEntry = Array.isArray(stepsLog)
-      ? stepsLog.find(s => String(s.Date || '').slice(0, 10) === dStr)
-      : null;
-    const reportedRaw = updatedEntry ? (Math.round(Number(updatedEntry.Steps)) || 0) : 0;
-    const hwmSteps = Number(localStorage.getItem('fp_step_hwm_' + dStr) || 0);
-    const safeTotal = Math.max(reportedRaw, hwmSteps);
-
-    if (safeTotal > 0) {
-      const ts = getStepTimestamps(dStr, updatedEntry);
-      if (updatedEntry) {
-        updatedEntry.Steps = safeTotal;
-        updatedEntry.FirstUpdated = ts.firstUpdated;
-        updatedEntry.LastUpdated = ts.lastUpdated;
-      } else if (Array.isArray(stepsLog)) {
-        stepsLog.push({ Date: dStr, Steps: safeTotal, FirstUpdated: ts.firstUpdated, LastUpdated: ts.lastUpdated });
-      }
-      if (typeof persistLocalCache === 'function') persistLocalCache();
-      if (typeof draw === 'function') draw();
-    }
-
-    return res;
-  };
-})();
 
 // Seamless Background Session Restore + Multi-Shade Spinning Green Avatar Ring + 1-Second Step Sync (v3.17.0)
 (function initSeamlessResumeAndAutoStepSync() {
