@@ -1858,6 +1858,62 @@ body.light-mode .kpi-ripple {
 @keyframes fpAvatarRingSpin {
   to { transform: rotate(360deg); }
 }
+/* App-Wide G2-Continuous Squircle Curves (v3.18.0) */
+@supports (corner-shape: squircle) {
+  .card,
+  .kpi,
+  #builderModalSheet,
+  #builderSearchCard,
+  #quickCategoryTray,
+  #trayList > div,
+  #res,
+  #viewLineChart,
+  #viewBarChart,
+  #viewLipidChart,
+  #fpDevSwitchboardModal > div,
+  #errConsentModal > div,
+  input:not([type="checkbox"]):not([type="radio"]),
+  select,
+  textarea,
+  button.btn,
+  button.sm-btn,
+  button.del,
+  .step-box,
+  .unit-sel,
+  .fp-tray-pencil-btn {
+    corner-shape: squircle;
+  }
+}
+
+/* Smooth G2-proportioned corner radii across cards, modals, tiles, inputs & buttons */
+.card,
+#builderModalSheet,
+#fpDevSwitchboardModal > div,
+#errConsentModal > div {
+  border-radius: 20px !important;
+}
+.kpi,
+#quickCategoryTray,
+#res,
+#viewLineChart,
+#viewBarChart,
+#viewLipidChart {
+  border-radius: 16px !important;
+}
+#trayList > div,
+input:not([type="checkbox"]):not([type="radio"]),
+select,
+textarea,
+button.btn,
+.step-box {
+  border-radius: 12px !important;
+}
+button.sm-btn,
+button.del,
+.unit-sel,
+.fp-tray-pencil-btn {
+  border-radius: 10px !important;
+}
 </style>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#06b6d4">
