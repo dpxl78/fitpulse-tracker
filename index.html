@@ -9195,8 +9195,12 @@ if (typeof origGoResetReports === 'function') {
     return out;
   };
 })();
-// Reboot-Proof Step Accumulator + FirstUpdated / LastUpdated Timestamp Columns (v3.17.3)
+// Hardened Reboot-Proof Step Accumulator + Pre-Write Floor Lock + FirstUpdated/LastUpdated (v3.17.4)
 (function initRebootProofStepAccumulator() {
+  function getLiveLocalDateStr() {
+    return new Intl.DateTimeFormat('en-CA').format(new Date());
+  }
+
   function formatLocalStamp() {
     const now = new Date();
     const datePart = new Intl.DateTimeFormat('en-CA').format(now);
@@ -9214,90 +9218,98 @@ if (typeof origGoResetReports === 'function') {
     return { firstUpdated: existingFirst, lastUpdated: nowStamp };
   }
 
-  // Enrich any appendSheetRow('Steps', ...) call with FirstUpdated & LastUpdated (Columns C & D)
-  const prevAppend = window.appendSheetRow;
-  if (typeof prevAppend === 'function') {
-    window.appendSheetRow = async function(sheetName, rowValues) {
-      if (sheetName === 'Steps' && Array.isArray(rowValues) && rowValues.length >= 2) {
-        const dStr = String(rowValues[0] || '').slice(0, 10);
-        const match = Array.isArray(stepsLog) ? stepsLog.find(s => String(s.Date || '').slice(0, 10) === dStr) : null;
-        const ts = getStepTimestamps(dStr, match);
-        if (match) {
-          match.FirstUpdated = ts.firstUpdated;
-          match.LastUpdated = ts.lastUpdated;
-        }
-        const enriched = [rowValues[0], rowValues[1], rowValues[2] || ts.firstUpdated, ts.lastUpdated];
-        return prevAppend.call(this, sheetName, enriched);
-      }
-      return prevAppend.apply(this, arguments);
-    };
-  }
-
-  const origSyncSteps = window.syncNativeAndroidSteps;
-  if (typeof origSyncSteps !== 'function') return;
-
-  window.syncNativeAndroidSteps = async function(forceToast) {
-    const dStr = (typeof todayStr !== 'undefined' && todayStr)
-      ? todayStr
-      : new Intl.DateTimeFormat('en-CA').format(new Date());
-
-    // 1. Capture highest known steps & FirstUpdated timestamp for today
+  function computeProtectedStepTotal(dStr, incomingSteps) {
+    const cleanIncoming = Math.max(0, Math.round(Number(incomingSteps) || 0));
     const sheetEntry = Array.isArray(stepsLog)
       ? stepsLog.find(s => String(s.Date || '').slice(0, 10) === dStr)
       : null;
     const sheetSteps = sheetEntry ? (Math.round(Number(sheetEntry.Steps)) || 0) : 0;
-    if (sheetEntry && sheetEntry.FirstUpdated) {
-      localStorage.setItem('fp_step_first_ts_' + dStr, String(sheetEntry.FirstUpdated));
-    }
 
     const hwmKey = 'fp_step_hwm_' + dStr;
     const rawKey = 'fp_step_last_raw_' + dStr;
     const prevTotal = Math.max(sheetSteps, Number(localStorage.getItem(hwmKey) || 0));
     const prevRaw = Number(localStorage.getItem(rawKey) || 0);
 
-    // Run native step sync
+    let safeTotal = cleanIncoming;
+    if (prevTotal > 0 && cleanIncoming < prevTotal) {
+      // Sensor reset detected: preserve banked prevTotal and add only new post-reboot delta
+      const postRebootDelta = (cleanIncoming >= prevRaw)
+        ? (cleanIncoming - prevRaw)
+        : cleanIncoming;
+      safeTotal = prevTotal + Math.max(0, postRebootDelta);
+    } else {
+      safeTotal = Math.max(prevTotal, cleanIncoming);
+    }
+
+    localStorage.setItem(rawKey, String(cleanIncoming));
+    localStorage.setItem(hwmKey, String(safeTotal));
+    return safeTotal;
+  }
+
+  // Guard 1: Pre-write floor lock on upsertStepRowToSheet so a reset value NEVER overwrites Google Sheets
+  const origUpsertStep = window.upsertStepRowToSheet;
+  if (typeof origUpsertStep === 'function') {
+    window.upsertStepRowToSheet = async function(dateStr, stepsVal) {
+      const dStr = String(dateStr || getLiveLocalDateStr()).slice(0, 10);
+      const safeSteps = computeProtectedStepTotal(dStr, stepsVal);
+      const match = Array.isArray(stepsLog) ? stepsLog.find(s => String(s.Date || '').slice(0, 10) === dStr) : null;
+      const ts = getStepTimestamps(dStr, match);
+      if (match) {
+        match.Steps = safeSteps;
+        match.FirstUpdated = ts.firstUpdated;
+        match.LastUpdated = ts.lastUpdated;
+      }
+      return origUpsertStep.call(this, dStr, safeSteps, ts.firstUpdated, ts.lastUpdated);
+    };
+  }
+
+  // Guard 2: Enrich & protect any appendSheetRow('Steps', ...) call with FirstUpdated & LastUpdated
+  const prevAppend = window.appendSheetRow;
+  if (typeof prevAppend === 'function') {
+    window.appendSheetRow = async function(sheetName, rowValues) {
+      if (sheetName === 'Steps' && Array.isArray(rowValues) && rowValues.length >= 2) {
+        const dStr = String(rowValues[0] || getLiveLocalDateStr()).slice(0, 10);
+        const safeSteps = computeProtectedStepTotal(dStr, rowValues[1]);
+        const match = Array.isArray(stepsLog) ? stepsLog.find(s => String(s.Date || '').slice(0, 10) === dStr) : null;
+        const ts = getStepTimestamps(dStr, match);
+        if (match) {
+          match.Steps = safeSteps;
+          match.FirstUpdated = ts.firstUpdated;
+          match.LastUpdated = ts.lastUpdated;
+        }
+        const enriched = [dStr, safeSteps, rowValues[2] || ts.firstUpdated, ts.lastUpdated];
+        return prevAppend.call(this, sheetName, enriched);
+      }
+      return prevAppend.apply(this, arguments);
+    };
+  }
+
+  // Guard 3: Reconcile UI & cache immediately after syncNativeAndroidSteps()
+  const origSyncSteps = window.syncNativeAndroidSteps;
+  if (typeof origSyncSteps !== 'function') return;
+
+  window.syncNativeAndroidSteps = async function(forceToast) {
+    const dStr = getLiveLocalDateStr();
     const res = await origSyncSteps.apply(this, arguments);
 
-    // 2. Read what native sync just wrote into stepsLog for today
     const updatedEntry = Array.isArray(stepsLog)
       ? stepsLog.find(s => String(s.Date || '').slice(0, 10) === dStr)
       : null;
     const reportedRaw = updatedEntry ? (Math.round(Number(updatedEntry.Steps)) || 0) : 0;
+    const hwmSteps = Number(localStorage.getItem('fp_step_hwm_' + dStr) || 0);
+    const safeTotal = Math.max(reportedRaw, hwmSteps);
 
-    if (reportedRaw <= 0 && prevTotal <= 0) return res;
-
-    let safeTotal = reportedRaw;
-    if (prevTotal > 0 && reportedRaw < prevTotal) {
-      // Sensor reset detected: preserve prevTotal and add only new post-reboot steps
-      const postRebootDelta = (reportedRaw >= prevRaw)
-        ? (reportedRaw - prevRaw)
-        : reportedRaw;
-      safeTotal = prevTotal + Math.max(0, postRebootDelta);
-    } else {
-      safeTotal = Math.max(prevTotal, reportedRaw);
-    }
-
-    const ts = getStepTimestamps(dStr, updatedEntry || sheetEntry);
-    localStorage.setItem(rawKey, String(reportedRaw));
-    localStorage.setItem(hwmKey, String(safeTotal));
-
-    if (updatedEntry) {
-      updatedEntry.Steps = safeTotal;
-      updatedEntry.FirstUpdated = ts.firstUpdated;
-      updatedEntry.LastUpdated = ts.lastUpdated;
-    } else if (Array.isArray(stepsLog)) {
-      stepsLog.push({ Date: dStr, Steps: safeTotal, FirstUpdated: ts.firstUpdated, LastUpdated: ts.lastUpdated });
-    }
-
-    // 3. If safeTotal is higher than the reset value, restore it in UI & Google Sheet with timestamps
-    if (safeTotal > reportedRaw) {
+    if (safeTotal > 0) {
+      const ts = getStepTimestamps(dStr, updatedEntry);
+      if (updatedEntry) {
+        updatedEntry.Steps = safeTotal;
+        updatedEntry.FirstUpdated = ts.firstUpdated;
+        updatedEntry.LastUpdated = ts.lastUpdated;
+      } else if (Array.isArray(stepsLog)) {
+        stepsLog.push({ Date: dStr, Steps: safeTotal, FirstUpdated: ts.firstUpdated, LastUpdated: ts.lastUpdated });
+      }
       if (typeof persistLocalCache === 'function') persistLocalCache();
       if (typeof draw === 'function') draw();
-      if (typeof upsertStepRowToSheet === 'function') {
-        upsertStepRowToSheet(dStr, safeTotal, ts.firstUpdated, ts.lastUpdated);
-      } else if (typeof appendSheetRow === 'function') {
-        appendSheetRow('Steps', [dStr, safeTotal, ts.firstUpdated, ts.lastUpdated]);
-      }
     }
 
     return res;
